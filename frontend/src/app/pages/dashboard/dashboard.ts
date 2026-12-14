@@ -28,6 +28,7 @@ import {
   WorkspaceDocument,
   WorkspaceService
 } from '../../core/workspace/workspace.service';
+import { DashboardReportExporter } from './dashboard-report-exporter';
 
 /** хранит активность за одну клетку календарного графика. */
 interface ActivityHeatmapCell {
@@ -117,12 +118,15 @@ export class Dashboard implements OnInit {
   activityLoading = false;
 
   activityErrorMessage = '';
+  reportGenerating = false;
+  reportErrorMessage = '';
 
   constructor(
     private readonly workspaceService: WorkspaceService,
     private readonly authService: AuthService,
     private readonly router: Router,
-    private readonly changeDetectorRef: ChangeDetectorRef
+    private readonly changeDetectorRef: ChangeDetectorRef,
+    private readonly reportExporter: DashboardReportExporter
   ) {
   }
 
@@ -151,6 +155,31 @@ export class Dashboard implements OnInit {
   ngOnInit(): void {
     this.loadDashboard();
     this.loadActivity();
+  }
+
+  /** формирует отчёт по загруженным показателям и выбранному периоду активности. */
+  async exportReport(): Promise<void> {
+    if (this.loading || this.reportGenerating) return;
+    this.reportGenerating = true;
+    this.reportErrorMessage = '';
+    this.changeDetectorRef.markForCheck();
+    const user = this.authService.getCurrentUser();
+    try {
+      await this.reportExporter.download({
+        dashboard: this.dashboard,
+        documents: this.documents,
+        activity: this.activityLoading ? null : this.activity,
+        activityDays: this.selectedActivityDays,
+        role: user?.role ?? '',
+        userName: user?.fullName ?? 'Пользователь',
+        createdAt: new Date()
+      });
+    } catch {
+      this.reportErrorMessage = 'Не удалось сформировать PDF-отчёт. Повторите попытку.';
+    } finally {
+      this.reportGenerating = false;
+      this.changeDetectorRef.markForCheck();
+    }
   }
 
   /** загружает основные показатели дашборда. */

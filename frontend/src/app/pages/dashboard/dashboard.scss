@@ -2091,3 +2091,44 @@ h2 {
   .document-name strong { white-space: normal; overflow-wrap: anywhere; }
   .document-row > .status { grid-column: 1; margin-left: 55px; }
 }
+
+.dashboard .hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.dashboard .hero-copy {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.report-button {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 9px 16px;
+  border: 1px solid #2b70d8;
+  border-radius: 9px;
+  background: #2f78e8;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.report-button:hover:not(:disabled) { background: #2465c8; }
+.report-button:disabled { opacity: .6; cursor: wait; }
+.report-button svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dashboard .hero-copy .report-error { margin-top: 8px; color: #ad354c; font-size: 14px; }
+
+@container (max-width: 720px) {
+  .dashboard .hero { align-items: flex-start; flex-direction: column; }
+  .report-button { width: 100%; }
+}

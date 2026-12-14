@@ -25,7 +25,14 @@
         <span class="hero-eyebrow">Документы и согласования</span>
         <h1 class="df-page-title">Сводка по документам</h1>
         <p>Ваши документы, этапы работы и сроки договоров — в одном месте.</p>
+        @if (reportErrorMessage) {
+          <p class="report-error" role="alert">{{ reportErrorMessage }}</p>
+        }
       </div>
+      <button class="report-button" type="button" (click)="exportReport()" [disabled]="reportGenerating || activityLoading">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg>
+        {{ reportGenerating ? 'Готовим PDF...' : 'Скачать PDF-отчёт' }}
+      </button>
     </section>
 
     <section class="bottom-grid" aria-label="Документы в работе">
