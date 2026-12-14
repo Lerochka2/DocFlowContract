@@ -30,6 +30,7 @@ import {
   UiPreferencesService
 } from '../../core/settings/ui-preferences.service';
 
+/** позволяет менять пользовательские настройки интерфейса. */
 @Component({
   selector: 'app-settings',
   standalone: true,
@@ -125,6 +126,7 @@ export class SettingsWorkspace
     );
   }
 
+  /** сохраняет выбранные настройки интерфейса. */
   save(): void {
 
     this.saving = true;
@@ -356,6 +358,7 @@ export class SettingsWorkspace
   }
 
 
+  /** завершает смену пароля после проверки кода. */
   confirmPasswordChange(): void {
 
     if (this.passwordLoading) {

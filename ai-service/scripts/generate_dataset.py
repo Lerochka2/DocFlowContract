@@ -66,12 +66,16 @@ def random_amount() -> str:
     return f"{random.randint(500, 150000):,}".replace(",", " ")
 
 
-def contract_sample() -> str:
+def contract_sample() -> tuple[str, str]:
+    """создаёт вымышленный текст основного договора."""
     seller = random.choice(ORGANIZATIONS)
     buyer = random.choice(
         [item for item in ORGANIZATIONS if item != seller]
     )
     subject = random.choice(SUBJECTS)
+    # сохраняем последовательность генерации и исправляем несовместимые предметы.
+    supply_subject = subject if subject.startswith("поставка") else "поставка офисной мебели"
+    service_subject = subject if not subject.startswith("поставка") else "выполнение проектных работ"
 
     variants = [
         (
@@ -88,7 +92,7 @@ def contract_sample() -> str:
             f"Договор поставки № {random_number()}. "
             f"Поставщик {seller} обязуется передать товар, а покупатель "
             f"{buyer} принять и оплатить его. "
-            f"Предмет договора: {subject}. "
+            f"Предмет договора: {supply_subject}. "
             f"Цена договора составляет {random_amount()} "
             f"{random.choice(CURRENCIES)}. "
             f"Настоящий договор вступает в силу с момента подписания сторонами."
@@ -96,16 +100,18 @@ def contract_sample() -> str:
         (
             f"ДОГОВОР оказания услуг № {random_number()} от {random_date()}. "
             f"Заказчик {buyer} поручает, а Исполнитель {seller} принимает "
-            f"на себя обязательства по выполнению работ: {subject}. "
+            f"на себя обязательства по выполнению работ: {service_subject}. "
             f"Сроки выполнения работ, стоимость, порядок приемки и "
             f"ответственность сторон определяются настоящим договором."
         ),
     ]
 
-    return random.choice(variants)
+    index = random.randrange(len(variants))
+    return variants[index], f"CONTRACT:template_{index}"
 
 
-def amendment_change_sample() -> str:
+def amendment_change_sample() -> tuple[str, str]:
+    """создаёт короткий пример соглашения об изменении договора."""
     organization = random.choice(ORGANIZATIONS)
     point = random.randint(1, 9)
 
@@ -137,11 +143,12 @@ def amendment_change_sample() -> str:
         ),
     ]
 
-    return random.choice(variants)
+    index = random.randrange(len(variants))
+    return variants[index], f"AMENDMENT_CHANGE:template_{index}"
 
 
 def amendment_change_full_document_sample() -> str:
-    """A longer agreement with the contract vocabulary found in PDF forms."""
+    """создаёт длинный пример соглашения с лексикой реальных PDF-форм."""
     base = random.choice([
         "договору поставки",
         "договору оказания услуг",
@@ -177,7 +184,8 @@ def amendment_change_full_document_sample() -> str:
     )
 
 
-def amendment_prolongation_sample() -> str:
+def amendment_prolongation_sample() -> tuple[str, str]:
+    """создаёт пример соглашения о продлении срока договора."""
     variants = [
         (
             f"ДОПОЛНИТЕЛЬНОЕ СОГЛАШЕНИЕ № {random_number()} "
@@ -206,10 +214,12 @@ def amendment_prolongation_sample() -> str:
         ),
     ]
 
-    return random.choice(variants)
+    index = random.randrange(len(variants))
+    return variants[index], f"AMENDMENT_PROLONGATION:template_{index}"
 
 
-def appendix_sample() -> str:
+def appendix_sample() -> tuple[str, str]:
+    """создаёт пример приложения к договору."""
     appendix_type = random.choice(APPENDIX_TYPES)
 
     variants = [
@@ -238,7 +248,8 @@ def appendix_sample() -> str:
         ),
     ]
 
-    return random.choice(variants)
+    index = random.randrange(len(variants))
+    return variants[index], f"APPENDIX:template_{index}"
 
 
 GENERATORS = {
@@ -248,8 +259,73 @@ GENERATORS = {
     "APPENDIX": appendix_sample,
 }
 
+# короткие вымышленные документы закрывают конкретные структурные пробелы.
+TARGETED_SAMPLES = [
+    (
+        "Договор технического обслуживания № 11. Исполнитель обслуживает оборудование, "
+        "заказчик оплачивает услуги. Цена и порядок приемки согласованы. "
+        "Если стороны не заявят возражений, договор автоматически продлевается на год.",
+        "CONTRACT", "CONTRACT:target_auto_renewal",
+    ),
+    (
+        "Договор поставки № 12. Поставщик передает офисные столы, покупатель "
+        "принимает и оплачивает товар. Ассортимент и количество указаны в "
+        "спецификации, являющейся приложением к настоящему договору.",
+        "CONTRACT", "CONTRACT:target_reference_to_appendix",
+    ),
+    (
+        "Соглашение сторон к договору № 21. Пункт о сроке действия изложить "
+        "в новой редакции: договор действует до 31 декабря 2028 года. "
+        "Другие условия остаются прежними.",
+        "AMENDMENT_PROLONGATION", "AMENDMENT_PROLONGATION:target_term_only",
+    ),
+    (
+        "Соглашение к договору № 22. Стороны установили новую дату окончания "
+        "действия договора — 30 июня 2029 года. Предмет, цена и порядок оплаты "
+        "не изменяются.",
+        "AMENDMENT_PROLONGATION", "AMENDMENT_PROLONGATION:target_term_only",
+    ),
+    (
+        "Соглашение сторон к договору № 31. Пункт о цене изложить в новой "
+        "редакции: стоимость услуг составляет 25000 рублей. Срок действия "
+        "договора остаётся прежним.",
+        "AMENDMENT_CHANGE", "AMENDMENT_CHANGE:target_price",
+    ),
+    (
+        "Протокол согласования новых условий к договору № 32. Предмет договора "
+        "дополнить услугой настройки оборудования. Пункт 1.1 изложить в "
+        "новой редакции. Остальные условия сохраняются.",
+        "AMENDMENT_CHANGE", "AMENDMENT_CHANGE:target_subject",
+    ),
+    (
+        "Соглашение к договору № 33. Срок действия установить до 31 декабря "
+        "2028 года. Стоимость работ изменить до 43000 рублей. Прочие условия "
+        "договора не затронуты.",
+        "AMENDMENT_CHANGE", "AMENDMENT_CHANGE:target_mixed",
+    ),
+    (
+        "Соглашение к договору поставки № 34. Приложение 1 заменить новой "
+        "спецификацией: изменены ассортимент и количество товара. Прежняя "
+        "редакция приложения утрачивает силу.",
+        "AMENDMENT_CHANGE", "AMENDMENT_CHANGE:target_appendix_replacement",
+    ),
+    (
+        "Спецификация к договору поставки № 41. Таблица: наименование товара, "
+        "единица измерения, количество, цена за единицу, стоимость, срок поставки. "
+        "Позиция 1: принтер, 3 штуки, 900 рублей.",
+        "APPENDIX", "APPENDIX:target_table",
+    ),
+    (
+        "График оказания услуг к договору № 42. Таблица этапов: этап, дата, "
+        "объём и ответственный. Первый этап — настройка, второй — обучение. "
+        "График применяется при исполнении основного договора.",
+        "APPENDIX", "APPENDIX:target_schedule",
+    ),
+]
+
 
 def main() -> None:
+    """собирает размеченные примеры и записывает обучающий набор в CSV."""
     OUTPUT_PATH.parent.mkdir(
         parents=True,
         exist_ok=True,
@@ -259,22 +335,29 @@ def main() -> None:
 
     for label, generator in GENERATORS.items():
         for _ in range(SAMPLES_PER_CLASS):
+            text, family = generator()
             rows.append(
                 {
-                    "text": generator(),
+                    "text": text,
                     "label": label,
+                    "family": family,
                 }
             )
 
-    # Keep the original 480 examples in their established order, then add
-    # the new full-document examples. This keeps the training set auditable.
+    # перемешиваем прежние примеры и добавляем длинные соглашения после них.
     random.shuffle(rows)
 
     for _ in range(EXTRA_CHANGE_SAMPLES):
         rows.append({
             "text": amendment_change_full_document_sample(),
             "label": "AMENDMENT_CHANGE",
+            "family": "AMENDMENT_CHANGE:full_document",
         })
+
+    rows.extend(
+        {"text": text, "label": label, "family": family}
+        for text, label, family in TARGETED_SAMPLES
+    )
 
     with OUTPUT_PATH.open(
         "w",
@@ -283,7 +366,7 @@ def main() -> None:
     ) as csv_file:
         writer = csv.DictWriter(
             csv_file,
-            fieldnames=["text", "label"],
+            fieldnames=["text", "label", "family"],
             lineterminator="\n",
         )
 

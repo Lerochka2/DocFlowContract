@@ -7,8 +7,8 @@
   --df-accent: #2d80fa;
   --df-accent-strong: #146ce4;
   --df-line: #cbd7eb;
-  --df-surface: #ffffffed;
-  --df-surface-soft: #edf4fc;
+  --df-surface: #ffffff;
+  --df-surface-soft: #f1f6fc;
   --df-success: #00886a;
   --df-success-bg: #e3f8f0;
   --df-warning: #936226;
@@ -16,13 +16,13 @@
   --df-danger: #b94460;
   --df-danger-bg: #ffebef;
   --df-info-bg: #e4efff;
-  --df-radius-card: 22px;
+  --df-radius-card: 14px;
   --df-radius-control: 10px;
-  --df-card-shadow: 0 8px 24px #253d6710, inset 0 1px 0 #fff;
-  --df-hero-bg: linear-gradient(112deg, #e2f1ff, #eff5ff 70%, #ffffffd9);
-  --df-card-bg: linear-gradient(155deg, #fffffff5, #f8fbffed);
+  --df-card-shadow: none;
+  --df-hero-bg: #f1f6fc;
+  --df-card-bg: #ffffff;
   --df-primary-bg: #2d80fa;
-  --df-page-bg: linear-gradient(135deg, #eaf2fa, #f3f8ff 60%, #edf5fc);
+  --df-page-bg: #eaf2f9;
   --df-title-size: clamp(30px, 2.5vw, 40px);
   --df-section-size: 23px;
   --df-card-title-size: 17px;
@@ -48,7 +48,7 @@ main.page-content > :not(app-sed) > .df-workspace {
   isolation: isolate;
 
   &::before {
-    content: '';
+    content: none;
     position: absolute;
     inset: -24px calc(-1 * clamp(20px, 1.5vw, 28px)) -42px;
     z-index: -1;
@@ -89,7 +89,7 @@ main.page-content > :not(app-sed) > .df-workspace {
   }
   .df-muted-text { color: var(--df-muted); font-size: var(--df-body-size); line-height: 1.5; }
   :is(.df-hero, .df-card) { border-color: var(--df-line); border-radius: var(--df-radius-card); box-shadow: var(--df-card-shadow); }
-  .df-hero { background: var(--df-hero-bg); border-color: #ffffffed; }
+  .df-hero { background: var(--df-hero-bg); border-color: var(--df-line); }
   .df-card { background: var(--df-card-bg); }
   // Danger/warning cards retain their meaning without introducing a different palette.
   .df-card:is(.danger, .overdue) { border-color: #efc6d0; }

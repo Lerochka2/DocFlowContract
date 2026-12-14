@@ -1,13 +1,14 @@
 package by.bsuir.docflow.docflow_backend.config;
 
-import by.bsuir.docflow.docflow_backend.entity.AppUser;
-import by.bsuir.docflow.docflow_backend.entity.Role;
-import by.bsuir.docflow.docflow_backend.repository.AppUserRepository;
-import by.bsuir.docflow.docflow_backend.repository.RoleRepository;
+import by.bsuir.docflow.docflow_backend.accounts.model.AppUser;
+import by.bsuir.docflow.docflow_backend.accounts.model.Role;
+import by.bsuir.docflow.docflow_backend.accounts.repository.AppUserRepository;
+import by.bsuir.docflow.docflow_backend.accounts.repository.RoleRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+/** создаёт начальную учётную запись и системного пользователя при запуске приложения. */
 @Component
 public class AdminInitializer implements CommandLineRunner {
 

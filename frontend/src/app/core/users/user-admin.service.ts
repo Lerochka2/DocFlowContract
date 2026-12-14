@@ -11,6 +11,7 @@ import {
 } from 'rxjs';
 
 
+/** описывает пользователя в разделе администрирования. */
 export interface AdminUser {
   userId: number;
   login: string;
@@ -25,6 +26,7 @@ export interface AdminUser {
 }
 
 
+/** описывает роль для выбора в форме. */
 export interface RoleOption {
   id: number;
   code: string;
@@ -32,6 +34,7 @@ export interface RoleOption {
 }
 
 
+/** описывает данные формы создания пользователя. */
 export interface CreateUserRequest {
   login: string;
   fullName: string;
@@ -41,6 +44,7 @@ export interface CreateUserRequest {
 }
 
 
+/** отправляет администраторские запросы на управление пользователями. */
 @Injectable({
   providedIn: 'root'
 })
@@ -75,6 +79,7 @@ export class UserAdminService {
   }
 
 
+  /** отправляет данные новой учётной записи администратору. */
   createUser(
     request: CreateUserRequest
   ): Observable<AdminUser> {
@@ -113,6 +118,7 @@ export class UserAdminService {
   }
 
 
+  /** изменяет роль выбранного пользователя. */
   updateRole(
     userId: number,
     roleCode: string

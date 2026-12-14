@@ -1,6 +1,6 @@
 package by.bsuir.docflow.docflow_backend.security;
 
-import by.bsuir.docflow.docflow_backend.entity.AppUser;
+import by.bsuir.docflow.docflow_backend.accounts.model.AppUser;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
+/** создаёт JWT для вошедшего пользователя. */
 @Service
 public class JwtService {
 
@@ -26,6 +27,7 @@ public class JwtService {
         this.expirationMinutes = expirationMinutes;
     }
 
+    /** создаёт JWT-токен для успешно вошедшего пользователя. */
     public String generateToken(AppUser user) {
 
         Instant now = Instant.now();

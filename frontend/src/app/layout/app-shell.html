@@ -16,6 +16,8 @@
 
     <nav class="navigation">
 
+      <span class="nav-group-label">Обзор</span>
+
       <a
         routerLink="/home"
         routerLinkActive="active"
@@ -49,6 +51,8 @@
 
       </a>
 
+
+      <span class="nav-group-label">Документы</span>
 
       <a
         routerLink="/documents"
@@ -152,6 +156,8 @@
       }
 
 
+      <span class="nav-group-label">Управление</span>
+
       @if (isAdmin()) {
 
         <a
@@ -205,7 +211,11 @@
       <div class="sidebar-user profile-link" routerLink="/profile" title="Открыть профиль">
 
         <div class="avatar">
-          {{ getInitials() }}
+          @if (profilePhoto) {
+            <img [src]="profilePhoto" alt="Фото профиля" />
+          } @else {
+            {{ getInitials() }}
+          }
         </div>
 
         <div class="sidebar-user-info">
@@ -754,7 +764,11 @@
         <div class="current-user profile-link" routerLink="/profile" title="Открыть профиль">
 
           <div class="avatar">
-            {{ getInitials() }}
+            @if (profilePhoto) {
+              <img [src]="profilePhoto" alt="Фото профиля" />
+            } @else {
+              {{ getInitials() }}
+            }
           </div>
 
           <div>

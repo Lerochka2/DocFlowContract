@@ -17,6 +17,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
 
+/** задаёт правила доступа к API, проверку JWT и настройки CORS. */
 @Configuration
 public class SecurityConfig {
 
@@ -92,6 +93,7 @@ public class SecurityConfig {
     }
 
     @Bean
+    /** задаёт правила доступа к маршрутам API по ролям. */
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             JwtAuthenticationConverter jwtAuthenticationConverter,

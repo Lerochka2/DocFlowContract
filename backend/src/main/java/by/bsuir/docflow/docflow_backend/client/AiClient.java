@@ -1,7 +1,7 @@
 package by.bsuir.docflow.docflow_backend.client;
 
-import by.bsuir.docflow.docflow_backend.dto.ai.AiAnalyzeResponse;
-import by.bsuir.docflow.docflow_backend.dto.ai.AiRiskAnalysisResponse;
+import by.bsuir.docflow.docflow_backend.intelligence.dto.AiAnalyzeResponse;
+import by.bsuir.docflow.docflow_backend.intelligence.dto.AiRiskAnalysisResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
 
+/** отправляет PDF и текст договоров в Python-сервис и получает результаты анализа. */
 @Component
 public class AiClient {
 
@@ -39,6 +40,7 @@ public class AiClient {
                 .build();
     }
 
+    /** передаёт PDF в Python-сервис и получает текст с результатом классификации. */
     public AiAnalyzeResponse analyze(Path filePath) {
 
         if (filePath == null) {
@@ -140,6 +142,7 @@ public class AiClient {
         }
     }
 
+    /** передаёт текст договора в Python-сервис для оценки рисков. */
     public AiRiskAnalysisResponse analyzeRisks(
             String text
     ) {

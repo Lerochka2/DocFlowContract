@@ -28,6 +28,7 @@ import {
   WorkspaceService
 } from '../../core/workspace/workspace.service';
 
+/** показывает подготовку и передачу документов в СЭД. */
 @Component({
   selector: 'app-sed',
   standalone: true,
@@ -54,6 +55,7 @@ export class SedWorkspace implements OnInit {
     this.loadSedWorkspace();
   }
 
+  /** загружает подготовленные и отправленные в СЭД документы. */
   loadSedWorkspace(): void {
 
     this.loading = true;

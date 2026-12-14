@@ -3,6 +3,7 @@ import {
   Input
 } from '@angular/core';
 
+/** показывает срок действия договора и предупреждения о его окончании. */
 @Component({
   selector: 'app-contract-expiration-card',
   standalone: true,

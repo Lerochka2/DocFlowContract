@@ -13,13 +13,14 @@ from app.services.pdf_text_extractor import PdfTextExtractor
 MAX_FILE_SIZE = 20 * 1024 * 1024
 CONFIDENCE_THRESHOLD = 0.80
 
-# PyMuPDF work stays on one dedicated thread. The event loop remains available
-# for health checks, and concurrent PDF requests fail quickly rather than queue.
+# обрабатываем PDF в одном потоке, чтобы OCR не блокировал ответы API.
+# второй одновременный запрос получает отказ, а не ждёт в очереди.
 PDF_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="pdf-processing")
 PDF_SLOT = BoundedSemaphore(1)
 
 
 async def run_pdf_task(function, *args):
+    """выполняет тяжёлую обработку PDF отдельно от HTTP-цикла и ограничивает параллелизм."""
     if not PDF_SLOT.acquire(blocking=False):
         raise HTTPException(status_code=503, detail="Обрабатывается другой PDF. Повторите запрос позже.")
     try:
@@ -28,7 +29,7 @@ async def run_pdf_task(function, *args):
         PDF_SLOT.release()
         raise
     future.add_done_callback(lambda _: PDF_SLOT.release())
-    # A disconnected caller must not release the slot while its OCR is running.
+    # при отключении клиента место остаётся занятым до завершения OCR.
     return await asyncio.shield(future)
 
 pdf_text_extractor = PdfTextExtractor()
@@ -37,6 +38,7 @@ contract_risk_analyzer = ContractRiskAnalyzer()
 
 
 class ClassificationRequest(BaseModel):
+    """принимает распознанный текст для определения типа документа."""
     text: str = Field(
         min_length=1,
         description="Распознанный текст документа",
@@ -44,6 +46,7 @@ class ClassificationRequest(BaseModel):
 
 
 class RiskAnalysisRequest(BaseModel):
+    """принимает текст договора для поиска рисков."""
     text: str = Field(
         min_length=1,
         description="Распознанный текст договора",
@@ -62,6 +65,7 @@ app = FastAPI(
 
 @app.get("/health")
 def health() -> dict[str, str]:
+    """сообщает, что AI-сервис доступен."""
     return {
         "status": "OK",
         "service": "DocFlow Contract AI Service",
@@ -72,6 +76,7 @@ def health() -> dict[str, str]:
 async def extract_text(
     file: UploadFile = File(...)
 ) -> dict:
+    """принимает PDF и возвращает извлечённый, при необходимости распознанный текст."""
     file_bytes = await read_and_validate_pdf(file)
 
     try:
@@ -97,6 +102,7 @@ async def extract_text(
 def classify_text(
     request: ClassificationRequest
 ) -> dict:
+    """определяет тип документа по переданному тексту."""
     try:
         result = document_classifier.classify(
             request.text
@@ -114,6 +120,7 @@ def classify_text(
 def analyze_risks_text(
     request: RiskAnalysisRequest
 ) -> dict:
+    """проверяет текст договора на рискованные условия."""
     try:
         result = contract_risk_analyzer.analyze(
             request.text
@@ -138,6 +145,7 @@ def analyze_risks_text(
 async def analyze_document(
     file: UploadFile = File(...)
 ) -> dict:
+    """принимает PDF и запускает извлечение текста вместе с классификацией."""
     file_bytes = await read_and_validate_pdf(file)
 
     filename = (
@@ -161,6 +169,7 @@ async def internal_analyze_document(
         alias="X-Filename",
     ),
 ) -> dict:
+    """принимает PDF от основного сервера в теле внутреннего запроса."""
     content_type = request.headers.get(
         "content-type",
         "",
@@ -195,6 +204,7 @@ def analyze_pdf_content(
     filename: str,
     file_bytes: bytes,
 ) -> dict:
+    """последовательно извлекает текст и классифицирует документ, если текста достаточно."""
     try:
         extraction_result = pdf_text_extractor.extract(
             file_bytes
@@ -241,7 +251,7 @@ def analyze_pdf_content(
     )
 
     if extraction_result["requires_ocr"]:
-        # Never automatically accept classification based on only part of a PDF.
+        # не принимаем тип автоматически, если часть PDF осталась нераспознанной.
         formatted["classificationAccepted"] = False
         formatted["documentType"] = None
         formatted["reviewRequired"] = True
@@ -277,6 +287,7 @@ def analyze_pdf_content(
 async def read_and_validate_pdf(
     file: UploadFile
 ) -> bytes:
+    """проверяет имя, формат и содержимое загруженного PDF."""
     if file.filename is None or not file.filename.strip():
         raise HTTPException(
             status_code=400,
@@ -308,6 +319,7 @@ async def read_and_validate_pdf(
 def validate_pdf_bytes(
     file_bytes: bytes
 ) -> None:
+    """отклоняет пустой, слишком большой или неподходящий файл."""
     if not file_bytes:
         raise HTTPException(
             status_code=400,
@@ -330,6 +342,7 @@ def validate_pdf_bytes(
 def format_classification_result(
     result: dict
 ) -> dict:
+    """преобразует прогноз модели в ответ API и решает, нужна ли проверка вручную."""
     predicted_type = result["document_type"]
 
     raw_confidence = result["confidence"]

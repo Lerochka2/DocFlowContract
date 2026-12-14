@@ -16,6 +16,7 @@ import {
 } from '../../../core/approval/approval.service';
 
 
+/** описывает событие жизненного цикла документа. */
 interface LifecycleEvent {
 
   id: string;
@@ -37,6 +38,7 @@ interface LifecycleEvent {
 }
 
 
+/** группирует события по версии документа. */
 interface LifecycleVersionGroup {
 
   versionNumber: number | null;
@@ -47,6 +49,7 @@ interface LifecycleVersionGroup {
 }
 
 
+/** показывает основные этапы прохождения документа. */
 @Component({
   selector: 'app-document-lifecycle-timeline',
   standalone: true,
@@ -97,6 +100,7 @@ export class DocumentLifecycleTimelineComponent
   }
 
 
+  /** получает события жизненного цикла документа. */
   private loadLifecycle(): void {
 
     if (
@@ -166,6 +170,7 @@ export class DocumentLifecycleTimelineComponent
   }
 
 
+  /** группирует события по версиям документа. */
   private buildGroups(
     steps: ApprovalStep[]
   ): LifecycleVersionGroup[] {

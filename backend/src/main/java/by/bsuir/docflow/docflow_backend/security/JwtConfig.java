@@ -13,6 +13,7 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.util.Base64;
 
+/** настраивает ключ и кодирование токенов JWT. */
 @Configuration
 public class JwtConfig {
 

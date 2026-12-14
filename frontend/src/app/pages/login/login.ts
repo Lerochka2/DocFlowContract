@@ -27,6 +27,7 @@ import {
   AuthService
 } from '../../core/auth/auth.service';
 
+/** показывает форму входа и запускает авторизацию пользователя. */
 @Component({
   selector: 'app-login',
   standalone: true,
@@ -76,6 +77,7 @@ export class Login {
     this.supportDialog.nativeElement.showModal();
     this.access.support().subscribe({next:r=>{this.supportEmail=r.email;this.cdr.markForCheck();},error:()=>{this.supportError='Контакты сейчас недоступны. Обратитесь к администратору вашей организации.';this.cdr.markForCheck();}});
   }
+  /** отправляет заполненную форму запроса на доступ. */
   sendRequest(): void {
     if(this.requestBusy) return;
     this.requestErrors={}; this.requestError='';
@@ -114,6 +116,7 @@ export class Login {
   ) {
   }
 
+  /** выполняет вход и переходит в доступный раздел. */
   submit(): void {
 
     this.errorMessage = '';

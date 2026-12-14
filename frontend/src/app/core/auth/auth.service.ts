@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 
+/** описывает данные пользователя в текущем сеансе. */
 export interface CurrentUserResponse {
   userId: number;
   login: string;
@@ -10,6 +11,7 @@ export interface CurrentUserResponse {
   role: string;
 }
 
+/** описывает ответ после отправки кода смены пароля. */
 export interface PasswordCodeRequestResponse {
   maskedEmail: string;
   expiresInSeconds: number;
@@ -17,23 +19,27 @@ export interface PasswordCodeRequestResponse {
 }
 
 
+/** описывает ответ после проверки кода. */
 export interface PasswordCodeVerificationResponse {
   changeToken: string;
   expiresInSeconds: number;
 }
 
 
+/** описывает данные для подтверждения нового пароля. */
 export interface ConfirmPasswordChangeRequest {
   changeToken: string;
   newPassword: string;
   confirmPassword: string;
 }
 
+/** описывает ответ сервера после входа. */
 export interface LoginResponse extends CurrentUserResponse {
   accessToken: string;
   tokenType: string;
 }
 
+/** выполняет вход, хранит сеанс и отправляет запросы для смены пароля. */
 @Injectable({
   providedIn: 'root'
 })
@@ -53,6 +59,7 @@ export class AuthService {
   ) {
   }
 
+  /** отправляет логин и пароль и сохраняет успешный сеанс. */
   login(
     login: string,
     password: string,
@@ -228,6 +235,7 @@ export class AuthService {
     );
   }
 
+  /** очищает сеанс пользователя и данные авторизации. */
   logout(): void {
 
     localStorage.removeItem(
@@ -247,6 +255,7 @@ export class AuthService {
     );
   }
 
+  /** сохраняет токен и сведения о вошедшем пользователе. */
   private saveSession(
     response: LoginResponse,
     rememberMe: boolean

@@ -21,21 +21,51 @@
     </section>
   } @else {
     <section class="hero df-hero">
-
-
-
       <div class="hero-copy">
-        <span class="hero-eyebrow df-section-label">{{ dashboardGreeting }}</span>
-
-        <h1 class="df-page-title">Интеллектуальная<br /><span>обработка документов</span></h1>
-
-        <p>
-          AI анализирует, классифицирует и помогает автоматически маршрутизировать договоры и
-          дополнительные соглашения.
-        </p>
+        <span class="hero-eyebrow">Документы и согласования</span>
+        <h1 class="df-page-title">Сводка по документам</h1>
+        <p>Ваши документы, этапы работы и сроки договоров — в одном месте.</p>
       </div>
+    </section>
 
-
+    <section class="bottom-grid" aria-label="Документы в работе">
+      <article class="panel documents-panel df-card">
+        <div class="panel-title-row">
+          <div>
+            <h2 class="df-card-title">Последние документы</h2>
+            <p class="documents-panel-note">Доступные документы и их текущие статусы.</p>
+          </div>
+          <button class="details-button all-documents-button df-primary-button" type="button" (click)="openDocuments()">
+            Все документы <span aria-hidden="true">→</span>
+          </button>
+        </div>
+        <div class="documents-table">
+          <div class="document-row document-head df-table-header">
+            <span>Название</span><span>Класс</span><span>Статус</span><span>Номер</span><span>Дата</span>
+          </div>
+          @for (document of recentDocuments; track document.documentId) {
+            <div class="document-row">
+              <div class="document-name df-muted-text">
+                <span class="pdf-icon" aria-hidden="true"><img src="assets/ai-analysis/pdf-file-3d.png" alt="" width="1254" height="1254" loading="lazy" decoding="async" /></span>
+                <div>
+                  <strong>{{ getDocumentName(document) }}</strong>
+                  <small>ID {{ document.documentId }}</small>
+                </div>
+              </div>
+              <span>{{ getDocumentTypeLabel(document.documentType) }}</span>
+              <span class="status df-status-chip" [class]="'status df-status-chip ' + getStatusClass(document.status)">
+                {{ getStatusLabel(document.status) }}
+              </span>
+              <strong class="confidence-value">{{ getDocumentIdentifier(document) }}</strong>
+              <span>{{ getDocumentDate(document) }}</span>
+            </div>
+          } @empty {
+            <div class="document-row document-empty">
+              <div class="document-name df-muted-text">Доступных документов пока нет. Откройте раздел «Документы», чтобы добавить первый PDF.</div>
+            </div>
+          }
+        </div>
+      </article>
     </section>
 
     <section class="stats">
@@ -49,13 +79,13 @@
           <div class="stat-icon blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 12h6M9 16h6"/></svg></div>
 
           <div>
-            <span> Назначено мне </span>
+            <span> Доступно моей роли </span>
 
             <div class="stat-number">
               {{ dashboard.totalDocuments }}
             </div>
 
-            <small> документов в работе </small>
+            <small> доступно вашей роли </small>
           </div>
         </article>
 
@@ -74,7 +104,7 @@
               {{ specialistActionableCount }}
             </div>
 
-            <small> ожидают вашей работы </small>
+            <small> ещё не готовы к отправке </small>
           </div>
         </article>
 
@@ -119,8 +149,8 @@
         <article
           class="stat-card has-tooltip df-card"
           tabindex="0"
-          data-tooltip="Все доступные документы рабочего пространства."
-          title="Все доступные документы рабочего пространства."
+          data-tooltip="Все документы, доступные в системе."
+          title="Все документы, доступные в системе."
         >
           <div class="stat-icon blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 12h6M9 16h6"/></svg></div>
 
@@ -131,7 +161,7 @@
               {{ dashboard.totalDocuments }}
             </div>
 
-            <small> в рабочем пространстве </small>
+            <small> доступно в системе </small>
           </div>
         </article>
 
@@ -1095,7 +1125,7 @@
               @if (isSpecialistView) {
                 Здесь отображаются только документы, назначенные вашей роли.
               } @else {
-                Показатели отражают текущее состояние документов в рабочем пространстве.
+                Показатели отражают текущее состояние доступных документов.
               }
             </p>
           </div>
@@ -1237,74 +1267,5 @@
       </div>
     </section>
 
-    <section class="bottom-grid">
-      <article class="panel documents-panel df-card">
-        <div class="panel-title-row">
-          <h2 class="df-card-title">Последние документы</h2>
-
-          <button
-            class="details-button all-documents-button df-primary-button"
-            type="button"
-            (click)="openDocuments()"
-          >
-            Все документы <span aria-hidden="true">→</span>
-          </button>
-        </div>
-
-        <div class="documents-table">
-          <div class="document-row document-head df-table-header">
-            <span>Название</span>
-            <span>Класс</span>
-            <span>Статус</span>
-            <span>Номер</span>
-            <span>Дата</span>
-          </div>
-
-          @for (document of recentDocuments; track document.documentId) {
-            <div class="document-row">
-              <div class="document-name df-muted-text">
-                <span class="pdf-icon" aria-hidden="true"
-                  ><img
-                    src="assets/ai-analysis/pdf-file-3d.png"
-                    alt=""
-                    width="1254"
-                    height="1254"
-                    loading="lazy"
-                    decoding="async"
-                /></span>
-
-                <div>
-                  <strong>
-                    {{ getDocumentName(document) }}
-                  </strong>
-
-                  <small> ID {{ document.documentId }} </small>
-                </div>
-              </div>
-
-              <span>
-                {{ getDocumentTypeLabel(document.documentType) }}
-              </span>
-
-              <span class="status df-status-chip" [class]="'status df-status-chip ' + getStatusClass(document.status)">
-                {{ getStatusLabel(document.status) }}
-              </span>
-
-              <strong class="confidence-value">
-                {{ getDocumentIdentifier(document) }}
-              </strong>
-
-              <span>
-                {{ getDocumentDate(document) }}
-              </span>
-            </div>
-          } @empty {
-            <div class="document-row">
-              <div class="document-name df-muted-text">Документы пока отсутствуют</div>
-            </div>
-          }
-        </div>
-      </article>
-    </section>
   }
 </section>

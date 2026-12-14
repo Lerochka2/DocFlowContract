@@ -1327,6 +1327,10 @@ app-contract-risk-analysis {
   cursor: pointer;
 }
 
+.linked-contract-actions .secondary-button {
+  margin-top: 0;
+}
+
 .linked-count {
   display: flex;
   align-items: center;

@@ -16,11 +16,14 @@ DOCUMENT_TIMEOUT_SECONDS = 45
 
 
 class PdfTextExtractor:
+    """извлекает текст из PDF и применяет OCR к страницам со сканами."""
 
     def __init__(self, tessdata: str | Path | None = None) -> None:
+        """находит каталог с русской и английской языковыми моделями OCR."""
         self.tessdata = Path(tessdata or os.getenv("TESSDATA_PREFIX") or DEFAULT_TESSDATA)
 
     def _recognize_page(self, document, page_number: int, timeout: float) -> str:
+        """распознаёт одну страницу в отдельном процессе с ограничением времени."""
         if not all((self.tessdata / f"{lang}.traineddata").is_file() for lang in ("rus", "eng")):
             raise RuntimeError("OCR language data unavailable; see ai-service/README.md")
         with pymupdf.open() as single_page:
@@ -29,8 +32,7 @@ class PdfTextExtractor:
         process = subprocess.run(
             [sys.executable, "-B", str(Path(__file__).with_name("ocr_worker.py")),
              "."],
-            # Tesseract's Windows file access cannot handle Cyrillic model paths.
-            # The OS can set cwd to that directory, so use a relative data path.
+            # в Windows путь к моделям с кириллицей передаём через рабочий каталог.
             cwd=self.tessdata.resolve(),
             input=payload,
             capture_output=True,
@@ -42,6 +44,7 @@ class PdfTextExtractor:
 
     @staticmethod
     def _needs_ocr(page, text: str) -> bool:
+        """определяет, есть ли на странице крупное изображение или скан без текста."""
         images = page.get_image_info()
         if not text:
             return bool(images or page.get_drawings())
@@ -53,6 +56,7 @@ class PdfTextExtractor:
         )
 
     def extract(self, file_bytes: bytes) -> dict:
+        """собирает текст всех страниц; для сканов вызывает OCR с ограничением времени."""
         try:
             document = pymupdf.open(
                 stream=file_bytes,
@@ -74,6 +78,7 @@ class PdfTextExtractor:
                 page_text = page.get_text("text").strip()
 
                 if self._needs_ocr(page, page_text):
+                    # сохраняем найденный текст и дополняем его OCR на страницах со сканами или крупными изображениями.
                     remaining = DOCUMENT_TIMEOUT_SECONDS - (time.monotonic() - started)
                     if ocr_attempts >= MAX_OCR_PAGES or remaining <= 0:
                         requires_ocr = True
@@ -85,8 +90,7 @@ class PdfTextExtractor:
                             )
                             ocr_used = True
                             if recognized:
-                                # Native text contains exact identifiers which raster OCR
-                                # may miss. Keep it and append only new recognized lines.
+                                # сохраняем встроенный текст и добавляем только новые строки OCR.
                                 native_lines = {" ".join(line.casefold().split())
                                                 for line in page_text.splitlines()}
                                 additional = [line for line in recognized.splitlines()

@@ -29,6 +29,7 @@ import {
   WorkspaceService
 } from '../../core/workspace/workspace.service';
 
+/** показывает быстрые переходы к основным разделам приложения. */
 @Component({
   selector: 'app-home',
   standalone: true,
@@ -113,6 +114,7 @@ export class Home implements OnInit {
     this.loadHome();
   }
 
+  /** загружает данные главной страницы для текущего пользователя. */
   loadHome(): void {
 
     this.loading = true;

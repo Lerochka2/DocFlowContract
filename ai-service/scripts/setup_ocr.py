@@ -1,4 +1,4 @@
-"""Install the two official Tesseract language models before service startup."""
+"""устанавливает русскую и английскую языковые модели OCR перед запуском сервиса."""
 import hashlib
 from pathlib import Path
 import urllib.request
@@ -13,6 +13,7 @@ SHA256 = {
 
 
 def main():
+    """скачивает языковые модели и проверяет их контрольные суммы."""
     DESTINATION.mkdir(parents=True, exist_ok=True)
     for language in ("rus", "eng"):
         name = f"{language}.traineddata"

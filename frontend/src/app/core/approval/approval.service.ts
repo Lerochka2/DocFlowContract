@@ -20,6 +20,7 @@ export type ApprovalStepStatus =
   | 'CANCELLED';
 
 
+/** описывает этап согласования, который вернул сервер. */
 export interface ApprovalStep {
   stepId: number;
 
@@ -63,6 +64,7 @@ export interface ApprovalStep {
 }
 
 
+/** обменивается с сервером данными об этапах согласования. */
 @Injectable({
   providedIn: 'root'
 })
@@ -78,6 +80,7 @@ export class ApprovalService {
   }
 
 
+  /** получает этапы согласования, назначенные текущему пользователю. */
   getMyQueue():
     Observable<ApprovalStep[]> {
 
@@ -87,6 +90,7 @@ export class ApprovalService {
   }
 
 
+  /** закрепляет этап согласования за текущим пользователем. */
   claim(
     stepId: number
   ): Observable<ApprovalStep> {

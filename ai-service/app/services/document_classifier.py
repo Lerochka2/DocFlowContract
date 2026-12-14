@@ -11,13 +11,15 @@ MODEL_PATH = (
     / "document_classifier.joblib"
 )
 
-MODEL_VERSION = "tfidf-logreg-v2"
+MODEL_VERSION = "tfidf-logreg-v3"
 CONFIDENCE_THRESHOLD = 0.80
 
 
 class DocumentClassifier:
+    """загружает обученную TF-IDF-модель и определяет тип документа с вероятностями."""
 
     def __init__(self) -> None:
+        """загружает сохранённую модель классификации из каталога models."""
         if not MODEL_PATH.exists():
             raise RuntimeError(
                 f"Модель не найдена: {MODEL_PATH}"
@@ -26,6 +28,7 @@ class DocumentClassifier:
         self.model = joblib.load(MODEL_PATH)
 
     def classify(self, text: str) -> dict:
+        """получает вероятности типов от модели и отмечает неуверенный прогноз."""
         cleaned_text = text.strip()
 
         if not cleaned_text:

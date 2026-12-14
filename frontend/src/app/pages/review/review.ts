@@ -25,6 +25,7 @@ import {
   WorkspaceService
 } from '../../core/workspace/workspace.service';
 
+/** показывает документы, которые требуют ручной проверки. */
 @Component({
   selector: 'app-review',
   standalone: true,
@@ -50,6 +51,7 @@ export class ReviewQueue implements OnInit {
     this.loadQueue();
   }
 
+  /** получает документы, ожидающие ручной проверки. */
   loadQueue(): void {
 
     this.loading = true;

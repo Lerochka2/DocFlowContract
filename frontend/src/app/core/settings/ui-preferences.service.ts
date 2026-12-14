@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
+/** содержит сохранённые настройки интерфейса. */
 export interface UiPreferences {
   showSearchShortcut: boolean;
   compactMode: boolean;
@@ -20,6 +21,7 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   openAfterUpload: true, highlightReview: true,
   sortRisks: true, highlightHighRisks: true, confirmApproval: true
 };
+/** хранит пользовательские настройки интерфейса и последнюю открытую страницу. */
 @Injectable({ providedIn: 'root' })
 export class UiPreferencesService {
   private readonly auth = inject(AuthService);
@@ -28,6 +30,7 @@ export class UiPreferencesService {
   readonly preferences = this.state.asReadonly();
   readonly showSearchShortcut = computed(() => this.state().showSearchShortcut);
   constructor() { this.activateUser(); }
+  /** загружает настройки интерфейса для текущего пользователя. */
   activateUser(): void {
     const id = String(this.auth.getCurrentUser()?.userId ?? 'guest');
     if (id === this.activeUser) return;
@@ -58,6 +61,7 @@ export class UiPreferencesService {
     if (this.availablePages.some(p => p.path === raw.defaultPage)) result.defaultPage = raw.defaultPage!;
     return result;
   }
+  /** сохраняет изменённые настройки интерфейса. */
   updatePreferences(value: Partial<UiPreferences>): void {
     this.activateUser();
     const result = this.normalize({ ...this.state(), ...value });

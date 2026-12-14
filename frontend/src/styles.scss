@@ -795,12 +795,11 @@ a {
 
 /* DOCFLOW COMPARISON UX V3 END */
 
-/* DOCFLOW COMPARISON BUTTONS FIX */
-
+/* Linked document actions size to their labels and wrap within the card. */
 .linked-contract-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: stretch;
   gap: 10px;
   margin-top: 18px;
 }
@@ -808,268 +807,39 @@ a {
 .linked-contract-actions .secondary-button,
 .linked-contract-actions .comparison-button,
 .linked-contract-actions .comparison-toggle-button {
-  margin: 0 !important;
-
-  height: 44px;
+  box-sizing: border-box;
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
   min-height: 44px;
-
+  height: auto;
+  margin: 0;
+  padding: 10px 16px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-
-  padding: 0 16px;
-
-  box-sizing: border-box;
-
   border-radius: 11px;
-
   font-size: 17px;
   font-weight: 650;
-  line-height: 1;
-
-  vertical-align: middle;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-.linked-contract-actions .secondary-button {
-  border: 1px solid #d9e4f3;
-  background: #ffffff;
-  color: #5485c5;
-}
-
-.linked-contract-actions .comparison-button {
-  border: 0;
-  color: #ffffff;
-  background: #2d80fa;
-}
-
-.linked-contract-actions .comparison-toggle-button {
-  border: 1px solid #d9e4f3;
-  background: #ffffff;
-  color: #5485c5;
-}
-
-
-/* DOCFLOW COMPARISON BUTTON LAYOUT FIX START */
-
-.linked-contract-actions {
-  display: grid !important;
-
-  grid-template-columns:
-    175px
-    175px;
-
-  align-items: center !important;
-
-  gap: 10px !important;
-
-  margin-top: 18px !important;
-}
-
-
-/* Все кнопки одинакового размера */
-
-.linked-contract-actions .secondary-button,
-.linked-contract-actions .comparison-button,
-.linked-contract-actions .comparison-toggle-button {
-  width: 175px !important;
-  min-width: 175px !important;
-  max-width: 175px !important;
-
-  height: 44px !important;
-  min-height: 44px !important;
-  max-height: 44px !important;
-
-  margin: 0 !important;
-  padding: 0 14px !important;
-
-  box-sizing: border-box !important;
-
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-
-  border-radius: 11px !important;
-
-  font-size: 17px !important;
-  line-height: 1 !important;
-  font-weight: 650 !important;
-
-  white-space: nowrap;
-}
-
-
-/* Открыть договор — первая кнопка */
-
-.linked-contract-actions .secondary-button {
-  grid-column: 1;
-
-  border: 1px solid #d9e4f3 !important;
-
-  color: #5485c5 !important;
-  background: #ffffff !important;
-}
-
-
-/* Обновить сравнение — вторая кнопка на той же линии */
-
-.linked-contract-actions .comparison-button {
-  grid-column: 2;
-
-  border: 0 !important;
-
-  color: #ffffff !important;
-
-  background:
-    #2d80fa !important;
-
-  box-shadow:
-    0 7px 18px rgba(79, 128, 193, .16);
-}
-
-
-/* Свернуть / Показать — отдельная строка */
-
-.linked-contract-actions .comparison-toggle-button {
-  grid-column: 1;
-  grid-row: 2;
-
-  border: 1px solid #d9e4f3 !important;
-
-  color: #5485c5 !important;
-  background: #ffffff !important;
-}
-
-
-/* Hover */
-
-.linked-contract-actions .secondary-button:hover,
-.linked-contract-actions .comparison-toggle-button:hover {
-  border-color: #c3d5ed !important;
-  background: #f7faff !important;
-}
-
-.linked-contract-actions .comparison-button:hover:not(:disabled) {
-  transform: translateY(-1px);
-
-  box-shadow:
-    0 9px 22px rgba(79, 128, 193, .22);
-}
-
-
-/* На узком экране кнопки становятся одна под другой */
-
-@media (max-width: 650px) {
-
+@media (max-width: 520px) {
   .linked-contract-actions {
-    grid-template-columns: 175px !important;
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .linked-contract-actions .secondary-button,
   .linked-contract-actions .comparison-button,
   .linked-contract-actions .comparison-toggle-button {
-    grid-column: 1 !important;
-  }
-
-  .linked-contract-actions .secondary-button {
-    grid-row: 1;
-  }
-
-  .linked-contract-actions .comparison-button {
-    grid-row: 2;
-  }
-
-  .linked-contract-actions .comparison-toggle-button {
-    grid-row: 3;
+    width: 100%;
   }
 }
-
-/* DOCFLOW COMPARISON BUTTON LAYOUT FIX END */
-
-
-/* DOCFLOW COMPARISON ACTIONS V5 START */
-
-.linked-contract-actions {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  gap: 10px !important;
-  margin-top: 18px !important;
-}
-
-.linked-contract-actions .secondary-button,
-.linked-contract-actions .comparison-button {
-  width: 175px !important;
-  min-width: 175px !important;
-  max-width: 175px !important;
-
-  height: 44px !important;
-  min-height: 44px !important;
-  max-height: 44px !important;
-
-  margin: 0 !important;
-  padding: 0 14px !important;
-
-  box-sizing: border-box !important;
-
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-
-  border-radius: 11px !important;
-
-  font-size: 17px !important;
-  line-height: 1 !important;
-  font-weight: 650 !important;
-
-  white-space: nowrap !important;
-}
-
-.linked-contract-actions .secondary-button {
-  border: 1px solid #d9e4f3 !important;
-  color: #5485c5 !important;
-  background: #ffffff !important;
-}
-
-.linked-contract-actions .comparison-button {
-  border: 0 !important;
-  color: #ffffff !important;
-
-  background:
-    #2d80fa !important;
-
-  box-shadow:
-    0 7px 18px rgba(79, 128, 193, .16);
-}
-
-.linked-contract-actions .secondary-button:hover {
-  border-color: #c3d5ed !important;
-  background: #f7faff !important;
-}
-
-.linked-contract-actions .comparison-button:hover:not(:disabled) {
-  transform: translateY(-1px);
-
-  box-shadow:
-    0 9px 22px rgba(79, 128, 193, .22);
-}
-
-@media (max-width: 520px) {
-
-  .linked-contract-actions {
-    flex-direction: column !important;
-    align-items: stretch !important;
-  }
-
-  .linked-contract-actions .secondary-button,
-  .linked-contract-actions .comparison-button {
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: none !important;
-  }
-}
-
-/* DOCFLOW COMPARISON ACTIONS V5 END */
-
 /* Shared workspace width: only page roots expand; inner forms/tiles keep their limits. */
 main.page-content {
   width: 100%;
@@ -1093,7 +863,7 @@ main.page-content > router-outlet + * > :is(.home, .dashboard, .documents-page, 
 @media (max-width: 650px) { main.page-content { padding-inline: 16px; } }
 
 /* Quiet headers across authenticated pages; functional counters/buttons remain. */
-main.page-content :is(.df-hero, app-sed .page-header) { min-height: 0 !important; padding: 30px 32px !important; background: linear-gradient(112deg,#e7f5ff,#edf5ff) !important; }
+main.page-content :is(.df-hero, app-sed .page-header) { min-height: 0 !important; padding: 30px 32px !important; background: #f1f6fc !important; }
 main.page-content :is(.df-hero, app-sed .page-header)::before,
 main.page-content :is(.df-hero, app-sed .page-header)::after { content: none !important; }
 main.page-content :is(.hero-copy,.home-hero-copy,.settings-hero-copy,.header-copy) { max-width: none !important; padding-right: 0 !important; }
@@ -1102,3 +872,176 @@ main.page-content :is(.hero-copy,.home-hero-copy,.settings-hero-copy,.header-cop
 @media(max-width:650px) { main.page-content :is(.df-hero,app-sed .page-header) { padding:22px !important; } }
 
 .compact-lists .users-page tbody td { padding-top:10px !important; padding-bottom:10px !important; }
+
+/* One recognizable header for every workspace page. The short edge mark is
+   colored by section; the restrained state change makes the frame feel alive. */
+main.page-content { --page-mark: #2d80fa; --page-mark-soft: #dcecff; }
+main.page-content :is(.dashboard, .home) { --page-mark: #2d80fa; --page-mark-soft: #dcecff; }
+main.page-content :is(.documents-page, .details-page) { --page-mark: #237cae; --page-mark-soft: #d9f0fa; }
+main.page-content :is(.ai-page, .review-page) { --page-mark: #536ec6; --page-mark-soft: #e6eafe; }
+main.page-content :is(.routing-page, .sed-page) { --page-mark: #177e91; --page-mark-soft: #dcf2f3; }
+main.page-content :is(.settings-page, .users-page, .profile-page) { --page-mark: #426da9; --page-mark-soft: #e3edfb; }
+main.page-content :is(.df-hero, app-sed .page-header) {
+  position: relative !important;
+  min-height: 0 !important;
+  padding: 27px 32px 29px !important;
+  overflow: hidden;
+  border: 1px solid #ceddec !important;
+  border-left: 4px solid var(--page-mark) !important;
+  border-radius: 14px !important;
+  background: #f8fbff !important;
+  box-shadow: 0 2px 0 #dce8f5 !important;
+  transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+main.page-content :is(.df-hero, app-sed .page-header):hover {
+  border-color: #b7cee8 !important;
+  border-left-color: var(--page-mark) !important;
+  background: #f0f7ff !important;
+  box-shadow: 0 3px 0 var(--page-mark-soft) !important;
+}
+main.page-content :is(.df-hero, app-sed .page-header)::before { content: none !important; }
+main.page-content :is(.df-hero, app-sed .page-header)::after {
+  content: '' !important;
+  position: absolute;
+  inset: 0 auto auto 32px;
+  width: 52px;
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background: var(--page-mark);
+  pointer-events: none;
+}
+main.page-content :is(.df-hero, app-sed .page-header) :is(.eyebrow, .hero-eyebrow, .section-eyebrow, .df-section-label) {
+  color: var(--page-mark) !important;
+  font-size: 17px !important;
+  letter-spacing: .035em;
+}
+main.page-content :is(.df-hero, app-sed .page-header) h1 {
+  margin-block: 7px 8px !important;
+  color: #102e59 !important;
+  font-size: var(--df-title-size, clamp(30px, 2.5vw, 40px)) !important;
+  line-height: 1.14;
+}
+main.page-content :is(.df-hero, app-sed .page-header) p {
+  margin-block: 0 !important;
+  color: #546d8d !important;
+  font-size: var(--df-description-size, 19px) !important;
+  line-height: 1.5;
+}
+@media (max-width: 650px) {
+  main.page-content :is(.df-hero, app-sed .page-header) { padding: 22px 20px 24px !important; }
+  main.page-content :is(.df-hero, app-sed .page-header)::after { left: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  main.page-content :is(.df-hero, app-sed .page-header) { transition: none; }
+}
+
+/* Dashboard: clear measures with a small status accent, rather than a flat strip. */
+main.page-content .dashboard .stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+main.page-content .dashboard .stat-card {
+  --stat-mark: #2d80fa;
+  min-height: 152px;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 12px;
+  padding: 19px 20px 18px;
+  border: 1px solid #d6e4f3;
+  border-top: 3px solid var(--stat-mark);
+  border-radius: 13px;
+  background: #f8fbff;
+  box-shadow: none;
+  transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
+}
+main.page-content .dashboard .stat-card:nth-child(2) { --stat-mark: #c96879; background: #fffafb; border-color: #f1dce2; border-top-color: var(--stat-mark); }
+main.page-content .dashboard .stat-card:nth-child(3) { --stat-mark: #6775bd; background: #fafbff; border-color: #dfe5f5; border-top-color: var(--stat-mark); }
+main.page-content .dashboard .stat-card:nth-child(4) { --stat-mark: #168d97; background: #f8fdfd; border-color: #d9ecee; border-top-color: var(--stat-mark); }
+main.page-content .dashboard .stat-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--stat-mark);
+  background: #eef6ff;
+  box-shadow: none;
+}
+main.page-content .dashboard .stat-card:nth-child(2):hover { background: #fff1f4; }
+main.page-content .dashboard .stat-card:nth-child(3):hover { background: #f1f3ff; }
+main.page-content .dashboard .stat-card:nth-child(4):hover { background: #ecf9f9; }
+main.page-content .dashboard .stat-card:focus-visible { outline: 3px solid #a5c9f5; outline-offset: 3px; }
+main.page-content .dashboard .stat-icon,
+main.page-content .dashboard .stat-icon:is(.blue, .red, .violet, .cyan) {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  border-radius: 0;
+  color: var(--stat-mark);
+  background: transparent;
+  box-shadow: none;
+}
+main.page-content .dashboard .stat-icon svg { width: 30px; height: 30px; }
+main.page-content .dashboard .stat-card > div:last-child { width: 100%; }
+main.page-content .dashboard .stat-card span { color: #526a8b; font-size: 17px; font-weight: 650; }
+main.page-content .dashboard .stat-card .stat-number { margin: 7px 0 3px; color: #153764; font-size: var(--df-kpi-size); font-weight: 750; line-height: 1.05; }
+main.page-content .dashboard .stat-card small { color: #627894; font-size: 17px; line-height: 1.35; }
+
+main.page-content .dashboard .contract-control.panel {
+  padding: 23px;
+  border-color: #cfdeef;
+  background: #f4f8fd;
+}
+main.page-content .dashboard .contract-control-heading { margin-bottom: 18px; }
+main.page-content .dashboard .contract-control-heading h2 { color: #163b6c; font-size: var(--df-section-size); }
+main.page-content .dashboard .contract-control-heading p { color: #607694; font-size: 17px; }
+main.page-content .dashboard .contract-control-label {
+  padding: 7px 11px;
+  border: 1px solid #d6e6f5;
+  border-radius: 7px;
+  color: #37618f;
+  background: #eaf3fd;
+  font-size: 17px;
+}
+main.page-content .dashboard .contract-control-grid { gap: 13px; }
+main.page-content .dashboard .contract-control-item {
+  padding: 20px;
+  gap: 17px;
+  border: 1px solid #cedff1;
+  border-left: 4px solid #6297d5;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: none;
+  transition: background-color .18s ease, border-color .18s ease;
+}
+main.page-content .dashboard .contract-control-item.expired { border-color: #e8d6dc; border-left-color: #c96879; background: #fff; }
+main.page-content .dashboard .contract-control-item:hover { border-color: #8ab5e5; border-left-color: #2d80fa; background: #f0f7ff; }
+main.page-content .dashboard .contract-control-item.expired:hover { border-color: #dca9b6; border-left-color: #c96879; background: #fff4f6; }
+main.page-content .dashboard .contract-control-item.has-items { box-shadow: none; }
+main.page-content .dashboard .contract-control-icon,
+main.page-content .dashboard .contract-control-item.expired .contract-control-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  color: #276aad;
+  background: #e8f3ff;
+  font-size: 27px;
+}
+main.page-content .dashboard .contract-control-item.expired .contract-control-icon { color: #b74e66; background: #fff0f3; }
+main.page-content .dashboard .contract-control-info span { color: #355477; font-size: 17px; }
+main.page-content .dashboard .contract-control-info small { color: #697e98; font-size: 17px; }
+main.page-content .dashboard .contract-control-info strong { color: #1b5f9c; font-size: 38px; }
+main.page-content .dashboard .contract-control-item.expired strong { color: #b44c64; }
+@container (max-width: 850px) {
+  main.page-content .dashboard .stats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@container (max-width: 430px) {
+  main.page-content .dashboard .stats { grid-template-columns: minmax(0, 1fr) !important; }
+  main.page-content .dashboard .stat-card { min-height: 0; flex-direction: row; align-items: flex-start; }
+  main.page-content .dashboard .contract-control.panel { padding: 17px; }
+  main.page-content .dashboard .contract-control-grid { grid-template-columns: 1fr; }
+  main.page-content .dashboard .contract-control-item { padding: 16px; gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  main.page-content .dashboard :is(.stat-card, .contract-control-item) { transition: none; }
+  main.page-content .dashboard .stat-card:hover { transform: none; }
+}

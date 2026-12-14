@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/** превращает ошибки приложения в понятные HTTP-ответы. */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 

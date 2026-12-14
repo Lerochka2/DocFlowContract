@@ -23,6 +23,10 @@
 # Environment and secrets
 .env
 *.env
+/.env.docker
+/.docker-prebuilt
+/docker-login.txt
+/docker/mysql-init/*.sql
 
 # Local document storage
 storage/*

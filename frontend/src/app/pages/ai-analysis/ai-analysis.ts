@@ -30,11 +30,13 @@ import {
   WorkspaceService
 } from '../../core/workspace/workspace.service';
 
+/** описывает одну строку результата AI-анализа. */
 interface AiAnalysisRow {
   document: DocumentSummary;
   createdAt: string | null;
 }
 
+/** показывает результаты AI-анализа и позволяет запустить обработку документа. */
 @Component({
   selector: 'app-ai-analysis',
   standalone: true,
@@ -75,6 +77,7 @@ export class AiAnalysisWorkspace implements OnInit {
     this.loadAnalysis();
   }
 
+  /** загружает результаты AI-анализа для списка документов. */
   loadAnalysis(): void {
 
     this.loading = true;

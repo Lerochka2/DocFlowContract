@@ -1,4 +1,4 @@
-"""The PDF benchmark counts each distinct document only once."""
+"""проверяет, что каждый уникальный PDF учитывается один раз."""
 
 import csv
 import hashlib
@@ -12,6 +12,7 @@ from scripts.evaluate_classifier import evaluate
 
 
 class ClassifierEvaluationTest(unittest.TestCase):
+    """проверяет метрики и результаты обученной модели."""
     def test_duplicate_pdfs_do_not_inflate_the_score(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -55,6 +56,9 @@ class ClassifierEvaluationTest(unittest.TestCase):
             self.assertEqual(2, results["matched_files"])
             self.assertEqual(1, results["known_total"])
             self.assertEqual(1, results["known_correct"])
+            self.assertEqual(1, results["per_class"]["CONTRACT"]["support"])
+            self.assertEqual(1, results["per_class"]["CONTRACT"]["correct"])
+            self.assertEqual(1.0, results["per_class"]["CONTRACT"]["recall"])
 
 
 if __name__ == "__main__":

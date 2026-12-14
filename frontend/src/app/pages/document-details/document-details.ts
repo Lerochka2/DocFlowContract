@@ -73,6 +73,7 @@ import {
 import {
   DocumentLifecycleTimelineComponent
 } from './document-lifecycle-timeline/document-lifecycle-timeline';
+/** собирает карточку документа, его реквизиты, связи, версии и действия пользователя. */
 @Component({
   selector: 'app-document-details',
   standalone: true,
@@ -238,6 +239,7 @@ export class DocumentDetails implements OnInit, OnDestroy {
     this.releasePreviewUrl();
   }
 
+  /** загружает карточку документа и связанные с ней данные. */
   loadDocument(): void {
 
     if (this.documentId === null) {
@@ -736,6 +738,7 @@ export class DocumentDetails implements OnInit, OnDestroy {
     );
   }
 
+  /** подтверждает или исправляет тип после AI-анализа. */
   reviewDocument(): void {
 
     if (
@@ -1571,6 +1574,7 @@ export class DocumentDetails implements OnInit, OnDestroy {
   }
 
 
+  /** добавляет новую версию PDF к документу. */
   uploadDocumentVersion(): void {
 
     if (
@@ -2189,6 +2193,7 @@ export class DocumentDetails implements OnInit, OnDestroy {
   }
 
 
+  /** отправляет решение по этапу согласования документа. */
   submitDocumentDecision(
     decision: DocumentDecisionCode
   ): void {
@@ -3017,6 +3022,7 @@ export class DocumentDetails implements OnInit, OnDestroy {
       .markForCheck();
   }
 
+  /** сохраняет исправленные реквизиты документа. */
   saveMetadata(): void {
 
     if (

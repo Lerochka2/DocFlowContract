@@ -9,11 +9,13 @@ import {
   DocumentAuditEventResponse
 } from '../../../core/workspace/workspace.service';
 
+/** содержит данные одного события для временной шкалы. */
 interface AuditDetail {
   label: string;
   value: string;
 }
 
+/** показывает историю действий над документом по времени. */
 @Component({
   selector: 'app-document-audit-timeline',
   standalone: true,
@@ -270,6 +272,7 @@ export class DocumentAuditTimelineComponent {
   }
 
 
+  /** разбирает сведения события для понятного отображения в истории. */
   private parseDetails(
     details: string | null,
     eventType: string

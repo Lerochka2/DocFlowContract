@@ -31,6 +31,7 @@ import {
 } from '../../core/users/user-admin.service';
 
 
+/** показывает список пользователей и действия администратора. */
 @Component({
   selector: 'app-users',
   standalone: true,
@@ -101,6 +102,7 @@ export class UsersWorkspace
   }
 
 
+  /** загружает пользователей и доступные роли для администратора. */
   loadData(): void {
 
     this.loading = true;
@@ -182,6 +184,7 @@ export class UsersWorkspace
   }
 
 
+  /** создаёт новую учётную запись из формы администратора. */
   createUser(): void {
 
     if (this.submitting) {

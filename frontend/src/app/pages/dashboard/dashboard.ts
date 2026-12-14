@@ -29,6 +29,7 @@ import {
   WorkspaceService
 } from '../../core/workspace/workspace.service';
 
+/** хранит активность за одну клетку календарного графика. */
 interface ActivityHeatmapCell {
   key: string;
   date: string | null;
@@ -36,12 +37,14 @@ interface ActivityHeatmapCell {
   placeholder: boolean;
 }
 
+/** объединяет клетки одной недели на графике. */
 interface ActivityHeatmapWeek {
   key: string;
   monthLabel: string;
   days: ActivityHeatmapCell[];
 }
 
+/** хранит активность за один временной интервал. */
 interface ActivityTimeCell {
   key: string;
   date: string;
@@ -49,12 +52,14 @@ interface ActivityTimeCell {
   documentCount: number;
 }
 
+/** объединяет временные интервалы одного дня. */
 interface ActivityTimeDay {
   key: string;
   label: string;
   cells: ActivityTimeCell[];
 }
 
+/** показывает показатели и графики работы с документами. */
 @Component({
   selector: 'app-dashboard',
   standalone: true,
@@ -124,14 +129,9 @@ export class Dashboard implements OnInit {
   // Rendering adapters for existing API responses; business calculations stay unchanged.
   heatmapTooltip = '';
 
-  get dashboardGreeting(): string {
-    const name = this.authService.getCurrentUser()?.fullName?.trim();
-    return name ? `Добро пожаловать, ${name}!` : 'Добро пожаловать в DocFlow!';
-  }
-
   get funnelStages(): { label: string; count: number; description: string }[] {
     return [
-      { label: 'В рабочем пространстве', description: 'Все доступные документы. База для расчёта процентов', count: this.dashboard.totalDocuments },
+      { label: 'Доступные документы', description: 'Все доступные документы. База для расчёта процентов', count: this.dashboard.totalDocuments },
       { label: 'Классифицированы', description: 'Документы с определённым классом', count: this.classifiedDocumentsCount },
       { label: 'Проверены', description: 'Документы в текущем статусе «Проверен»', count: this.dashboard.verified },
       { label: 'Привязаны', description: 'Документы в текущем статусе «Связан с договором»', count: this.dashboard.linked },
@@ -153,6 +153,7 @@ export class Dashboard implements OnInit {
     this.loadActivity();
   }
 
+  /** загружает основные показатели дашборда. */
   loadDashboard(): void {
 
     this.loading = true;
@@ -220,6 +221,7 @@ export class Dashboard implements OnInit {
   }
 
 
+  /** получает данные активности для графиков. */
   loadActivity(): void {
 
     this.activityLoading = true;

@@ -57,6 +57,7 @@ import {
   ReminderFloatingComponent
 } from './reminder-floating';
 
+/** собирает боковую и верхнюю панели, поиск, уведомления и данные текущего пользователя. */
 @Component({
   selector: 'app-shell',
   standalone: true,
@@ -83,6 +84,8 @@ export class AppShell
 
   currentUser:
     CurrentUserResponse | null = null;
+
+  profilePhoto = '';
 
   searchQuery = '';
 
@@ -312,6 +315,7 @@ export class AppShell
     }
   }
 
+  /** обновляет список уведомлений в верхней панели. */
   loadNotifications(): void {
 
     if (this.notificationsLoading) {
@@ -691,6 +695,11 @@ export class AppShell
     this.loadCurrentUser();
   }
 
+  @HostListener('window:docflow-profile-photo-updated')
+  onProfilePhotoUpdated(): void {
+    this.loadProfilePhoto();
+  }
+
 
   logout(): void {
 
@@ -807,6 +816,7 @@ export class AppShell
     this.notificationsOpen = false;
   }
 
+  /** настраивает поиск документов в верхней панели. */
   private initializeSearch(): void {
 
     this.searchSubject
@@ -894,6 +904,7 @@ export class AppShell
         role:
           cachedUser.role
       };
+      this.loadProfilePhoto();
     }
 
     this.authService
@@ -904,6 +915,8 @@ export class AppShell
 
           this.currentUser =
             user;
+
+          this.loadProfilePhoto();
 
           this.loadNotifications();
 
@@ -920,5 +933,26 @@ export class AppShell
           );
         }
       });
+  }
+
+  /** подставляет фото профиля или оставляет инициалы. */
+  private loadProfilePhoto(): void {
+    // маленькие аватары берут то же фото, что и профиль; без фото остаются инициалы.
+    this.profilePhoto = '';
+    const userId = this.currentUser?.userId;
+    if (userId == null) return;
+
+    try {
+      const saved = JSON.parse(localStorage.getItem('docflow.profile.' + userId) || '{}');
+      if (
+        typeof saved.photo === 'string' &&
+        /^data:image\/(png|jpeg|webp);base64,/.test(saved.photo)
+      ) {
+        this.profilePhoto = saved.photo;
+      }
+    } catch {
+      // Invalid local profile data should leave the initials visible.
+    }
+    this.changeDetectorRef.markForCheck();
   }
 }

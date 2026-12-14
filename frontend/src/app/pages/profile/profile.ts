@@ -11,6 +11,7 @@ import { AuthService, CurrentUserResponse } from '../../core/auth/auth.service';
 
 import { ProfileService, UserReminder } from '../../core/profile/profile.service';
 
+/** показывает профиль, фото, напоминания и настройки безопасности. */
 @Component({
   selector: 'app-profile',
   standalone: true,
@@ -46,6 +47,7 @@ export class ProfileWorkspace implements OnInit, OnDestroy {
       : [...previous, id];
     if (!this.persistLocalProfile()) this.completedReminders = previous;
   }
+  /** сохраняет дополнительные данные профиля на этом устройстве. */
   saveProfileDetails(): void {
     this.profileErrorMessage = '';
     if (!this.fullName.trim()) {
@@ -65,6 +67,7 @@ export class ProfileWorkspace implements OnInit, OnDestroy {
     if (this.fullName.trim() !== this.currentUser?.fullName) this.saveFullName();
   }
   selectPhoto(event: Event): void {
+    // проверяем формат и размер до сохранения изображения в настройках пользователя.
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
@@ -85,7 +88,11 @@ export class ProfileWorkspace implements OnInit, OnDestroy {
       if (userId !== this.currentUser?.userId || typeof reader.result !== 'string') return;
       const previous = this.localProfile.photo;
       this.localProfile.photo = reader.result;
-      if (!this.persistLocalProfile()) this.localProfile.photo = previous;
+      if (!this.persistLocalProfile()) {
+        this.localProfile.photo = previous;
+      } else {
+        window.dispatchEvent(new Event('docflow-profile-photo-updated'));
+      }
       this.changeDetectorRef.markForCheck();
     };
     reader.onerror = () => {
@@ -98,7 +105,11 @@ export class ProfileWorkspace implements OnInit, OnDestroy {
     this.photoReader?.abort();
     const previous = this.localProfile.photo;
     this.localProfile.photo = '';
-    if (!this.persistLocalProfile()) this.localProfile.photo = previous;
+    if (!this.persistLocalProfile()) {
+      this.localProfile.photo = previous;
+    } else {
+      window.dispatchEvent(new Event('docflow-profile-photo-updated'));
+    }
   }
   private persistLocalProfile(): boolean {
     if (!this.currentUser) return false;
@@ -116,6 +127,7 @@ export class ProfileWorkspace implements OnInit, OnDestroy {
     }
   }
   private loadLocalProfile(): void {
+    // дополнительные поля и фото хранятся отдельно для каждого пользователя на этом устройстве.
     const id = this.currentUser?.userId;
     if (id == null || this.localUserId === id) return;
     this.localUserId = id;
@@ -209,6 +221,7 @@ export class ProfileWorkspace implements OnInit, OnDestroy {
     this.stopPasswordTimer();
   }
 
+  /** обновляет имя пользователя в профиле. */
   saveFullName(): void {
     if (this.savingProfile) {
       return;

@@ -1,0 +1,64 @@
+name: docflow-e2e
+
+# тестовые данные живут в отдельных Docker-томах и удаляются после прогона.
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: docflow_contract
+      MYSQL_USER: docflow
+      MYSQL_PASSWORD: ${DOCFLOW_DB_PASSWORD:?Run the DocFlow launcher first}
+      MYSQL_ROOT_PASSWORD: ${DOCFLOW_DB_ROOT_PASSWORD:?Run the DocFlow launcher first}
+    volumes:
+      - e2e_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping --host=127.0.0.1 --user=root --password=$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  ai:
+    image: docflow-contract-ai:latest
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  backend:
+    image: docflow-contract-backend:latest
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/docflow_contract
+      SPRING_DATASOURCE_USERNAME: docflow
+      SPRING_DATASOURCE_PASSWORD: ${DOCFLOW_DB_PASSWORD:?Run the DocFlow launcher first}
+      APP_AI_BASE_URL: http://ai:8000
+      DOCFLOW_STORAGE_PATH: /app/storage
+      DOCFLOW_JWT_SECRET: ${DOCFLOW_JWT_SECRET:?Run the DocFlow launcher first}
+      DOCFLOW_ADMIN_PASSWORD: ${DOCFLOW_ADMIN_PASSWORD:?Run the DocFlow launcher first}
+      DOCFLOW_OPERATOR_PASSWORD: ${DOCFLOW_OPERATOR_PASSWORD:?Run the DocFlow launcher first}
+      DOCFLOW_LAWYER_PASSWORD: ${DOCFLOW_LAWYER_PASSWORD:?Run the DocFlow launcher first}
+      DOCFLOW_MANAGER_PASSWORD: ${DOCFLOW_MANAGER_PASSWORD:?Run the DocFlow launcher first}
+      DOCFLOW_MAIL_USERNAME: ''
+      DOCFLOW_MAIL_PASSWORD: ''
+      SPRING_JPA_SHOW_SQL: 'false'
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - e2e_storage:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      ai:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 24
+      start_period: 90s
+
+volumes:
+  e2e_mysql:
+  e2e_storage:

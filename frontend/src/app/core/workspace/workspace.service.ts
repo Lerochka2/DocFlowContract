@@ -17,6 +17,7 @@ export type DocumentTypeCode =
   | 'AMENDMENT_PROLONGATION'
   | 'APPENDIX';
 
+/** содержит показатели дашборда. */
 export interface WorkspaceDashboard {
   totalDocuments: number;
   uploaded: number;
@@ -53,17 +54,20 @@ export interface WorkspaceDashboard {
   averageRiskScore: number;
 }
 
+/** содержит активность за день. */
 export interface WorkspaceActivityDay {
   date: string;
   documentCount: number;
 }
 
+/** содержит активность за временной интервал. */
 export interface WorkspaceActivityTimeSlot {
   date: string;
   startHour: number;
   documentCount: number;
 }
 
+/** содержит данные для графиков активности. */
 export interface WorkspaceActivity {
   days: number;
   today: number;
@@ -75,6 +79,7 @@ export interface WorkspaceActivity {
   timeActivity: WorkspaceActivityTimeSlot[];
 }
 
+/** описывает документ в рабочем списке. */
 export interface WorkspaceDocument {
   documentId: number;
   fileId: number | null;
@@ -94,6 +99,7 @@ export interface WorkspaceDocument {
   updatedAt: string | null;
 }
 
+/** содержит краткий итог AI-анализа документа. */
 export interface DocumentAiSummary {
   resultId: number;
   predictedType: string | null;
@@ -101,6 +107,7 @@ export interface DocumentAiSummary {
   processingStatus: string | null;
 }
 
+/** содержит краткий итог маршрутизации. */
 export interface DocumentRoutingSummary {
   routeId: number;
   routingTarget: string | null;
@@ -109,6 +116,7 @@ export interface DocumentRoutingSummary {
   routedAt: string | null;
 }
 
+/** содержит сведения о связи с договором. */
 export interface DocumentLinkSummary {
   linkId: number;
   contractDocumentId: number;
@@ -117,6 +125,7 @@ export interface DocumentLinkSummary {
   linkedAt: string | null;
 }
 
+/** содержит краткий итог передачи в СЭД. */
 export interface DocumentSedSummary {
   dispatchId: number;
   dispatchStatus: string | null;
@@ -130,11 +139,13 @@ export type DocumentDecisionCode =
   | 'RETURN_FOR_CORRECTION'
   | 'REJECT';
 
+/** описывает отправляемое решение по документу. */
 export interface DocumentDecisionRequest {
   decision: DocumentDecisionCode;
   comment: string | null;
 }
 
+/** описывает полученное решение по документу. */
 export interface DocumentDecisionResponse {
   id: number;
   documentId: number;
@@ -145,10 +156,12 @@ export interface DocumentDecisionResponse {
   userFullName: string;
   createdAt: string | null;
 }
+/** содержит новый комментарий к документу. */
 export interface DocumentCommentRequest {
   comment: string;
 }
 
+/** описывает сохранённый комментарий. */
 export interface DocumentCommentResponse {
   id: number;
   documentId: number;
@@ -162,6 +175,7 @@ export type AuditActorType =
   | 'USER'
   | 'SYSTEM';
 
+/** описывает событие истории документа. */
 export interface DocumentAuditEventResponse {
   id: number;
   documentId: number;
@@ -173,6 +187,7 @@ export interface DocumentAuditEventResponse {
   details: string | null;
   createdAt: string;
 }
+/** описывает один найденный риск договора. */
 export interface AiRiskFinding {
   code: string;
   title: string;
@@ -183,6 +198,7 @@ export interface AiRiskFinding {
   recommendation: string;
 }
 
+/** содержит результат анализа рисков договора. */
 export interface AiRiskAnalysis {
   analysisId: number;
   riskLevel: string;
@@ -194,6 +210,7 @@ export interface AiRiskAnalysis {
   analyzedAt: string;
 }
 
+/** содержит общую сводку по документу. */
 export interface DocumentSummary {
   documentId: number;
   fileId: number | null;
@@ -220,6 +237,7 @@ export interface DocumentSummary {
   linkedDocumentsCount: number;
 }
 
+/** содержит текущие реквизиты документа. */
 export interface DocumentMetadata {
   documentId: number;
   documentType: string | null;
@@ -235,6 +253,7 @@ export interface DocumentMetadata {
   referencedContractDate: string | null;
 }
 
+/** содержит исправленные реквизиты для сохранения. */
 export interface DocumentMetadataRequest {
   documentNumber: string | null;
   documentDate: string | null;
@@ -247,6 +266,7 @@ export interface DocumentMetadataRequest {
   referencedContractDate: string | null;
 }
 
+/** описывает договор, доступный для привязки. */
 export interface ContractCandidate {
   contractDocumentId: number;
   documentNumber: string | null;
@@ -255,10 +275,12 @@ export interface ContractCandidate {
   status: string | null;
 }
 
+/** содержит данные для связи с договором. */
 export interface DocumentLinkRequest {
   contractDocumentId: number;
 }
 
+/** описывает сохранённую связь с договором. */
 export interface DocumentLinkResponse {
   linkId: number;
   childDocumentId: number;
@@ -277,6 +299,7 @@ export type DocumentComparisonStatus =
   | 'NOT_SPECIFIED';
 
 
+/** содержит результат сравнения одного реквизита. */
 export interface DocumentFieldComparison {
   field: string;
   label: string;
@@ -286,6 +309,7 @@ export interface DocumentFieldComparison {
 }
 
 
+/** содержит итог сравнения двух документов. */
 export interface DocumentComparison {
   additionalDocumentId: number;
   additionalDocumentType: string;
@@ -303,10 +327,12 @@ export interface DocumentComparison {
   comparisons: DocumentFieldComparison[];
 }
 
+/** содержит решение ручной проверки. */
 export interface ManualReviewRequest {
   documentType: DocumentTypeCode;
 }
 
+/** описывает результат ручной проверки. */
 export interface ManualReviewResponse {
   documentId: number;
   documentType: string;
@@ -315,6 +341,7 @@ export interface ManualReviewResponse {
   routingStatus: string | null;
 }
 
+/** содержит результат подготовки к СЭД. */
 export interface SedPreparationResponse {
   documentId: number;
   documentType: string;
@@ -325,6 +352,7 @@ export interface SedPreparationResponse {
   routingTarget: string;
 }
 
+/** содержит результат отправки в СЭД. */
 export interface SedDispatchResponse {
   dispatchId: number;
   documentId: number;
@@ -336,6 +364,7 @@ export interface SedDispatchResponse {
   sentAt: string | null;
 }
 
+/** содержит результат загрузки PDF. */
 export interface DocumentUploadResponse {
   documentId: number;
   fileId: number;
@@ -345,6 +374,7 @@ export interface DocumentUploadResponse {
   sha256Checksum: string;
 }
 
+/** содержит результат запуска AI-обработки. */
 export interface AiProcessingResponse {
   resultId: number;
   documentId: number;
@@ -360,6 +390,7 @@ export interface AiProcessingResponse {
   recognizedText: string | null;
 }
 
+/** обменивается с сервером данными о документах, AI-анализе и рабочих разделах. */
 @Injectable({
   providedIn: 'root'
 })
@@ -403,6 +434,7 @@ export class WorkspaceService {
   }
 
 
+  /** получает рабочий список документов с фильтрами. */
   getDocuments(
     query?: string,
     type?: string,
@@ -482,6 +514,7 @@ export class WorkspaceService {
     );
   }
 
+  /** отправляет подтверждённый тип документа после ручной проверки. */
   reviewDocument(
     documentId: number,
     documentType: DocumentTypeCode
@@ -506,6 +539,7 @@ export class WorkspaceService {
     );
   }
 
+  /** сохраняет связь документа с договором. */
   linkDocument(
     documentId: number,
     contractDocumentId: number
@@ -530,6 +564,7 @@ export class WorkspaceService {
     );
   }
 
+  /** передаёт решение пользователя по документу. */
   decideDocument(
     documentId: number,
     decision: DocumentDecisionCode,
@@ -607,6 +642,7 @@ export class WorkspaceService {
     );
   }
 
+  /** запускает передачу подготовленного документа в СЭД. */
   sendDocumentToSed(
     documentId: number
   ): Observable<SedDispatchResponse> {
@@ -626,6 +662,7 @@ export class WorkspaceService {
     );
   }
 
+  /** загружает PDF и возвращает идентификатор нового документа. */
   uploadDocument(
     file: File
   ): Observable<DocumentUploadResponse> {
@@ -663,6 +700,7 @@ export class WorkspaceService {
     );
   }
 
+  /** запускает AI-анализ выбранного документа. */
   analyzeDocument(
     documentId: number
   ): Observable<AiProcessingResponse> {

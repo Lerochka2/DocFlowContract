@@ -38,18 +38,21 @@ import {
   AuthService
 } from '../../core/auth/auth.service';
 
+/** хранит результат удаления документа. */
 interface DeleteResult {
   documentId: number;
   success: boolean;
   message: string | null;
 }
 
+/** хранит итог загрузки и последующей обработки документа. */
 interface UploadFlowResult {
   documentId: number;
   duplicate: boolean;
   analysisSucceeded: boolean;
 }
 
+/** показывает список документов, загрузку, поиск и действия над ними. */
 @Component({
   selector: 'app-documents',
   standalone: true,
@@ -120,6 +123,7 @@ export class Documents implements OnInit {
       : 'Мои документы';
   }
 
+  /** обновляет список документов с учётом выбранных фильтров. */
   loadDocuments(): void {
 
     this.loading = true;
@@ -448,6 +452,7 @@ export class Documents implements OnInit {
       );
   }
 
+  /** проверяет выбранный PDF перед загрузкой. */
   onFileSelected(
     event: Event
   ): void {
@@ -525,6 +530,7 @@ export class Documents implements OnInit {
     );
   }
 
+  /** после загрузки PDF запускает его AI-обработку. */
   private uploadAndAnalyze(
     file: File
   ): void {

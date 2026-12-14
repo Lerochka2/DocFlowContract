@@ -1,11 +1,12 @@
 package by.bsuir.docflow.docflow_backend.scheduler;
 
-import by.bsuir.docflow.docflow_backend.service.ApprovalSlaService;
+import by.bsuir.docflow.docflow_backend.workflow.service.ApprovalSlaService;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+/** по расписанию проверяет сроки этапов согласования. */
 @Component
 @ConditionalOnProperty(
         name = "docflow.approval-sla.enabled",

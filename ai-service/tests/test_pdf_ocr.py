@@ -23,7 +23,7 @@ CONTRACT = (
 
 
 def make_pdf(*pages):
-    """Create text, image-only and mixed pages without storing customer data."""
+    """создаёт текстовые и сканированные PDF-страницы без данных пользователей."""
     with pymupdf.open() as document:
         for kind in pages:
             with pymupdf.open() as source:
@@ -48,6 +48,7 @@ def make_pdf(*pages):
 
 
 class PdfOcrTest(unittest.TestCase):
+    """проверяет извлечение текста и распознавание отсканированных PDF."""
     def test_native_text_is_preserved_without_ocr(self):
         result = PdfTextExtractor().extract(make_pdf("text"))
         self.assertIn("ДОГОВОР ПОСТАВКИ", " ".join(result["text"].split()))
@@ -145,6 +146,7 @@ class PdfOcrTest(unittest.TestCase):
 
 
 class AsyncOcrTest(unittest.IsolatedAsyncioTestCase):
+    """проверяет выполнение OCR без блокировки HTTP-сервиса."""
     async def test_ocr_does_not_block_other_async_requests(self):
         import app.main as api
         from fastapi import UploadFile

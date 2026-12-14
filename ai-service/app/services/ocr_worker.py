@@ -1,4 +1,4 @@
-"""Isolated OCR process: PDF page on stdin, UTF-8 text on stdout."""
+"""распознаёт страницу PDF в отдельном процессе и возвращает текст в UTF-8."""
 import math
 import sys
 
@@ -10,6 +10,7 @@ DPI = 250
 
 
 def recognize(page_pdf: bytes, tessdata: str) -> str:
+    """превращает страницу в изображение и распознаёт русский и английский текст."""
     with pymupdf.open(stream=page_pdf, filetype="pdf") as document:
         page = document[0]
         area = page.rect.width * page.rect.height
@@ -32,6 +33,6 @@ if __name__ == "__main__":
         text = recognize(sys.stdin.buffer.read(), sys.argv[1])
         sys.stdout.buffer.write(text.encode("utf-8"))
     except Exception as exception:
-        # Only the exception class is reported; document contents stay private.
+        # сообщаем только тип ошибки, не раскрывая содержимое документа.
         sys.stderr.write(type(exception).__name__)
         sys.exit(1)

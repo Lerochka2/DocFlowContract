@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { AccessRequestsService, AccessRequestRecord, AccessDepartmentOption } from '../../core/access/access-requests.service';
 
+/** показывает запросы на доступ и действия администратора по ним. */
 @Component({selector:'app-access-requests',standalone:true,imports:[FormsModule,DatePipe],templateUrl:'./access-requests.html',styleUrl:'./access-requests.scss'})
 export class AccessRequestsPage {
   readonly api=inject(AccessRequestsService);
@@ -31,6 +32,7 @@ export class AccessRequestsPage {
   load(){this.loading.set(true);this.api.list().pipe(finalize(()=>this.loading.set(false))).subscribe({next:r=>{this.requests.set(r);this.api.pendingCount.set(r.filter(x=>x.status==='NEW').length);},error:e=>this.error.set(e.error?.message||'Не удалось загрузить заявки.')});}
   open(r:AccessRequestRecord){this.selected.set(r);this.mode='view';this.login='';this.roleCode=this.matchingRole || 'DOCUMENT_OPERATOR';this.reason='';this.error.set('');this.dialog.nativeElement.showModal();}
   close(){if(!this.busy())this.dialog.nativeElement.close();}
+  /** отправляет одобрение или отклонение выбранной заявки. */
   decide(){
     const r=this.selected();if(!r||this.busy())return;this.error.set('');
     if(this.mode==='approve'&&!/^[a-zA-Z0-9._-]{3,100}$/.test(this.login.trim())){this.error.set('Укажите логин: 3–100 латинских букв, цифр, точек, дефисов или подчёркиваний.');return;}

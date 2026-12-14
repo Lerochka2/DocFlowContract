@@ -1,0 +1,133 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const fixture = resolve('e2e/fixtures/ambiguous-note.pdf');
+const apiOrigin = 'http://localhost:8080';
+const testApiOrigin = 'http://127.0.0.1:8081';
+const testWebOrigin = 'http://127.0.0.1:4210';
+
+async function useIsolatedApi(context: BrowserContext): Promise<void> {
+  await context.route(`${apiOrigin}/api/**`, async route => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({
+        status: 204,
+        headers: {
+          'access-control-allow-origin': testWebOrigin,
+          'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
+          'access-control-allow-headers': 'Authorization,Content-Type,Accept',
+          'access-control-allow-credentials': 'true',
+        },
+      });
+      return;
+    }
+    const target = route.request().url().replace(apiOrigin, testApiOrigin);
+    const response = await route.fetch({
+      url: target,
+      headers: { ...route.request().headers(), origin: 'http://localhost:4200' },
+    });
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), 'access-control-allow-origin': testWebOrigin },
+    });
+  });
+}
+
+async function signIn(page: Page, login: string, password: string): Promise<void> {
+  await page.goto('/login');
+  await page.getByLabel('Логин').fill(login);
+  await page.locator('#password').fill(password);
+  await page.getByRole('button', { name: 'Войти' }).click();
+  await expect(page).toHaveURL(/\/home$/);
+}
+
+test.beforeEach(async ({ context }) => {
+  await useIsolatedApi(context);
+});
+
+test('гость не может открыть документы без входа', async ({ page }) => {
+  await page.goto('/documents');
+  await expect(page).toHaveURL(/\/login(?:\?.*)?$/);
+  await expect(page.getByLabel('Логин')).toBeVisible();
+});
+
+test('ошибочный пароль не создаёт сеанс', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Логин').fill('operator');
+  await page.locator('#password').fill('wrong-e2e-password');
+  await page.getByRole('button', { name: 'Войти' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test('оператор загружает PDF, проверяет AI, менеджер согласует документ', async ({ browser, page }) => {
+  const operatorPassword = process.env.DOCFLOW_OPERATOR_PASSWORD;
+  const managerPassword = process.env.DOCFLOW_MANAGER_PASSWORD;
+  if (!operatorPassword || !managerPassword) {
+    throw new Error('Тестовые пароли не загружены из .env.docker');
+  }
+
+  await signIn(page, 'operator', operatorPassword);
+  await page.goto('/documents');
+
+  const uploaded = page.waitForResponse(response =>
+    response.url().endsWith('/api/documents/upload') && response.request().method() === 'POST',
+  );
+  const analyzed = page.waitForResponse(response =>
+    /\/api\/documents\/\d+\/analyze$/.test(response.url()) && response.request().method() === 'POST',
+  );
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Загрузить документ' }).click();
+  await (await chooser).setFiles({
+    name: 'ambiguous-note.pdf',
+    mimeType: 'application/pdf',
+    buffer: readFileSync(fixture),
+  });
+
+  const uploadResponse = await uploaded;
+  expect(uploadResponse.ok()).toBeTruthy();
+  const { documentId, duplicateDetected } = await uploadResponse.json();
+  expect(duplicateDetected).toBe(false);
+  expect(documentId).toEqual(expect.any(Number));
+  expect((await analyzed).ok()).toBeTruthy();
+
+  await page.goto('/review');
+  await expect(page.getByRole('heading', { name: 'Ручная проверка' })).toBeVisible();
+  const reviewCard = page.locator('.review-card').filter({ hasText: `Документ #${documentId}` });
+  await expect(reviewCard).toBeVisible();
+  await reviewCard.getByRole('button', { name: /Открыть на проверку/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/documents/${documentId}$`));
+
+  await page.getByRole('combobox', { name: 'Подтверждённый тип документа' }).selectOption('CONTRACT');
+  page.once('dialog', dialog => dialog.accept());
+  const reviewed = page.waitForResponse(response =>
+    response.url().endsWith(`/api/documents/${documentId}/review`) && response.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Подтвердить тип документа' }).click();
+  expect((await reviewed).ok()).toBeTruthy();
+  await expect(page.getByText('Договор проверен и маршрутизирован.', { exact: false })).toBeVisible();
+
+  const managerContext = await browser.newContext();
+  try {
+    await useIsolatedApi(managerContext);
+    const managerPage = await managerContext.newPage();
+    await signIn(managerPage, 'manager', managerPassword);
+    await managerPage.goto(`/documents/${documentId}`);
+    await expect(managerPage.getByRole('button', { name: 'Взять в работу' })).toBeVisible();
+    const claimed = managerPage.waitForResponse(response =>
+      /\/api\/approval\/steps\/\d+\/claim$/.test(response.url()) && response.request().method() === 'POST',
+    );
+    await managerPage.getByRole('button', { name: 'Взять в работу' }).click();
+    expect((await claimed).ok()).toBeTruthy();
+
+    const approved = managerPage.waitForResponse(response =>
+      response.url().endsWith(`/api/documents/${documentId}/decision`) && response.request().method() === 'POST',
+    );
+    managerPage.once('dialog', dialog => dialog.accept());
+    await managerPage.getByRole('button', { name: 'Согласовать', exact: true }).click();
+    expect((await approved).ok()).toBeTruthy();
+    await expect(managerPage.getByText('Документ согласован.', { exact: false })).toBeVisible();
+  } finally {
+    await managerContext.close();
+  }
+});

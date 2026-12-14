@@ -1,0 +1,35 @@
+package by.bsuir.docflow.docflow_backend.documents.model.enums;
+
+/** перечисляет виды событий в истории документа. */
+public enum DocumentAuditEventType {
+
+    DOCUMENT_UPLOADED,
+
+    AI_ANALYSIS_STARTED,
+    AI_ANALYSIS_COMPLETED,
+    AI_ANALYSIS_FAILED,
+
+    RISK_ANALYSIS_COMPLETED,
+
+    CLASSIFICATION_CONFIRMED,
+    CLASSIFICATION_CHANGED,
+
+    METADATA_UPDATED,
+
+    DOCUMENT_LINKED,
+
+    SPECIALIST_APPROVED,
+    RETURNED_FOR_CORRECTION,
+    REJECTED,
+
+    RESUBMITTED_FOR_REVIEW,
+
+    COMMENT_ADDED,
+
+    PREPARED_FOR_SED,
+    SENT_TO_SED,
+    SED_SEND_FAILED,
+
+    DOCUMENT_ARCHIVED,
+    DOCUMENT_RESTORED
+}

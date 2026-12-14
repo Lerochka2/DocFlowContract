@@ -42,6 +42,7 @@ import {
 } from '../../core/approval/approval.service';
 
 
+/** содержит данные этапа согласования для отображения в очереди. */
 interface ApprovalTaskView
   extends ApprovalStep {
 
@@ -58,6 +59,7 @@ type SpecialistFilter =
   | 'OVERDUE';
 
 
+/** показывает маршруты и задачи согласования документов. */
 @Component({
   selector: 'app-routing-workspace',
   standalone: true,
@@ -179,6 +181,7 @@ export class RoutingWorkspace
   }
 
 
+  /** загружает маршруты и задачи согласования для роли пользователя. */
   loadRoutingWorkspace(): void {
 
     this.loading = true;
@@ -541,6 +544,7 @@ export class RoutingWorkspace
   }
 
 
+  /** обрабатывает действие пользователя над задачей согласования. */
   handleTaskAction(
     task: ApprovalTaskView
   ): void {

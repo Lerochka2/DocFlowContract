@@ -1,4 +1,4 @@
-"""Exercise real HTTP endpoints with a real OCR process, without extra dependencies."""
+"""проверяет HTTP-запросы с настоящим OCR без дополнительных библиотек."""
 import json
 from pathlib import Path
 import socket
@@ -13,8 +13,10 @@ from test_pdf_ocr import make_pdf
 
 
 class OcrHttpTest(unittest.TestCase):
+    """проверяет работу OCR через HTTP-интерфейс AI-сервиса."""
     @classmethod
     def setUpClass(cls):
+        """запускает временный AI-сервер для HTTP-проверок."""
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
             port = listener.getsockname()[1]
@@ -38,6 +40,7 @@ class OcrHttpTest(unittest.TestCase):
 
     @classmethod
     def stop_server(cls):
+        """останавливает временный AI-сервер после проверок."""
         cls.process.terminate()
         try:
             cls.process.wait(timeout=5)
@@ -46,6 +49,7 @@ class OcrHttpTest(unittest.TestCase):
             cls.process.wait(timeout=5)
 
     def post(self, path, payload, content_type):
+        """отправляет тестовый POST-запрос и читает ответ в JSON."""
         request = urllib.request.Request(self.base + path, data=payload,
                                          headers={"Content-Type": content_type}, method="POST")
         with urllib.request.urlopen(request, timeout=60) as response:

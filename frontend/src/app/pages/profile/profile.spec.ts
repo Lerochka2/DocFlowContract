@@ -92,6 +92,31 @@ describe('Profile workspace', () => {
     expect(c.photoError).toBeTruthy();
     expect(c.localProfile.photo).toBe('');
   });
+  it('notifies the surrounding interface when a photo is saved or removed', async () => {
+    const onPhotoChange = vi.fn();
+    window.addEventListener('docflow-profile-photo-updated', onPhotoChange);
+    try {
+      fixture.componentInstance.selectPhoto({
+        target: {
+          files: [new File(['photo'], 'avatar.png', { type: 'image/png' })],
+          value: 'avatar.png',
+        },
+      } as unknown as Event);
+
+      await vi.waitFor(() =>
+        expect(JSON.parse(localStorage.getItem('docflow.profile.1')!).photo).toMatch(
+          /^data:image\/png;base64,/,
+        ),
+      );
+      expect(onPhotoChange).toHaveBeenCalledTimes(1);
+
+      fixture.componentInstance.removePhoto();
+      expect(JSON.parse(localStorage.getItem('docflow.profile.1')!).photo).toBe('');
+      expect(onPhotoChange).toHaveBeenCalledTimes(2);
+    } finally {
+      window.removeEventListener('docflow-profile-photo-updated', onPhotoChange);
+    }
+  });
   it('preserves adding reminders and email-code password change', async () => {
     const c = fixture.componentInstance;
     c.reminderText = 'Новая задача';

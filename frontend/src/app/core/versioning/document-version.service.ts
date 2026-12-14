@@ -11,6 +11,7 @@ import {
 } from 'rxjs';
 
 
+/** описывает сохранённую версию документа. */
 export interface DocumentVersion {
   versionId: number;
   documentId: number;
@@ -32,6 +33,7 @@ export interface DocumentVersion {
 }
 
 
+/** загружает новые версии документа и получает их историю. */
 @Injectable({
   providedIn: 'root'
 })
@@ -57,6 +59,7 @@ export class DocumentVersionService {
   }
 
 
+  /** загружает новую PDF-версию существующего документа. */
   uploadVersion(
     documentId: number,
     file: File,

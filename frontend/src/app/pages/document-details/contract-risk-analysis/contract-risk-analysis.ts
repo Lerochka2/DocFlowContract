@@ -21,6 +21,7 @@ import {
   WorkspaceService
 } from '../../../core/workspace/workspace.service';
 
+/** показывает найденные риски договора и запускает их анализ. */
 @Component({
   selector: 'app-contract-risk-analysis',
   standalone: true,
@@ -116,6 +117,7 @@ export class ContractRiskAnalysisComponent implements OnInit {
       });
   }
 
+  /** запускает проверку рисков выбранного договора. */
   analyze(): void {
 
     if (

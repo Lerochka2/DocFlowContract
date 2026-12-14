@@ -22,6 +22,7 @@ import {
 } from '../core/profile/profile.service';
 
 
+/** показывает личные напоминания поверх рабочего интерфейса. */
 @Component({
   selector: 'app-reminder-floating',
   standalone: true,
@@ -146,6 +147,7 @@ export class ReminderFloatingComponent
   }
 
 
+  /** обновляет личные напоминания во всплывающем блоке. */
   private refresh(): void {
 
     if (!this.isHome()) {

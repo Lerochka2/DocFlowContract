@@ -1,0 +1,96 @@
+name: docflow-contract
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: docflow_contract
+      MYSQL_USER: docflow
+      MYSQL_PASSWORD: ${DOCFLOW_DB_PASSWORD:?Use the DocFlow launcher to create .env.docker}
+      MYSQL_ROOT_PASSWORD: ${DOCFLOW_DB_ROOT_PASSWORD:?Use the DocFlow launcher to create .env.docker}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping --host=127.0.0.1 --user=root --password=$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+    restart: unless-stopped
+
+  ai:
+    build:
+      context: ./ai-service
+      args:
+        HTTP_PROXY: ${DOCFLOW_BUILD_PROXY:-}
+        HTTPS_PROXY: ${DOCFLOW_BUILD_PROXY:-}
+        http_proxy: ${DOCFLOW_BUILD_PROXY:-}
+        https_proxy: ${DOCFLOW_BUILD_PROXY:-}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      args:
+        DOCFLOW_BUILD_PROXY_HOST: ${DOCFLOW_BUILD_PROXY_HOST:-}
+        DOCFLOW_BUILD_PROXY_PORT: ${DOCFLOW_BUILD_PROXY_PORT:-}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/docflow_contract
+      SPRING_DATASOURCE_USERNAME: docflow
+      SPRING_DATASOURCE_PASSWORD: ${DOCFLOW_DB_PASSWORD:?Use the DocFlow launcher to create .env.docker}
+      APP_AI_BASE_URL: http://ai:8000
+      DOCFLOW_STORAGE_PATH: /app/storage
+      DOCFLOW_JWT_SECRET: ${DOCFLOW_JWT_SECRET:?Use the DocFlow launcher to create .env.docker}
+      DOCFLOW_ADMIN_PASSWORD: ${DOCFLOW_ADMIN_PASSWORD:?Use the DocFlow launcher to create .env.docker}
+      DOCFLOW_OPERATOR_PASSWORD: ${DOCFLOW_OPERATOR_PASSWORD:?Use the DocFlow launcher to create .env.docker}
+      DOCFLOW_LAWYER_PASSWORD: ${DOCFLOW_LAWYER_PASSWORD:?Use the DocFlow launcher to create .env.docker}
+      DOCFLOW_MANAGER_PASSWORD: ${DOCFLOW_MANAGER_PASSWORD:?Use the DocFlow launcher to create .env.docker}
+      DOCFLOW_MAIL_USERNAME: ${DOCFLOW_MAIL_USERNAME:-}
+      DOCFLOW_MAIL_PASSWORD: ${DOCFLOW_MAIL_PASSWORD:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./storage:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      ai:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 24
+      start_period: 90s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        HTTP_PROXY: ${DOCFLOW_BUILD_PROXY:-}
+        HTTPS_PROXY: ${DOCFLOW_BUILD_PROXY:-}
+        http_proxy: ${DOCFLOW_BUILD_PROXY:-}
+        https_proxy: ${DOCFLOW_BUILD_PROXY:-}
+    ports:
+      - "127.0.0.1:4200:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  mysql_data:

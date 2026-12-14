@@ -3,11 +3,12 @@ from dataclasses import dataclass
 from typing import Pattern
 
 
-ANALYZER_VERSION = "contract-risk-rules-v2"
+ANALYZER_VERSION = "contract-risk-rules-v3"
 
 
 @dataclass(frozen=True)
 class RiskRule:
+    """задаёт слова-маркеры, важность и пояснения для одного вида риска."""
     code: str
     title: str
     severity: str
@@ -33,7 +34,7 @@ RISK_RULES = (
                 re.IGNORECASE,
             ),
             re.compile(
-                r"\bпен\w*\b",
+                r"\bпен(?:я|и|е|ю|ей|ям|ями|ях)\b",
                 re.IGNORECASE,
             ),
         ),
@@ -54,14 +55,20 @@ RISK_RULES = (
         weight=30,
         patterns=(
             re.compile(
-                r"\bодносторонн\w*\b.{0,100}\b"
+                r"\bодносторонн\w*\b[^.!?;]{0,100}\b"
                 r"(расторж\w*|расторг\w*|отказ\w*)\b",
-                re.IGNORECASE | re.DOTALL,
+                re.IGNORECASE,
             ),
             re.compile(
-                r"\b(расторж\w*|отказ\w*)\b.{0,100}\b"
+                r"\b(расторж\w*|отказ\w*)\b[^.!?;]{0,100}\b"
                 r"односторонн\w*\b",
-                re.IGNORECASE | re.DOTALL,
+                re.IGNORECASE,
+            ),
+            re.compile(
+                r"\bвправе\b[^.!?;]{0,50}\b"
+                r"(?:отказ\w*|расторг\w*)\b[^.!?;]{0,55}\b"
+                r"договор\w*\b",
+                re.IGNORECASE,
             ),
         ),
         explanation=(
@@ -80,14 +87,19 @@ RISK_RULES = (
         weight=15,
         patterns=(
             re.compile(
-                r"\bавтоматическ\w*\b.{0,80}\b"
-                r"(пролонг\w*|продлен\w*|продлева\w*)\b",
-                re.IGNORECASE | re.DOTALL,
+                r"\bавтоматическ\w*\b[^.!?;]{0,80}\b"
+                r"(пролонг\w*|продл[её]н\w*|продлева\w*)\b",
+                re.IGNORECASE,
             ),
             re.compile(
-                r"\b(пролонг\w*|продлен\w*|продлева\w*)\b"
-                r".{0,80}\bавтоматическ\w*\b",
-                re.IGNORECASE | re.DOTALL,
+                r"\b(пролонг\w*|продл[её]н\w*|продлева\w*)\b"
+                r"[^.!?;]{0,80}\bавтоматическ\w*\b",
+                re.IGNORECASE,
+            ),
+            re.compile(
+                r"\bдоговор\w*\b[^.!?;]{0,50}\b"
+                r"считается\s+продл[её]н\w*\b",
+                re.IGNORECASE,
             ),
         ),
         explanation=(
@@ -111,6 +123,11 @@ RISK_RULES = (
             ),
             re.compile(
                 r"\bаванс\w*\b",
+                re.IGNORECASE,
+            ),
+            re.compile(
+                r"\bоплат\w*\b[^.!?;]{0,50}\bдо\s+(?:его\s+)?"
+                r"(?:поставк\w*|передач\w*|начала\s+оказани\w*)\b",
                 re.IGNORECASE,
             ),
         ),
@@ -138,15 +155,21 @@ RISK_RULES = (
                 re.IGNORECASE,
             ),
             re.compile(
-                r"\bответственност\w*\b.{0,70}\b"
+                r"\bответственност\w*\b[^.!?;]{0,70}\b"
                 r"(ограничива\w*|ограничен\w*)\b",
-                re.IGNORECASE | re.DOTALL,
+                re.IGNORECASE,
             ),
             re.compile(
                 r"\b(ограничить|ограничивается|ограничена|"
                 r"ограничен|ограничены|ограничение)\b"
-                r".{0,70}\bответственност\w*\b",
-                re.IGNORECASE | re.DOTALL,
+                r"[^.!?;]{0,70}\bответственност\w*\b",
+                re.IGNORECASE,
+            ),
+            re.compile(
+                r"\bответственност\w*\b[^.!?;]{0,50}\b"
+                r"не\s+превыша\w*\b[^.!?;]{0,35}\b"
+                r"(?:стоимост\w*|сумм\w*|цен\w*)\b",
+                re.IGNORECASE,
             ),
         ),
         explanation=(
@@ -165,11 +188,18 @@ RISK_RULES = (
         weight=10,
         patterns=(
             re.compile(
-                r"\bуведом\w*.{0,100}\b"
+                r"\bуведом\w*[^.!?;]{0,100}\b"
                 r"(?:1|2|3|4|5)\s+"
                 r"(?:календарн\w+\s+|рабоч\w+\s+)?"
                 r"дн",
-                re.IGNORECASE | re.DOTALL,
+                re.IGNORECASE,
+            ),
+            re.compile(
+                r"\bуведом\w*[^.!?;]{0,100}\b"
+                r"(?:один|одного|два|двух|три|трех|трёх|"
+                r"четыре|четырех|четырёх|пять|пяти)\s+"
+                r"(?:календарн\w+\s+|рабоч\w+\s+)?дн\w*\b",
+                re.IGNORECASE,
             ),
         ),
         explanation=(
@@ -184,8 +214,10 @@ RISK_RULES = (
 
 
 class ContractRiskAnalyzer:
+    """ищет в тексте договора условия риска по набору правил."""
 
     def analyze(self, text: str) -> dict:
+        """ищет совпадения с правилами и суммирует веса найденных рисков."""
         cleaned_text = self._normalize_text(text)
 
         if not cleaned_text:
@@ -234,13 +266,14 @@ class ContractRiskAnalyzer:
         text: str,
         rule: RiskRule,
     ) -> dict | None:
+        """ищет первое применимое совпадение и формирует найденный риск."""
         matches = []
 
         for pattern in rule.patterns:
-            match = pattern.search(text)
-
-            if match is not None:
-                matches.append(match)
+            for match in pattern.finditer(text):
+                if self._is_applicable(text, match, rule.code):
+                    matches.append(match)
+                    break
 
         if not matches:
             return None
@@ -264,12 +297,98 @@ class ContractRiskAnalyzer:
             "recommendation": rule.recommendation,
         }
 
+    def _is_applicable(self, text: str, match: re.Match[str], code: str) -> bool:
+        """отсекает явные отрицания и неподходящий предмет условия."""
+        before = re.split(
+            r"[.!?;]\s+",
+            text[max(0, match.start() - 160):match.start()],
+        )[-1]
+        after = re.split(
+            r"[.!?;]\s+",
+            text[match.end():match.end() + 160],
+        )[0]
+        clause = before + match.group() + after
+
+        if code == "PENALTY":
+            if re.search(
+                r"\bне\s+(?:начисля|предусмотрен|взыскива|применя|установлен)\w*\b",
+                after[:80], re.I,
+            ):
+                return False
+            if re.search(r"\bне\s+предусмотрен\w*\s*$", before, re.I):
+                return False
+            if (
+                re.search(r"\bвыплат\w*\s+$", before, re.I)
+                and re.search(r"^\s*не\s+освобожда", after, re.I)
+            ):
+                return False
+
+        if code == "UNILATERAL_TERMINATION":
+            if re.search(r"\bпо\s+соглашению\s+сторон\b", clause, re.I):
+                return False
+            if re.search(
+                r"\bне\s+(?:вправе|может)\b",
+                before[-60:] + match.group(), re.I,
+            ):
+                return False
+            if re.search(
+                r"\bне\s+(?:допускается|разрешается|предусмотрен\w*)\b",
+                after[:60], re.I,
+            ):
+                return False
+
+        if code == "AUTO_RENEWAL":
+            if not re.search(r"\b(?:договор\w*|соглашен\w*)\b", clause, re.I):
+                return False
+            if re.search(
+                r"\bсрок\s+(?:исполнени\w*|поставк\w*|оказани\w*|доставк\w*)\b",
+                before + match.group(), re.I,
+            ):
+                return False
+            if re.search(
+                r"\bне\s+(?:продлева\w*|продл[её]н\w*|пролонг\w*)\b",
+                clause, re.I,
+            ):
+                return False
+
+        if code == "ADVANCE_PAYMENT":
+            if re.search(
+                r"\bне\s+(?:предусмотрен\w*|уплачива\w*|внос\w*)\b",
+                after[:80], re.I,
+            ):
+                return False
+            if re.search(r"\bне\s+предусмотрен\w*\s*$", before, re.I):
+                return False
+            if re.search(r"\bвозврат\w*\s*$", before, re.I):
+                return False
+            if (
+                re.search(r"^авансов\w*$", match.group(), re.I)
+                and re.search(r"^\s*отч[её]т\w*", after, re.I)
+            ):
+                return False
+
+        if code == "LIABILITY_LIMITATION":
+            if re.search(r"\bне\s+огранич(?:ива|ен)\w*\b", clause, re.I):
+                return False
+
+        if code == "SHORT_NOTICE":
+            if not re.search(
+                r"\b(?:прекращ\w*|расторж\w*|продл[её]н\w*|"
+                r"отказ\w*|нарушени\w*|непреодолим\w*|"
+                r"форс-мажор\w*|претензи\w*|изменени\w*)\b",
+                clause, re.I,
+            ):
+                return False
+
+        return True
+
     def _extract_evidence(
         self,
         text: str,
         start: int,
         end: int,
     ) -> str:
+        """вырезает короткий фрагмент договора вокруг найденного условия."""
         left = max(
             0,
             start - 100,
@@ -300,6 +419,7 @@ class ContractRiskAnalyzer:
         self,
         text: str,
     ) -> str:
+        """убирает лишние пробелы перед поиском условий риска."""
         return re.sub(
             r"\s+",
             " ",
@@ -311,6 +431,7 @@ class ContractRiskAnalyzer:
         score: int,
         findings: list[dict],
     ) -> str:
+        """определяет общий уровень риска по весу и важности найденных условий."""
         severities = {
             str(
                 finding.get(
@@ -340,6 +461,7 @@ class ContractRiskAnalyzer:
         level: str,
         risk_count: int,
     ) -> str:
+        """подбирает краткий вывод по общему уровню риска."""
         if risk_count == 0:
             return (
                 "Явные рискованные условия по заданным "

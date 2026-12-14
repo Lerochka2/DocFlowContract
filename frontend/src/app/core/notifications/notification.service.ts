@@ -26,6 +26,7 @@ export type NotificationType =
   | 'SED_ERROR'
   | 'PROCESSING_ERROR';
 
+/** описывает уведомление пользователя. */
 export interface UserNotification {
   id: number;
   documentId: number | null;
@@ -38,10 +39,12 @@ export interface UserNotification {
   createdAt: string;
 }
 
+/** содержит число непрочитанных уведомлений. */
 export interface NotificationUnreadCount {
   unreadCount: number;
 }
 
+/** получает уведомления и передаёт на сервер отметки о прочтении. */
 @Injectable({
   providedIn: 'root'
 })
@@ -55,6 +58,7 @@ export class NotificationService {
   ) {
   }
 
+  /** загружает уведомления текущего пользователя. */
   getNotifications():
     Observable<UserNotification[]> {
 
@@ -71,6 +75,7 @@ export class NotificationService {
     );
   }
 
+  /** отмечает выбранное уведомление прочитанным на сервере. */
   markAsRead(
     notificationId: number
   ): Observable<UserNotification> {
