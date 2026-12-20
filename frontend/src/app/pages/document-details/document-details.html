@@ -914,7 +914,9 @@
 
         <app-contract-risk-analysis
           [documentId]="document.documentId"
+          [currentFileId]="document.fileId"
           [canAnalyze]="isAdminUser || isOperatorUser"
+          (pageRequested)="openRiskPage($event)"
         >
         </app-contract-risk-analysis>
 
@@ -925,7 +927,7 @@
 
     
 
-      <article class="panel preview-panel df-card">
+      <article #pdfPreviewPanel class="panel preview-panel df-card">
 
           <div class="preview-heading">
 

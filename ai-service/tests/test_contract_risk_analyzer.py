@@ -29,6 +29,24 @@ class ContractRiskAnalyzerTest(unittest.TestCase):
         self.assertEqual(["PENALTY"], [risk["code"] for risk in result["risks"]])
         self.assertIn("неустойка", result["risks"][0]["evidence"])
 
+    def test_risk_points_to_original_pdf_page_after_blank_page(self):
+        pages = [
+            "Договор поставки. Поставщик передаёт оборудование.",
+            "",
+            "За просрочку заказчик уплачивает пеню 0,1 % за день.",
+        ]
+        result = self.analyzer.analyze("\n\n".join(filter(None, pages)), page_texts=pages)
+
+        self.assertEqual(3, result["risks"][0]["pageNumber"])
+
+    def test_page_is_unknown_when_text_does_not_match_pages(self):
+        result = self.analyzer.analyze(
+            "За просрочку заказчик уплачивает пеню 0,1 % за день.",
+            page_texts=["Совсем другой текст."],
+        )
+
+        self.assertIsNone(result["risks"][0]["pageNumber"])
+
     def test_unilateral_termination_and_liability_limit_raise_high_risk(self):
         result = self.analyzer.analyze(
             "Заказчик вправе в одностороннем порядке расторгнуть договор. "

@@ -35,7 +35,60 @@
       </button>
     </section>
 
-    <section class="bottom-grid" aria-label="Документы в работе">
+    <section class="panel work-queue df-card" aria-label="Документы, требующие действия">
+      <div class="panel-title-row">
+        <div>
+          <span class="work-queue-eyebrow">МОЯ ОЧЕРЕДЬ</span>
+          <h2 class="df-card-title">Требуют моего действия</h2>
+          <p class="documents-panel-note">
+            {{ isSpecialistView ? 'Этапы согласования, доступные вам сейчас.' : 'Документы, которые нужно проверить или отправить дальше.' }}
+          </p>
+        </div>
+        @if (!queueLoading && !queueErrorMessage && workItems.length > 0) {
+          <span class="work-queue-count" aria-label="Количество документов в очереди">{{ workItems.length }}</span>
+        }
+      </div>
+
+      @if (queueLoading) {
+        <p class="work-queue-state">Загружаем очередь согласования...</p>
+      } @else if (queueErrorMessage) {
+        <div class="work-queue-state work-queue-error" role="alert">
+          <span>{{ queueErrorMessage }}</span>
+          <button type="button" (click)="loadMyQueue()">Повторить</button>
+        </div>
+      } @else {
+        <div class="work-queue-list">
+          @for (item of visibleWorkItems; track item.documentId) {
+            <div class="work-item" [class.work-item-overdue]="item.urgency === 'overdue'">
+              <span class="work-item-marker" aria-hidden="true"></span>
+              <div class="work-item-details">
+                <strong>{{ item.name }}</strong>
+                <span>{{ item.reason }}@if (item.number) { · № {{ item.number }}}</span>
+              </div>
+              @if (item.dueAt || item.dueLabel) {
+                <span class="work-item-due" [class.overdue]="item.urgency === 'overdue'" [class.soon]="item.urgency === 'soon'">
+                  {{ item.dueLabel || (item.urgency === 'overdue' ? 'Срок прошёл' : 'До ' + getWorkItemDueDate(item.dueAt)) }}
+                </span>
+              }
+              <button type="button" class="work-item-action" (click)="openWorkItem(item.documentId)">
+                {{ item.actionLabel }} <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          } @empty {
+            <p class="work-queue-state">Сейчас нет документов, требующих вашего действия.</p>
+          }
+        </div>
+        @if (workItems.length > 5) {
+          <div class="work-queue-footer">
+            <button type="button" (click)="toggleAllWorkItems()">
+              {{ showAllWorkItems ? 'Свернуть очередь' : 'Показать всю очередь' }} <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        }
+      }
+    </section>
+
+    <section class="bottom-grid" aria-label="Последние документы">
       <article class="panel documents-panel df-card">
         <div class="panel-title-row">
           <div>

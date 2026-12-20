@@ -70,6 +70,14 @@ class PdfOcrTest(unittest.TestCase):
         self.assertGreaterEqual(" ".join(result["text"].lower().split()).count("договор поставки"), 2)
         self.assertTrue(result["ocr_used"])
 
+    def test_page_texts_preserve_original_pdf_page_numbers(self):
+        result = PdfTextExtractor().extract(make_pdf("text", "blank", "text"))
+
+        self.assertEqual(3, len(result["page_texts"]))
+        self.assertIn("ДОГОВОР", result["page_texts"][0])
+        self.assertEqual("", result["page_texts"][1])
+        self.assertIn("ДОГОВОР", result["page_texts"][2])
+
     def test_text_footer_does_not_hide_scan(self):
         result = PdfTextExtractor().extract(make_pdf("scan-with-footer"))
         self.assertIn("договор", result["text"].lower())

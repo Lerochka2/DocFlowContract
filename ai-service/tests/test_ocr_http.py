@@ -75,6 +75,20 @@ class OcrHttpTest(unittest.TestCase):
                 self.assertTrue(result["hasText"])
                 self.assertFalse(result["requiresOcr"])
 
+    def test_risk_response_contains_page_number_from_pdf_text(self):
+        pages = [
+            "Договор поставки. Товар передаётся покупателю.",
+            "",
+            "За просрочку заказчик уплачивает пеню 0,1 % за день.",
+        ]
+        result = self.post(
+            "/analyze-risks-text",
+            json.dumps({"text": "\n\n".join(filter(None, pages)), "pageTexts": pages}).encode("utf-8"),
+            "application/json",
+        )
+
+        self.assertEqual(3, result["risks"][0]["pageNumber"])
+
 
 if __name__ == "__main__":
     unittest.main()

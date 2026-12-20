@@ -20,3 +20,38 @@ describe('Document decision validation', () => {
     expect(details.decisionErrorMessage).toContain('Укажите комментарий');
   });
 });
+
+describe('Risk page navigation', () => {
+  it('opens the source page in the embedded PDF and scrolls to preview', () => {
+    const details = Object.create(DocumentDetails.prototype) as DocumentDetails;
+    const bypassSecurityTrustResourceUrl = vi.fn((url: string) => url);
+    const scrollIntoView = vi.fn();
+    Object.assign(details, {
+      previewObjectUrl: 'blob:contract-pdf', previewMimeType: 'application/pdf',
+      sanitizer: { bypassSecurityTrustResourceUrl },
+      previewPanel: { nativeElement: { scrollIntoView } },
+      changeDetectorRef: { markForCheck: vi.fn() }
+    });
+
+    details.openRiskPage(3);
+
+    expect(bypassSecurityTrustResourceUrl).toHaveBeenCalledWith('blob:contract-pdf#page=3');
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+    expect(details.requestedRiskPage).toBe(3);
+  });
+
+  it('clears a previous risk page when a replacement PDF is uploaded', () => {
+    const details = Object.create(DocumentDetails.prototype) as DocumentDetails;
+    const invalidateForNewVersion = vi.fn();
+    Object.assign(details, {
+      requestedRiskPage: 3,
+      riskAnalysisComponent: { invalidateForNewVersion },
+      changeDetectorRef: { markForCheck: vi.fn() }
+    });
+
+    details.onDocumentVersionUploaded();
+
+    expect(details.requestedRiskPage).toBeNull();
+    expect(invalidateForNewVersion).toHaveBeenCalledOnce();
+  });
+});

@@ -54,6 +54,9 @@ public class ContractRiskFinding {
     )
     private String evidence;
 
+    @Column(name = "page_number")
+    private Integer pageNumber;
+
     @Lob
     @Column(
             name = "explanation",
@@ -145,6 +148,14 @@ public class ContractRiskFinding {
 
     public String getEvidence() {
         return evidence;
+    }
+
+    public Integer getPageNumber() {
+        return pageNumber;
+    }
+
+    public void setPageNumber(Integer pageNumber) {
+        this.pageNumber = pageNumber;
     }
 
     public void setEvidence(

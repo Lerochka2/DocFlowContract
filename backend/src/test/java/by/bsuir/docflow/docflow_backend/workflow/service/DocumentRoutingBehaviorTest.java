@@ -108,10 +108,14 @@ class DocumentRoutingBehaviorTest {
     @Test
     void highRiskCancelsManagerRouteAndCreatesLawyerRoute() {
         Document document = document(43L, DocumentType.CONTRACT);
+        StoredFile file = new StoredFile();
+        ReflectionTestUtils.setField(file, "id", 53L);
+        document.setFile(file);
         ContractRiskAnalysis analysis = new ContractRiskAnalysis();
+        analysis.setSourceFileId(53L);
         analysis.setRiskLevel("HIGH");
         analysis.setRiskScore(75);
-        when(risks.findFirstByDocumentIdOrderByAnalyzedAtDescIdDesc(43L))
+        when(risks.findFirstByDocumentIdAndSourceFileIdOrderByAnalyzedAtDescIdDesc(43L, 53L))
                 .thenReturn(Optional.empty(), Optional.of(analysis));
         when(routes.findFirstByDocumentIdAndRoutingStatusOrderByCreatedAtDesc(43L, RoutingStatus.ROUTED))
                 .thenReturn(Optional.empty());
@@ -127,5 +131,41 @@ class DocumentRoutingBehaviorTest {
         assertEquals(RoutingTarget.LAWYER, newRoute.getRoutingTarget());
         assertEquals(RoutingStatus.ROUTED, newRoute.getRoutingStatus());
         verify(approvals).ensureForRoute(document, newRoute);
+    }
+
+    @Test
+    void ignoresRiskAnalysisOfPreviousPdfVersion() {
+        Document document = document(44L, DocumentType.CONTRACT);
+        StoredFile currentFile = new StoredFile();
+        ReflectionTestUtils.setField(currentFile, "id", 54L);
+        document.setFile(currentFile);
+        ContractRiskAnalysis previousAnalysis = new ContractRiskAnalysis();
+        previousAnalysis.setSourceFileId(53L);
+        previousAnalysis.setRiskLevel("HIGH");
+        previousAnalysis.setRiskScore(75);
+        when(risks.findFirstByDocumentIdAndSourceFileIdOrderByAnalyzedAtDescIdDesc(44L, 54L))
+                .thenReturn(Optional.of(previousAnalysis));
+
+        DocumentRoute route = service.route(document);
+
+        assertEquals(RoutingTarget.CONTRACT_MANAGER, route.getRoutingTarget());
+    }
+
+    @Test
+    void retainsLawyerReviewForHighRiskLegacyAnalysisWithoutKnownVersion() {
+        Document document = document(45L, DocumentType.CONTRACT);
+        StoredFile currentFile = new StoredFile();
+        ReflectionTestUtils.setField(currentFile, "id", 55L);
+        document.setFile(currentFile);
+        ContractRiskAnalysis legacyAnalysis = new ContractRiskAnalysis();
+        legacyAnalysis.setRiskLevel("HIGH");
+        legacyAnalysis.setRiskScore(75);
+        when(risks.findFirstByDocumentIdAndSourceFileIdIsNullOrderByAnalyzedAtDescIdDesc(45L))
+                .thenReturn(Optional.of(legacyAnalysis));
+
+        DocumentRoute route = service.route(document);
+
+        assertEquals(RoutingTarget.LAWYER, route.getRoutingTarget());
+        assertTrue(route.getRoutingReason().contains("текущей версии"));
     }
 }

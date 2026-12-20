@@ -10,7 +10,13 @@ public interface ContractRiskAnalysisRepository
         extends JpaRepository<ContractRiskAnalysis, Long> {
 
     Optional<ContractRiskAnalysis>
-    findFirstByDocumentIdOrderByAnalyzedAtDescIdDesc(
+    findFirstByDocumentIdAndSourceFileIdOrderByAnalyzedAtDescIdDesc(
+            Long documentId,
+            Long sourceFileId
+    );
+
+    Optional<ContractRiskAnalysis>
+    findFirstByDocumentIdAndSourceFileIdIsNullOrderByAnalyzedAtDescIdDesc(
             Long documentId
     );
 }

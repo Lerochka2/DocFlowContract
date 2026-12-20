@@ -1,6 +1,7 @@
 package by.bsuir.docflow.docflow_backend.intelligence.dto;
 
 import java.util.Map;
+import java.util.List;
 
 /** передаёт результат извлечения текста, OCR и классификации документа из AI-сервиса. */
 public class AiAnalyzeResponse {
@@ -27,12 +28,21 @@ public class AiAnalyzeResponse {
     private Map<String, Double> probabilities;
 
     private String text;
+    private List<String> pageTexts;
 
     public AiAnalyzeResponse() {
     }
 
     public String getFilename() {
         return filename;
+    }
+
+    public List<String> getPageTexts() {
+        return pageTexts;
+    }
+
+    public void setPageTexts(List<String> pageTexts) {
+        this.pageTexts = pageTexts;
     }
 
     public void setFilename(String filename) {

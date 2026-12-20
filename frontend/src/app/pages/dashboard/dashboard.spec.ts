@@ -28,6 +28,58 @@ describe('Dashboard access', () => {
   });
 });
 
+describe('Dashboard work queue', () => {
+  it('loads the specialist approval queue after the dashboard documents', () => {
+    const page = Object.create(Dashboard.prototype) as Dashboard;
+    const getMyQueue = vi.fn().mockReturnValue(of([{ stepId: 8, documentId: 42, status: 'PENDING' }]));
+    Object.assign(page, {
+      workspaceService: {
+        getDashboard: () => of({ totalDocuments: 1 }),
+        getDocuments: () => of([
+          { documentId: 42, originalName: 'Договор.pdf', status: 'VERIFIED' },
+          { documentId: 99, originalName: 'Другой договор.pdf', status: 'VERIFIED' }
+        ])
+      },
+      approvalService: { getMyQueue },
+      authService: { getCurrentUser: () => ({ role: 'LAWYER' }) },
+      changeDetectorRef: { markForCheck: vi.fn() },
+      queueLoading: false, queueErrorMessage: '', approvalSteps: []
+    });
+
+    page.loadDashboard();
+
+    expect(getMyQueue).toHaveBeenCalledOnce();
+    expect(page.workItems[0]).toMatchObject({ documentId: 42, actionLabel: 'Взять в работу' });
+    expect(page.specialistActionableCount).toBe(1);
+  });
+
+  it('opens a selected work item in document details', () => {
+    const page = Object.create(Dashboard.prototype) as Dashboard;
+    const navigate = vi.fn();
+    Object.assign(page, { router: { navigate } });
+
+    page.openWorkItem(42);
+
+    expect(navigate).toHaveBeenCalledWith(['/documents', 42]);
+  });
+
+  it('can expand the full queue on the dashboard', () => {
+    const page = Object.create(Dashboard.prototype) as Dashboard;
+    Object.assign(page, {
+      documents: Array.from({ length: 6 }, (_, index) => ({
+        documentId: index + 1, originalName: `${index + 1}.pdf`, status: 'UPLOADED'
+      })),
+      approvalSteps: [],
+      showAllWorkItems: false,
+      authService: { getCurrentUser: () => ({ role: 'DOCUMENT_OPERATOR' }) }
+    });
+
+    expect(page.visibleWorkItems).toHaveLength(5);
+    page.toggleAllWorkItems();
+    expect(page.visibleWorkItems).toHaveLength(6);
+  });
+});
+
 describe('Dashboard PDF export', () => {
   it('downloads a report from the loaded, role-scoped dashboard data', async () => {
     const page = Object.create(Dashboard.prototype) as Dashboard;

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const fixture = resolve('e2e/fixtures/ambiguous-note.pdf');
+const riskPageFixture = resolve('e2e/fixtures/risk-page-contract.pdf');
 const apiOrigin = 'http://localhost:8080';
 const testApiOrigin = 'http://127.0.0.1:8081';
 const testWebOrigin = 'http://127.0.0.1:4210';
@@ -112,7 +113,12 @@ test('оператор загружает PDF, проверяет AI, менед
     await useIsolatedApi(managerContext);
     const managerPage = await managerContext.newPage();
     await signIn(managerPage, 'manager', managerPassword);
-    await managerPage.goto(`/documents/${documentId}`);
+    await managerPage.goto('/dashboard');
+    const queue = managerPage.getByRole('region', { name: 'Документы, требующие действия' });
+    const queuedDocument = queue.locator('.work-item').filter({ hasText: 'ambiguous-note.pdf' });
+    await expect(queuedDocument).toBeVisible();
+    await queuedDocument.getByRole('button').click();
+    await expect(managerPage).toHaveURL(new RegExp(`/documents/${documentId}$`));
     await expect(managerPage.getByRole('button', { name: 'Взять в работу' })).toBeVisible();
     const claimed = managerPage.waitForResponse(response =>
       /\/api\/approval\/steps\/\d+\/claim$/.test(response.url()) && response.request().method() === 'POST',
@@ -130,4 +136,90 @@ test('оператор загружает PDF, проверяет AI, менед
   } finally {
     await managerContext.close();
   }
+});
+
+test('ссылка на страницу риска исчезает после загрузки новой версии PDF', async ({ browser, page }) => {
+  const operatorPassword = process.env.DOCFLOW_OPERATOR_PASSWORD;
+  if (!operatorPassword) throw new Error('Тестовый пароль оператора не загружен из .env.docker');
+
+  await signIn(page, 'operator', operatorPassword);
+  await page.goto('/documents');
+
+  const uploaded = page.waitForResponse(response =>
+    response.url().endsWith('/api/documents/upload') && response.request().method() === 'POST',
+  );
+  const analyzed = page.waitForResponse(response =>
+    /\/api\/documents\/\d+\/analyze$/.test(response.url()) && response.request().method() === 'POST',
+  );
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Загрузить документ' }).click();
+  await (await chooser).setFiles({
+    name: 'risk-page-contract.pdf',
+    mimeType: 'application/pdf',
+    buffer: readFileSync(riskPageFixture),
+  });
+
+  const uploadResponse = await uploaded;
+  expect(uploadResponse.ok()).toBeTruthy();
+  const { documentId } = await uploadResponse.json();
+  expect((await analyzed).ok()).toBeTruthy();
+
+  await page.goto('/review');
+  const reviewCard = page.locator('.review-card').filter({ hasText: `Документ #${documentId}` });
+  await expect(reviewCard).toBeVisible();
+  await reviewCard.getByRole('button', { name: /Открыть на проверку/ }).click();
+  await page.getByRole('combobox', { name: 'Подтверждённый тип документа' }).selectOption('CONTRACT');
+  page.once('dialog', dialog => dialog.accept());
+  const reviewed = page.waitForResponse(response =>
+    response.url().endsWith(`/api/documents/${documentId}/review`) && response.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Подтвердить тип документа' }).click();
+  expect((await reviewed).ok()).toBeTruthy();
+
+  const riskCard = page.locator('app-contract-risk-analysis');
+  await expect(riskCard.getByText('Для текущей версии анализ не выполнен')).toBeVisible();
+  const riskAnalyzed = page.waitForResponse(response =>
+    response.url().endsWith(`/api/documents/${documentId}/risk-analysis`) && response.request().method() === 'POST',
+  );
+  await riskCard.getByRole('button', { name: 'Провести анализ' }).click();
+  expect((await riskAnalyzed).ok()).toBeTruthy();
+
+  await riskCard.getByRole('button', { name: /Открыть страницу 3/ }).click();
+  await expect(page.locator('iframe.pdf-preview')).toHaveAttribute('src', /#page=3$/);
+
+  const managerPassword = process.env.DOCFLOW_MANAGER_PASSWORD;
+  if (!managerPassword) throw new Error('Тестовый пароль менеджера не загружен из .env.docker');
+  const managerContext = await browser.newContext();
+  try {
+    await useIsolatedApi(managerContext);
+    const managerPage = await managerContext.newPage();
+    await signIn(managerPage, 'manager', managerPassword);
+    await managerPage.goto(`/documents/${documentId}`);
+    await managerPage.getByRole('button', { name: 'Взять в работу' }).click();
+    await managerPage.locator('.decision-comment-field textarea').fill('Проверьте новую редакцию договора.');
+    managerPage.once('dialog', dialog => dialog.accept());
+    const returned = managerPage.waitForResponse(response =>
+      response.url().endsWith(`/api/documents/${documentId}/decision`) && response.request().method() === 'POST',
+    );
+    await managerPage.getByRole('button', { name: 'Вернуть на доработку' }).click();
+    expect((await returned).ok()).toBeTruthy();
+  } finally {
+    await managerContext.close();
+  }
+
+  await page.reload();
+  await page.evaluate(() => { window.confirm = () => true; });
+  const revisedPdf = Buffer.concat([readFileSync(riskPageFixture), Buffer.from('\n% revised test version\n')]);
+  await page.locator('input.version-file-native').setInputFiles({
+    name: 'risk-page-contract-v2.pdf',
+    mimeType: 'application/pdf',
+    buffer: revisedPdf,
+  });
+  const versionUploaded = page.waitForResponse(response =>
+    response.url().endsWith(`/api/documents/${documentId}/versions`) && response.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Загрузить новую версию' }).click();
+  expect((await versionUploaded).ok()).toBeTruthy();
+  await expect(riskCard.getByText('Для текущей версии анализ не выполнен')).toBeVisible();
+  await expect(riskCard.getByRole('button', { name: /Открыть страницу 3/ })).toHaveCount(0);
 });

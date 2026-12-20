@@ -1045,3 +1045,43 @@ main.page-content .dashboard .contract-control-item.expired strong { color: #b44
   main.page-content .dashboard :is(.stat-card, .contract-control-item) { transition: none; }
   main.page-content .dashboard .stat-card:hover { transform: none; }
 }
+
+.dashboard {
+.work-queue {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  border-color: #c7d9ee;
+  background: #fff;
+}
+.work-queue .panel-title-row { padding: 19px 22px 15px; }
+.work-queue-eyebrow { display: block; margin-bottom: 5px; color: #3974bf; font-size: 13px; font-weight: 800; letter-spacing: .11em; }
+.work-queue-count { display: grid; place-items: center; min-width: 35px; height: 35px; padding: 0 8px; border-radius: 11px; background: #e9f2ff; color: #1757a7; font-weight: 800; }
+.work-queue-list { padding: 0 22px 10px; }
+.work-item { display: flex; align-items: center; gap: 16px; min-width: 0; min-height: 73px; padding: 12px 2px; border-top: 1px solid #e6edf5; }
+.work-item-marker { flex: 0 0 auto; width: 8px; height: 36px; border-radius: 5px; background: #6ba5e7; }
+.work-item-overdue .work-item-marker { background: #d66b70; }
+.work-item-details { display: grid; gap: 4px; min-width: 0; flex: 1 1 auto; }
+.work-item-details strong { overflow: hidden; color: #18345d; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
+.work-item-details span { color: #647892; font-size: 15px; }
+.work-item-due { flex: 0 0 auto; padding: 5px 9px; border-radius: 8px; background: #edf5ff; color: #2c649e; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.work-item-due.soon { background: #fff2d9; color: #9a6216; }
+.work-item-due.overdue { background: #fce9e9; color: #ae3d49; }
+.work-item-action { flex: 0 0 auto; min-height: 38px; padding: 7px 12px; border: 1px solid #bfd5ee; border-radius: 9px; background: #fff; color: #175aa9; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.work-item-action:hover { border-color: #3d86d4; background: #eef6ff; }
+.work-item-action span { margin-left: 5px; }
+.work-queue-state { margin: 0; padding: 18px 22px 25px; color: #667b98; font-size: 16px; }
+.work-queue-error { display: flex; align-items: center; gap: 15px; }
+.work-queue-error button, .work-queue-footer button { border: 0; background: transparent; color: #1762b5; font-weight: 700; }
+.work-queue-footer { display: flex; justify-content: flex-end; padding: 8px 22px 17px; border-top: 1px solid #edf2f8; }
+@container (max-width: 700px) {
+  .work-queue .panel-title-row { padding-inline: 15px; }
+  .work-queue-list { padding-inline: 15px; }
+  .work-item { flex-wrap: wrap; gap: 8px 12px; }
+  .work-item-marker { height: 42px; }
+  .work-item-details { flex-basis: calc(100% - 22px); }
+  .work-item-details strong { white-space: normal; overflow-wrap: anywhere; }
+  .work-item-due { margin-left: 20px; }
+  .work-item-action { margin-left: auto; }
+}
+
+}

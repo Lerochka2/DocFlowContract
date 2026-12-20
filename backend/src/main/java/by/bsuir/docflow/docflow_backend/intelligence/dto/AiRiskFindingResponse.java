@@ -8,6 +8,7 @@ public class AiRiskFindingResponse {
     private String severity;
     private Integer weight;
     private String evidence;
+    private Integer pageNumber;
     private String explanation;
     private String recommendation;
 
@@ -48,6 +49,14 @@ public class AiRiskFindingResponse {
 
     public String getEvidence() {
         return evidence;
+    }
+
+    public Integer getPageNumber() {
+        return pageNumber;
+    }
+
+    public void setPageNumber(Integer pageNumber) {
+        this.pageNumber = pageNumber;
     }
 
     public void setEvidence(String evidence) {

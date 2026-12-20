@@ -3,8 +3,10 @@ import { UiPreferencesService } from '../../core/settings/ui-preferences.service
 import {
   ChangeDetectorRef,
   Component,
+  ElementRef,
   OnDestroy,
-  OnInit
+  OnInit,
+  ViewChild
 } from '@angular/core';
 
 import {
@@ -173,6 +175,15 @@ export class DocumentDetails implements OnInit, OnDestroy {
   previewObjectUrl: string | null = null;
   previewResourceUrl: SafeResourceUrl | null = null;
   previewMimeType = '';
+  requestedRiskPage: number | null = null;
+
+  @ViewChild('pdfPreviewPanel')
+  previewPanel?: ElementRef<HTMLElement>;
+
+  @ViewChild(ContractRiskAnalysisComponent)
+  riskAnalysisComponent?: ContractRiskAnalysisComponent;
+
+  private previewRequestToken = 0;
 
   errorMessage = '';
   deleteErrorMessage = '';
@@ -310,16 +321,17 @@ export class DocumentDetails implements OnInit, OnDestroy {
       });
   }
 
-  loadDocumentPreview(): void {
+  loadDocumentPreview(force = false): void {
 
     if (
       this.documentId === null
       ||
-      this.previewLoading
+      (this.previewLoading && !force)
     ) {
       return;
     }
 
+    const requestToken = ++this.previewRequestToken;
     this.releasePreviewUrl();
 
     this.previewLoading = true;
@@ -336,7 +348,7 @@ export class DocumentDetails implements OnInit, OnDestroy {
       .pipe(
         finalize(
           () => {
-
+            if (requestToken !== this.previewRequestToken) return;
             this.previewLoading = false;
 
             this.changeDetectorRef
@@ -347,7 +359,7 @@ export class DocumentDetails implements OnInit, OnDestroy {
       .subscribe({
 
         next: blob => {
-
+          if (requestToken !== this.previewRequestToken) return;
           let mimeType =
             blob.type;
 
@@ -385,6 +397,10 @@ export class DocumentDetails implements OnInit, OnDestroy {
                   objectUrl
                 );
 
+            if (this.requestedRiskPage) {
+              this.navigatePdfPreviewTo(this.requestedRiskPage);
+            }
+
           } else {
 
             this.previewResourceUrl =
@@ -398,7 +414,7 @@ export class DocumentDetails implements OnInit, OnDestroy {
         error: (
           error: HttpErrorResponse
         ) => {
-
+          if (requestToken !== this.previewRequestToken) return;
           if (error.status === 404) {
 
             this.previewErrorMessage =
@@ -421,10 +437,37 @@ export class DocumentDetails implements OnInit, OnDestroy {
       });
   }
 
+  /** убирает ссылки на страницы старого PDF сразу после загрузки новой версии. */
+  onDocumentVersionUploaded(): void {
+    this.requestedRiskPage = null;
+    this.riskAnalysisComponent?.invalidateForNewVersion();
+    this.changeDetectorRef.markForCheck();
+  }
+
   get isPdfPreview(): boolean {
 
     return this.previewMimeType
       === 'application/pdf';
+  }
+
+  /** открывает в просмотрщике страницу, на которой AI нашёл условие риска. */
+  openRiskPage(pageNumber: number): void {
+    if (!Number.isInteger(pageNumber) || pageNumber < 1) return;
+    this.requestedRiskPage = pageNumber;
+    this.previewPanel?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (this.previewObjectUrl && this.isPdfPreview) {
+      this.navigatePdfPreviewTo(pageNumber);
+    } else if (!this.previewLoading) {
+      this.loadDocumentPreview();
+    }
+  }
+
+  private navigatePdfPreviewTo(pageNumber: number): void {
+    if (!this.previewObjectUrl) return;
+    this.previewResourceUrl = this.sanitizer.bypassSecurityTrustResourceUrl(
+      `${this.previewObjectUrl}#page=${pageNumber}`
+    );
+    this.changeDetectorRef.markForCheck();
   }
 
   get isImagePreview(): boolean {
@@ -1661,8 +1704,9 @@ export class DocumentDetails implements OnInit, OnDestroy {
           this.versionSuccessMessage =
             `Версия ${version.versionNumber} успешно загружена.`;
 
+          this.onDocumentVersionUploaded();
           this.loadDocumentVersions();
-          this.loadDocumentPreview();
+          this.loadDocumentPreview(true);
           this.refreshDocumentSummary();
 
           this.changeDetectorRef

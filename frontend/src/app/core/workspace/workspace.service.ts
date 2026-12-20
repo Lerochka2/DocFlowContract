@@ -194,6 +194,7 @@ export interface AiRiskFinding {
   severity: string;
   weight: number;
   evidence: string;
+  pageNumber: number | null;
   explanation: string;
   recommendation: string;
 }
@@ -201,6 +202,7 @@ export interface AiRiskFinding {
 /** содержит результат анализа рисков договора. */
 export interface AiRiskAnalysis {
   analysisId: number;
+  sourceFileId: number | null;
   riskLevel: string;
   riskScore: number;
   riskCount: number;

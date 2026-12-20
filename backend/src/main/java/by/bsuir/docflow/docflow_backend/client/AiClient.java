@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
+import java.util.List;
 
 /** отправляет PDF и текст договоров в Python-сервис и получает результаты анализа. */
 @Component
@@ -146,6 +147,14 @@ public class AiClient {
     public AiRiskAnalysisResponse analyzeRisks(
             String text
     ) {
+        return analyzeRisks(text, null);
+    }
+
+    /** передаёт текст с разбиением по страницам для привязки рисков к PDF. */
+    public AiRiskAnalysisResponse analyzeRisks(
+            String text,
+            List<String> pageTexts
+    ) {
 
         if (
                 text == null
@@ -161,10 +170,9 @@ public class AiClient {
         try {
             requestBody =
                     jsonMapper.writeValueAsString(
-                            Map.of(
-                                    "text",
-                                    text
-                            )
+                            pageTexts == null
+                                    ? Map.of("text", text)
+                                    : Map.of("text", text, "pageTexts", pageTexts)
                     );
         } catch (Exception exception) {
             throw new IllegalStateException(

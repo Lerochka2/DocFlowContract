@@ -307,8 +307,12 @@
   border-radius: 12px;
   background: #f8f9fb;
 }
+.risk-evidence-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.risk-page-link { padding: 5px 8px; border: 1px solid #bdd3ed; border-radius: 8px; background: #fff; color: #1762b5; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.risk-page-link:hover { background: #edf5ff; border-color: #76a9df; }
+.risk-page-link:focus-visible { outline: 2px solid #3a7fcb; outline-offset: 2px; }
 
-.risk-evidence span,
+.risk-evidence-heading > span,
 .risk-description span {
   display: block;
   margin-bottom: 5px;
@@ -318,6 +322,7 @@
   text-transform: uppercase;
   letter-spacing: 0.035em;
 }
+.risk-evidence-heading > span { margin-bottom: 0; }
 
 .risk-evidence p,
 .risk-description p {
@@ -326,6 +331,7 @@
   line-height: 1.6;
   color: #586376;
 }
+.risk-evidence-heading + p { margin-top: 9px; }
 
 .risk-description {
   display: grid;

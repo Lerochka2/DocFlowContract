@@ -24,6 +24,9 @@ public class ContractRiskAnalysis {
     )
     private Document document;
 
+    @Column(name = "source_file_id")
+    private Long sourceFileId;
+
     @Column(
             name = "risk_level",
             nullable = false,
@@ -107,6 +110,14 @@ public class ContractRiskAnalysis {
             Document document
     ) {
         this.document = document;
+    }
+
+    public Long getSourceFileId() {
+        return sourceFileId;
+    }
+
+    public void setSourceFileId(Long sourceFileId) {
+        this.sourceFileId = sourceFileId;
     }
 
     public String getRiskLevel() {

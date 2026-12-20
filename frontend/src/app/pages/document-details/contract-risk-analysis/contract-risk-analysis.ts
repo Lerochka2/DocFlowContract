@@ -3,8 +3,12 @@ import { UiPreferencesService } from '../../../core/settings/ui-preferences.serv
 import {
   ChangeDetectorRef,
   Component,
+  EventEmitter,
   Input,
-  OnInit
+  OnChanges,
+  OnInit,
+  Output,
+  SimpleChanges
 } from '@angular/core';
 
 import {
@@ -28,7 +32,7 @@ import {
   templateUrl: './contract-risk-analysis.html',
   styleUrl: './contract-risk-analysis.scss'
 })
-export class ContractRiskAnalysisComponent implements OnInit {
+export class ContractRiskAnalysisComponent implements OnInit, OnChanges {
   readonly uiPreferences = injectPreferences(UiPreferencesService);
 
   @Input({ required: true })
@@ -37,6 +41,12 @@ export class ContractRiskAnalysisComponent implements OnInit {
   @Input()
   canAnalyze = false;
 
+  @Input()
+  currentFileId: number | null = null;
+
+  @Output()
+  pageRequested = new EventEmitter<number>();
+
   loading = false;
 
   loadingPrevious = false;
@@ -44,6 +54,8 @@ export class ContractRiskAnalysisComponent implements OnInit {
   result: AiRiskAnalysis | null = null;
 
   errorMessage = '';
+
+  private requestGeneration = 0;
 
   constructor(
     private readonly workspaceService: WorkspaceService,
@@ -57,11 +69,35 @@ export class ContractRiskAnalysisComponent implements OnInit {
     const order: Record<string, number> = { CRITICAL: 5, VERY_HIGH: 4, HIGH: 3, MEDIUM: 2, LOW: 1 };
     return [...risks].sort((a, b) => (order[b.severity] ?? 0) - (order[a.severity] ?? 0));
   }
+  /** передаёт номер страницы найденного условия в просмотрщик документа. */
+  openRiskPage(pageNumber: number | null): void {
+    if (pageNumber && Number.isInteger(pageNumber) && pageNumber > 0
+        && this.result?.sourceFileId != null
+        && this.result.sourceFileId === this.currentFileId) {
+      this.pageRequested.emit(pageNumber);
+    }
+  }
   isHighRisk(risk: AiRiskFinding): boolean {
     return this.uiPreferences.preferences().highlightHighRisks && ['CRITICAL', 'VERY_HIGH', 'HIGH'].includes(risk.severity);
   }
   ngOnInit(): void {
     this.loadLatest();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['currentFileId'] && !changes['currentFileId'].firstChange) {
+      this.invalidateForNewVersion();
+      this.loadLatest();
+    }
+  }
+
+  /** сбрасывает старые ссылки на страницы после замены PDF. */
+  invalidateForNewVersion(): void {
+    this.requestGeneration++;
+    this.result = null;
+    this.loadingPrevious = false;
+    this.errorMessage = '';
+    this.changeDetectorRef.markForCheck();
   }
 
   loadLatest(): void {
@@ -76,6 +112,7 @@ export class ContractRiskAnalysisComponent implements OnInit {
 
     this.loadingPrevious = true;
     this.errorMessage = '';
+    const generation = this.requestGeneration;
 
     this.workspaceService
       .getLatestContractRiskAnalysis(
@@ -85,6 +122,7 @@ export class ContractRiskAnalysisComponent implements OnInit {
         finalize(
           () => {
 
+            if (generation !== this.requestGeneration) return;
             this.loadingPrevious = false;
 
             this.changeDetectorRef
@@ -95,7 +133,7 @@ export class ContractRiskAnalysisComponent implements OnInit {
       .subscribe({
 
         next: result => {
-
+          if (generation !== this.requestGeneration) return;
           this.result = result;
 
           this.changeDetectorRef
@@ -105,7 +143,7 @@ export class ContractRiskAnalysisComponent implements OnInit {
         error: (
           error: HttpErrorResponse
         ) => {
-
+          if (generation !== this.requestGeneration) return;
           this.errorMessage =
             this.getErrorMessage(
               error
@@ -130,6 +168,7 @@ export class ContractRiskAnalysisComponent implements OnInit {
 
     this.loading = true;
     this.errorMessage = '';
+    const generation = this.requestGeneration;
 
     this.workspaceService
       .analyzeContractRisks(
@@ -149,7 +188,7 @@ export class ContractRiskAnalysisComponent implements OnInit {
       .subscribe({
 
         next: result => {
-
+          if (generation !== this.requestGeneration) return;
           this.result = result;
 
           this.changeDetectorRef
@@ -159,7 +198,7 @@ export class ContractRiskAnalysisComponent implements OnInit {
         error: (
           error: HttpErrorResponse
         ) => {
-
+          if (generation !== this.requestGeneration) return;
           this.errorMessage =
             this.getErrorMessage(
               error

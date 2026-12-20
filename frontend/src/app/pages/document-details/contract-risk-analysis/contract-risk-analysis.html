@@ -36,7 +36,7 @@
       <div class="risk-start-content">
 
         <strong>
-          Анализ ещё не выполнен
+          Для текущей версии анализ не выполнен
         </strong>
 
         <span>
@@ -193,9 +193,14 @@
 
             <div class="risk-evidence">
 
-              <span>
-                Фрагмент договора
-              </span>
+              <div class="risk-evidence-heading">
+                <span>Фрагмент договора</span>
+                @if (risk.pageNumber && result.sourceFileId != null && result.sourceFileId === currentFileId) {
+                  <button type="button" class="risk-page-link" (click)="openRiskPage(risk.pageNumber)">
+                    Открыть страницу {{ risk.pageNumber }} <span aria-hidden="true">↗</span>
+                  </button>
+                }
+              </div>
 
               <p>
                 «{{ risk.evidence }}»

@@ -267,17 +267,38 @@ public class DocumentRoutingService {
     ) {
 
         Optional<ContractRiskAnalysis> optionalAnalysis =
-                contractRiskAnalysisRepository
-                        .findFirstByDocumentIdOrderByAnalyzedAtDescIdDesc(
-                                document.getId()
-                        );
+                document.getFile() == null || document.getFile().getId() == null
+                        ? Optional.empty()
+                        : contractRiskAnalysisRepository
+                                .findFirstByDocumentIdAndSourceFileIdOrderByAnalyzedAtDescIdDesc(
+                                        document.getId(),
+                                        document.getFile().getId()
+                                )
+                                .filter(analysis -> document.getFile().getId().equals(analysis.getSourceFileId()));
 
         if (optionalAnalysis.isEmpty()) {
+
+            Optional<ContractRiskAnalysis> legacyAnalysis =
+                    contractRiskAnalysisRepository
+                            .findFirstByDocumentIdAndSourceFileIdIsNullOrderByAnalyzedAtDescIdDesc(
+                                    document.getId()
+                            );
+
+            if (legacyAnalysis.isPresent()
+                    && requiresLawyer(
+                            normalizeRiskLevel(legacyAnalysis.get().getRiskLevel()),
+                            legacyAnalysis.get().getRiskScore())) {
+                return new RoutingDecision(
+                        RoutingTarget.LAWYER,
+                        "Сохранённый анализ без привязки к версии выявил высокий риск. "
+                                + "Договор направлен юристу; требуется повторный анализ текущей версии."
+                );
+            }
 
             return new RoutingDecision(
                     RoutingTarget.CONTRACT_MANAGER,
                     "Основной договор направлен менеджеру "
-                            + "по договорам. AI-анализ риска "
+                            + "по договорам. AI-анализ риска текущей версии "
                             + "ещё не выполнен; после анализа "
                             + "маршрут будет автоматически уточнён."
             );

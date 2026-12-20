@@ -51,6 +51,7 @@ class RiskAnalysisRequest(BaseModel):
         min_length=1,
         description="Распознанный текст договора",
     )
+    page_texts: list[str] | None = Field(default=None, alias="pageTexts")
 
 
 app = FastAPI(
@@ -95,6 +96,7 @@ async def extract_text(
         "requiresOcr": result["requires_ocr"],
         "ocrUsed": result["ocr_used"],
         "text": result["text"],
+        "pageTexts": result["page_texts"],
     }
 
 
@@ -123,7 +125,8 @@ def analyze_risks_text(
     """проверяет текст договора на рискованные условия."""
     try:
         result = contract_risk_analyzer.analyze(
-            request.text
+            request.text,
+            page_texts=request.page_texts,
         )
     except ValueError as exception:
         raise HTTPException(
@@ -232,6 +235,7 @@ def analyze_pdf_content(
             "modelVersion": None,
             "probabilities": None,
             "text": "",
+            "pageTexts": extraction_result["page_texts"],
         }
 
     try:
@@ -281,6 +285,7 @@ def analyze_pdf_content(
             formatted["probabilities"],
         "text":
             extraction_result["text"],
+        "pageTexts": extraction_result["page_texts"],
     }
 
 

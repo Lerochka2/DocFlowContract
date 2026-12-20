@@ -11,6 +11,8 @@ public class ContractRiskAnalysisResponse {
 
     private Long analysisId;
 
+    private Long sourceFileId;
+
     private String riskLevel;
 
     private Integer riskScore;
@@ -37,6 +39,14 @@ public class ContractRiskAnalysisResponse {
             Long analysisId
     ) {
         this.analysisId = analysisId;
+    }
+
+    public Long getSourceFileId() {
+        return sourceFileId;
+    }
+
+    public void setSourceFileId(Long sourceFileId) {
+        this.sourceFileId = sourceFileId;
     }
 
     public String getRiskLevel() {

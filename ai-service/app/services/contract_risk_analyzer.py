@@ -216,7 +216,7 @@ RISK_RULES = (
 class ContractRiskAnalyzer:
     """ищет в тексте договора условия риска по набору правил."""
 
-    def analyze(self, text: str) -> dict:
+    def analyze(self, text: str, page_texts: list[str] | None = None) -> dict:
         """ищет совпадения с правилами и суммирует веса найденных рисков."""
         cleaned_text = self._normalize_text(text)
 
@@ -225,12 +225,15 @@ class ContractRiskAnalyzer:
                 "Текст договора отсутствует"
             )
 
+        page_ranges = self._page_ranges(cleaned_text, page_texts)
+
         findings = []
 
         for rule in RISK_RULES:
             finding = self._find_risk(
                 cleaned_text,
                 rule,
+                page_ranges,
             )
 
             if finding is not None:
@@ -265,6 +268,7 @@ class ContractRiskAnalyzer:
         self,
         text: str,
         rule: RiskRule,
+        page_ranges: list[tuple[int, int, int]],
     ) -> dict | None:
         """ищет первое применимое совпадение и формирует найденный риск."""
         matches = []
@@ -292,6 +296,11 @@ class ContractRiskAnalyzer:
                 text,
                 first_match.start(),
                 first_match.end(),
+            ),
+            "pageNumber": next(
+                (number for start, end, number in page_ranges
+                 if start <= first_match.start() < end),
+                None,
             ),
             "explanation": rule.explanation,
             "recommendation": rule.recommendation,
@@ -414,6 +423,30 @@ class ContractRiskAnalyzer:
             fragment = fragment + " …"
 
         return fragment
+
+    def _page_ranges(
+        self,
+        cleaned_text: str,
+        page_texts: list[str] | None,
+    ) -> list[tuple[int, int, int]]:
+        """сопоставляет позиции в тексте с исходными страницами PDF."""
+        if not page_texts:
+            return []
+
+        pages = [(number, self._normalize_text(page))
+                 for number, page in enumerate(page_texts, start=1)]
+        nonempty = [(number, page) for number, page in pages if page]
+        if " ".join(page for _, page in nonempty) != cleaned_text:
+            return []
+
+        ranges = []
+        offset = 0
+        for number, page in nonempty:
+            if offset:
+                offset += 1
+            ranges.append((offset, offset + len(page), number))
+            offset += len(page)
+        return ranges
 
     def _normalize_text(
         self,

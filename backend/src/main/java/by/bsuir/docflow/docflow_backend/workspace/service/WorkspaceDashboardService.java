@@ -273,7 +273,7 @@ public class WorkspaceDashboardService {
 
         Map<Long, ContractRiskAnalysis> latestRiskByDocument =
                 findLatestRiskAnalyses(
-                        accessibleDocumentIds
+                        documents
                 );
 
 
@@ -509,11 +509,18 @@ public class WorkspaceDashboardService {
 
     private Map<Long, ContractRiskAnalysis>
     findLatestRiskAnalyses(
-            Set<Long> accessibleDocumentIds
+            List<Document> documents
     ) {
 
         Map<Long, ContractRiskAnalysis> latest =
                 new HashMap<>();
+
+        Map<Long, Long> currentFileIds = new HashMap<>();
+        for (Document document : documents) {
+            if (document.getFile() != null && document.getFile().getId() != null) {
+                currentFileIds.put(document.getId(), document.getFile().getId());
+            }
+        }
 
 
         for (
@@ -534,9 +541,8 @@ public class WorkspaceDashboardService {
 
 
             if (
-                    !accessibleDocumentIds.contains(
-                            documentId
-                    )
+                    analysis.getSourceFileId() == null
+                            || !analysis.getSourceFileId().equals(currentFileIds.get(documentId))
             ) {
                 continue;
             }

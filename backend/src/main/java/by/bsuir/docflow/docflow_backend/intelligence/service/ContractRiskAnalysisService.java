@@ -94,6 +94,8 @@ public class ContractRiskAnalysisService {
             );
         }
 
+        Long sourceFileId = document.getFile().getId();
+
 
         /*
          * ВАЖНО:
@@ -133,7 +135,8 @@ public class ContractRiskAnalysisService {
 
         AiRiskAnalysisResponse aiResponse =
                 aiClient.analyzeRisks(
-                        currentRecognizedText
+                        currentRecognizedText,
+                        currentDocumentAnalysis.getPageTexts()
                 );
 
         ContractRiskAnalysis analysis =
@@ -142,6 +145,7 @@ public class ContractRiskAnalysisService {
         analysis.setDocument(
                 document
         );
+        analysis.setSourceFileId(sourceFileId);
 
         analysis.setRiskLevel(
                 aiResponse.getRiskLevel()
@@ -187,6 +191,10 @@ public class ContractRiskAnalysisService {
 
                 finding.setEvidence(
                         aiFinding.getEvidence()
+                );
+
+                finding.setPageNumber(
+                        aiFinding.getPageNumber()
                 );
 
                 finding.setExplanation(
@@ -251,17 +259,21 @@ public class ContractRiskAnalysisService {
             Long documentId
     ) {
 
-        getAccessibleContract(
+        Document document = getAccessibleContract(
                 documentId
         );
 
+        if (document.getFile() == null || document.getFile().getId() == null) {
+            return Optional.empty();
+        }
+
         return contractRiskAnalysisRepository
-                .findFirstByDocumentIdOrderByAnalyzedAtDescIdDesc(
-                        documentId
+                .findFirstByDocumentIdAndSourceFileIdOrderByAnalyzedAtDescIdDesc(
+                        documentId,
+                        document.getFile().getId()
                 )
-                .map(
-                        this::toResponse
-                );
+                .filter(analysis -> document.getFile().getId().equals(analysis.getSourceFileId()))
+                .map(this::toResponse);
     }
 
     private Document getAccessibleContract(
@@ -309,6 +321,7 @@ public class ContractRiskAnalysisService {
         response.setAnalysisId(
                 analysis.getId()
         );
+        response.setSourceFileId(analysis.getSourceFileId());
 
         response.setRiskLevel(
                 analysis.getRiskLevel()
@@ -359,6 +372,10 @@ public class ContractRiskAnalysisService {
 
             risk.setEvidence(
                     finding.getEvidence()
+            );
+
+            risk.setPageNumber(
+                    finding.getPageNumber()
             );
 
             risk.setExplanation(

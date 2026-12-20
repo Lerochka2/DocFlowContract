@@ -20,6 +20,7 @@ import {
 import {
   AuthService
 } from '../../core/auth/auth.service';
+import { ApprovalService, ApprovalStep } from '../../core/approval/approval.service';
 
 import {
   WorkspaceActivity,
@@ -29,6 +30,7 @@ import {
   WorkspaceService
 } from '../../core/workspace/workspace.service';
 import { DashboardReportExporter } from './dashboard-report-exporter';
+import { buildWorkQueue, DashboardWorkItem } from './dashboard-work-queue';
 
 /** хранит активность за одну клетку календарного графика. */
 interface ActivityHeatmapCell {
@@ -110,6 +112,10 @@ export class Dashboard implements OnInit {
   };
 
   documents: WorkspaceDocument[] = [];
+  approvalSteps: ApprovalStep[] = [];
+  queueLoading = false;
+  queueErrorMessage = '';
+  showAllWorkItems = false;
 
   activity: WorkspaceActivity | null = null;
 
@@ -123,6 +129,7 @@ export class Dashboard implements OnInit {
 
   constructor(
     private readonly workspaceService: WorkspaceService,
+    private readonly approvalService: ApprovalService,
     private readonly authService: AuthService,
     private readonly router: Router,
     private readonly changeDetectorRef: ChangeDetectorRef,
@@ -214,6 +221,12 @@ export class Dashboard implements OnInit {
 
           this.documents =
             response.documents;
+
+          if (this.isSpecialistView) {
+            this.loadMyQueue();
+          } else {
+            this.approvalSteps = [];
+          }
 
           this.changeDetectorRef.markForCheck();
         },
@@ -766,13 +779,55 @@ export class Dashboard implements OnInit {
   }
 
   get specialistActionableCount(): number {
-
-    return this.documents.filter(
-      document =>
-        document.status !== 'READY_FOR_SED'
-        &&
-        document.status !== 'SENT_TO_SED'
+    return this.approvalSteps.filter(
+      step => step.status === 'PENDING' || step.status === 'IN_PROGRESS'
     ).length;
+  }
+  get workItems(): DashboardWorkItem[] {
+    return buildWorkQueue(
+      this.documents,
+      this.approvalSteps,
+      this.authService.getCurrentUser()?.role ?? '',
+    );
+  }
+
+  get visibleWorkItems(): DashboardWorkItem[] {
+    return this.showAllWorkItems ? this.workItems : this.workItems.slice(0, 5);
+  }
+
+  toggleAllWorkItems(): void {
+    this.showAllWorkItems = !this.showAllWorkItems;
+  }
+
+  /** получает только этапы согласования, доступные текущему специалисту. */
+  loadMyQueue(): void {
+    this.queueLoading = true;
+    this.queueErrorMessage = '';
+    this.approvalSteps = [];
+    this.approvalService.getMyQueue()
+      .pipe(finalize(() => {
+        this.queueLoading = false;
+        this.changeDetectorRef.markForCheck();
+      }))
+      .subscribe({
+        next: steps => {
+          this.approvalSteps = steps;
+          this.changeDetectorRef.markForCheck();
+        },
+        error: () => {
+          this.queueErrorMessage = 'Не удалось загрузить очередь согласования.';
+          this.changeDetectorRef.markForCheck();
+        }
+      });
+  }
+
+  /** открывает документ, по которому требуется действие. */
+  openWorkItem(documentId: number): void {
+    void this.router.navigate(['/documents', documentId]);
+  }
+
+  getWorkItemDueDate(dueAt: string | null): string {
+    return dueAt ? this.formatDate(dueAt) : '';
   }
   get recentDocuments(): WorkspaceDocument[] {
 
@@ -1103,6 +1158,10 @@ export class Dashboard implements OnInit {
     void this.router.navigate(
       ['/documents']
     );
+  }
+
+  openRouting(): void {
+    void this.router.navigate(['/routing']);
   }
 
   private formatDate(

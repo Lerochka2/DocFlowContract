@@ -102,13 +102,14 @@ class PdfTextExtractor:
                             LOGGER.warning("OCR incomplete on page %s", page.number + 1)
                             requires_ocr = True
 
-                if page_text:
-                    pages_text.append(page_text)
+                # пустые страницы сохраняем, чтобы индекс соответствовал номеру страницы PDF.
+                pages_text.append(page_text)
 
-            text = "\n\n".join(pages_text).strip()
+            text = "\n\n".join(page_text for page_text in pages_text if page_text).strip()
 
             return {
                 "page_count": document.page_count,
+                "page_texts": pages_text,
                 "text": text,
                 "character_count": len(text),
                 "has_text": bool(text),
