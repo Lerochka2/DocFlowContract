@@ -277,10 +277,10 @@ test('оператор сравнивает PDF-версии, а старый р
   await page.locator('.main-info').getByRole('button', { name: 'Сохранить' }).click();
   expect((await savedMetadata).ok()).toBeTruthy();
   await expect(correction.getByText('Результат для текущего PDF')).toBeVisible();
-  await correction.getByRole('combobox', { name: 'Подтвердите тип новой редакции' }).selectOption('APPENDIX');
+  await correction.getByRole('combobox', { name: 'Подтвердите тип новой редакции' }).selectOption({ label: 'Приложение' });
   await expect(correction.getByRole('alert')).toContainText('привязать к основному договору');
   await expect(page.getByRole('button', { name: 'Сначала проверьте новую редакцию' })).toBeDisabled();
-  await correction.getByRole('combobox', { name: 'Подтвердите тип новой редакции' }).selectOption('CONTRACT');
+  await correction.getByRole('combobox', { name: 'Подтвердите тип новой редакции' }).selectOption({ label: 'Договор' });
   await correction.getByRole('checkbox', { name: /тип и реквизиты сверены/ }).check();
 
   const resubmitted = page.waitForResponse(response =>
