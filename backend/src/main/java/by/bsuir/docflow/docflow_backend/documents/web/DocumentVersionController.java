@@ -1,6 +1,8 @@
 package by.bsuir.docflow.docflow_backend.documents.web;
 
 import by.bsuir.docflow.docflow_backend.documents.dto.version.DocumentVersionResponse;
+import by.bsuir.docflow.docflow_backend.documents.dto.version.DocumentVersionComparisonResponse;
+import by.bsuir.docflow.docflow_backend.documents.service.DocumentVersionComparisonService;
 import by.bsuir.docflow.docflow_backend.documents.service.DocumentVersionService;
 
 import org.springframework.core.io.Resource;
@@ -30,13 +32,25 @@ import java.util.List;
 public class DocumentVersionController {
 
     private final DocumentVersionService documentVersionService;
+    private final DocumentVersionComparisonService comparisonService;
 
 
     public DocumentVersionController(
-            DocumentVersionService documentVersionService
+            DocumentVersionService documentVersionService,
+            DocumentVersionComparisonService comparisonService
     ) {
         this.documentVersionService =
                 documentVersionService;
+        this.comparisonService = comparisonService;
+    }
+
+    @GetMapping("/compare")
+    public DocumentVersionComparisonResponse compare(
+            @PathVariable Long documentId,
+            @RequestParam Long oldVersionId,
+            @RequestParam Long newVersionId
+    ) {
+        return comparisonService.compare(documentId, oldVersionId, newVersionId);
     }
 
 

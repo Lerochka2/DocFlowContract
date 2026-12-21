@@ -1,0 +1,103 @@
+<section class="comparison" aria-label="Сравнение версий документа">
+  <div class="comparison-heading">
+    <div>
+      <h3>Что изменилось между версиями</h3>
+      <p>Сравнение текста PDF и OCR. Результат стоит проверить по оригиналам файлов.</p>
+    </div>
+  </div>
+
+  <div class="comparison-controls">
+    <label>Ранняя версия
+      <select [(ngModel)]="oldVersionId" (ngModelChange)="selectionChanged()">
+        @for (version of versions; track version.versionId) {
+          <option [ngValue]="version.versionId">Версия {{ version.versionNumber }}</option>
+        }
+      </select>
+    </label>
+    <label>Новая версия
+      <select [(ngModel)]="newVersionId" (ngModelChange)="selectionChanged()">
+        @for (version of versions; track version.versionId) {
+          <option [ngValue]="version.versionId">Версия {{ version.versionNumber }}</option>
+        }
+      </select>
+    </label>
+    <button type="button" class="compare-button" [disabled]="loading" (click)="compare()">
+      {{ loading ? 'Сравниваем…' : 'Сравнить версии' }}
+    </button>
+  </div>
+
+  @if (errorMessage) { <p class="comparison-error" role="alert">{{ errorMessage }}</p> }
+
+  @if (comparison; as result) {
+    @if (result.oldOcrUsed || result.newOcrUsed) {
+      <p class="comparison-note">Для {{ result.oldOcrUsed && result.newOcrUsed ? 'обеих версий' : 'одной из версий' }} применено OCR. Возможны ошибки распознавания — сверьте важные изменения с PDF.</p>
+    }
+
+    <div class="comparison-section">
+      <h4>Реквизиты для проверки</h4>
+      @if (result.metadataChanges.length === 0) {
+        <p class="comparison-empty">Изменений в извлечённых реквизитах не найдено. Это не исключает изменений в тексте.</p>
+      } @else {
+        <div class="metadata-grid">
+          @for (item of result.metadataChanges; track item.field) {
+            <div class="metadata-change">
+              <strong>{{ item.label }}</strong>
+              <span>{{ item.oldValue || 'Не найдено' }} → <b>{{ item.newValue }}</b></span>
+              @if (canEditMetadata) {
+                <button type="button" (click)="suggestionSelected.emit(item)">Перенести в форму</button>
+              }
+            </div>
+          }
+        </div>
+        <p class="comparison-hint">Перенос заполняет форму редактирования. Реквизиты сохраняются только после вашей проверки и нажатия «Сохранить».</p>
+      }
+    </div>
+
+    <div class="comparison-section">
+      <h4>Оценка рисков</h4>
+      <div class="risk-grid">
+        <div><strong>Версия {{ selectedVersion(result.oldVersionId)?.versionNumber }}</strong>
+          @if (result.oldRisk; as risk) { <span>{{ riskLabel(risk.level) }} · баллы: {{ risk.score }} · условий: {{ risk.findingsCount }}</span> }
+          @else { <span>Анализ рисков не проводился</span> }
+        </div>
+        <div><strong>Версия {{ selectedVersion(result.newVersionId)?.versionNumber }}</strong>
+          @if (result.newRisk; as risk) { <span>{{ riskLabel(risk.level) }} · баллы: {{ risk.score }} · условий: {{ risk.findingsCount }}</span> }
+          @else { <span>Анализ рисков не проводился</span> }
+        </div>
+      </div>
+    </div>
+
+    <div class="comparison-section">
+      <h4>Изменения текста <span class="change-count">{{ result.changes.length }}</span></h4>
+      @if (result.changes.length === 0) {
+        <p class="comparison-empty">Различий в извлечённом тексте не найдено.</p>
+      } @else {
+        <div class="change-list">
+          @for (change of result.changes.slice(0, visibleCount); track $index) {
+            <article class="text-change">
+              <div class="change-columns">
+                <div class="change-before">
+                  <span class="change-label">Было</span>
+                  <p>{{ change.oldText || 'Фрагмента не было' }}</p>
+                  @if (change.oldPage) {
+                    <button type="button" (click)="openPage(result.oldVersionId, change.oldPage)">Версия {{ selectedVersion(result.oldVersionId)?.versionNumber }}, стр. {{ change.oldPage }} ↗</button>
+                  }
+                </div>
+                <div class="change-after">
+                  <span class="change-label">Стало</span>
+                  <p>{{ change.newText || 'Фрагмент удалён' }}</p>
+                  @if (change.newPage) {
+                    <button type="button" (click)="openPage(result.newVersionId, change.newPage)">Версия {{ selectedVersion(result.newVersionId)?.versionNumber }}, стр. {{ change.newPage }} ↗</button>
+                  }
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+        @if (result.changes.length > visibleCount) {
+          <button type="button" class="more-button" (click)="visibleCount = visibleCount + 30">Показать ещё изменения</button>
+        }
+      }
+    </div>
+  }
+</section>

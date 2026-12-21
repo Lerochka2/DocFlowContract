@@ -57,8 +57,13 @@ import {
 
 import {
   DocumentVersion,
-  DocumentVersionService
+  DocumentVersionService,
+  VersionMetadataChange
 } from '../../core/versioning/document-version.service';
+
+import {
+  DocumentVersionComparisonComponent
+} from './document-version-comparison/document-version-comparison';
 
 import {
   DocumentAuditTimelineComponent
@@ -84,7 +89,8 @@ import {
     DocumentAuditTimelineComponent,
     ContractExpirationCardComponent,
     ContractRiskAnalysisComponent,
-    DocumentLifecycleTimelineComponent
+    DocumentLifecycleTimelineComponent,
+    DocumentVersionComparisonComponent
   ],
   templateUrl: './document-details.html',
   styleUrl: './document-details.scss'
@@ -2929,7 +2935,7 @@ export class DocumentDetails implements OnInit, OnDestroy {
       ?? null;
   }
 
-  startMetadataEditing(): void {
+  startMetadataEditing(suggestion?: VersionMetadataChange): void {
 
     if (
       this.documentId === null
@@ -2970,6 +2976,17 @@ export class DocumentDetails implements OnInit, OnDestroy {
             this.metadataToRequest(
               metadata
             );
+
+          if (suggestion && this.metadataForm) {
+            if (suggestion.field === 'amount') {
+              this.metadataForm.amount = Number(suggestion.newValue);
+            } else {
+              (this.metadataForm as unknown as Record<string, string | number | null>)[suggestion.field]
+                = suggestion.newValue;
+            }
+            window.setTimeout(() => window.document.querySelector('.main-info')
+              ?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+          }
 
           this.editingMetadata = true;
 

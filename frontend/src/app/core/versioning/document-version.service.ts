@@ -32,6 +32,34 @@ export interface DocumentVersion {
   currentVersion: boolean;
 }
 
+/** описывает отличие текста, распознанное на страницах двух редакций. */
+export interface VersionTextChange {
+  kind: 'ADDED' | 'REMOVED' | 'MODIFIED';
+  oldText: string | null;
+  newText: string | null;
+  oldPage: number | null;
+  newPage: number | null;
+}
+
+export interface VersionMetadataChange {
+  field: 'documentNumber' | 'documentDate' | 'amount' | 'currency'
+    | 'subject' | 'validFrom' | 'validTo';
+  label: string;
+  oldValue: string | null;
+  newValue: string;
+}
+
+export interface VersionComparison {
+  oldVersionId: number;
+  newVersionId: number;
+  oldOcrUsed: boolean;
+  newOcrUsed: boolean;
+  changes: VersionTextChange[];
+  metadataChanges: VersionMetadataChange[];
+  oldRisk: { level: string; score: number; findingsCount: number } | null;
+  newRisk: { level: string; score: number; findingsCount: number } | null;
+}
+
 
 /** загружает новые версии документа и получает их историю. */
 @Injectable({
@@ -98,6 +126,14 @@ export class DocumentVersionService {
       {
         responseType: 'blob'
       }
+    );
+  }
+
+  compareVersions(documentId: number, oldVersionId: number,
+                  newVersionId: number): Observable<VersionComparison> {
+    return this.http.get<VersionComparison>(
+      `${this.apiUrl}/${documentId}/versions/compare`,
+      { params: { oldVersionId, newVersionId } }
     );
   }
 }

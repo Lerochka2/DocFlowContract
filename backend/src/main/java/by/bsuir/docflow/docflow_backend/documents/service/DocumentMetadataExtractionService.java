@@ -27,6 +27,10 @@ public class DocumentMetadataExtractionService {
                     + RUSSIAN_MONTHS
                     + ")\\s+\\d{4}(?:\\s*г\\.?)?)";
 
+    private static final String AMOUNT_NUMBER_FRAGMENT =
+            "(?:\\d{1,3}(?:[\\s\\u00A0]\\d{3})+|\\d{1,12})"
+                    + "(?:[.,]\\d{1,2})?";
+
     private static final Pattern DOCUMENT_HEADER_PATTERN =
             Pattern.compile(
                     "(?iuU)\\b(?:"
@@ -80,8 +84,9 @@ public class DocumentMetadataExtractionService {
                             + ".{0,120}?"
                             + "(?:составляет|в\\s+размере|равна|:)"
                             + "\\s*"
-                            + "(\\d{1,3}(?:[\\s\\u00A0]\\d{3})*"
-                            + "(?:[.,]\\d{1,2})?)"
+                            + "("
+                            + AMOUNT_NUMBER_FRAGMENT
+                            + ")"
             );
 
     private static final Pattern SUBJECT_PATTERN =
@@ -254,8 +259,9 @@ public class DocumentMetadataExtractionService {
                             + ".{0,140}?"
                             + "(?:до|на|в\\s+размере)"
                             + "\\s*"
-                            + "(\\d{1,3}(?:[\\s\\u00A0]\\d{3})*"
-                            + "(?:[.,]\\d{1,2})?)"
+                            + "("
+                            + AMOUNT_NUMBER_FRAGMENT
+                            + ")"
             );
 
     private static final Pattern AMOUNT_CHANGE_REVERSE_PATTERN =
@@ -270,8 +276,9 @@ public class DocumentMetadataExtractionService {
                             + ".{0,120}?"
                             + "(?:до|на|в\\s+размере)"
                             + "\\s*"
-                            + "(\\d{1,3}(?:[\\s\\u00A0]\\d{3})*"
-                            + "(?:[.,]\\d{1,2})?)"
+                            + "("
+                            + AMOUNT_NUMBER_FRAGMENT
+                            + ")"
             );
 
     private static final Pattern REFERENCED_CONTRACT_FALLBACK_PATTERN =
@@ -298,12 +305,12 @@ public class DocumentMetadataExtractionService {
                             + "(?:стоимости|суммы|цены)"
                             + ".{0,180}?"
                             + "\\bс\\s+"
-                            + "\\d{1,3}(?:[\\s\\u00A0]\\d{3})*"
-                            + "(?:[.,]\\d{1,2})?"
+                            + AMOUNT_NUMBER_FRAGMENT
                             + "\\s*(?:BYN|USD|EUR|руб\\w*)?"
                             + "\\s+до\\s+"
-                            + "(\\d{1,3}(?:[\\s\\u00A0]\\d{3})*"
-                            + "(?:[.,]\\d{1,2})?)"
+                            + "("
+                            + AMOUNT_NUMBER_FRAGMENT
+                            + ")"
             );
 
     private static final Pattern BYN_PATTERN =

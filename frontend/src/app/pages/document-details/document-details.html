@@ -1233,6 +1233,19 @@
 
       }
 
+      @if (documentVersions.length >= 2) {
+        @defer (on idle) {
+          <app-document-version-comparison
+            [documentId]="document.documentId"
+            [versions]="documentVersions"
+            [canEditMetadata]="canEditMetadata"
+            (suggestionSelected)="startMetadataEditing($event)"
+          />
+        } @placeholder {
+          <div class="version-state">Сравнение версий</div>
+        }
+      }
+
 
       @if (canUploadDocumentVersion) {
 

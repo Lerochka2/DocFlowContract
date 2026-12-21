@@ -19,10 +19,6 @@ import {
 } from './pages/documents/documents';
 
 import {
-  DocumentDetails
-} from './pages/document-details/document-details';
-
-import {
   AiAnalysisWorkspace
 } from './pages/ai-analysis/ai-analysis';
 
@@ -86,7 +82,7 @@ export const routes: Routes = [
       },
       {
         path: 'documents/:id',
-        component: DocumentDetails
+        loadComponent: () => import('./pages/document-details/document-details').then(m => m.DocumentDetails)
       },
       {
         path: 'ai-analysis',

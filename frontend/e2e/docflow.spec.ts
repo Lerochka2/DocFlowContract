@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 
 const fixture = resolve('e2e/fixtures/ambiguous-note.pdf');
 const riskPageFixture = resolve('e2e/fixtures/risk-page-contract.pdf');
+const revisedRiskFixture = resolve('e2e/fixtures/risk-page-contract-v2.pdf');
 const apiOrigin = 'http://localhost:8080';
 const testApiOrigin = 'http://127.0.0.1:8081';
 const testWebOrigin = 'http://127.0.0.1:4210';
@@ -138,7 +139,7 @@ test('оператор загружает PDF, проверяет AI, менед
   }
 });
 
-test('ссылка на страницу риска исчезает после загрузки новой версии PDF', async ({ browser, page }) => {
+test('оператор сравнивает PDF-версии, а старый риск не попадает в новую', async ({ browser, page }) => {
   const operatorPassword = process.env.DOCFLOW_OPERATOR_PASSWORD;
   if (!operatorPassword) throw new Error('Тестовый пароль оператора не загружен из .env.docker');
 
@@ -209,7 +210,7 @@ test('ссылка на страницу риска исчезает после 
 
   await page.reload();
   await page.evaluate(() => { window.confirm = () => true; });
-  const revisedPdf = Buffer.concat([readFileSync(riskPageFixture), Buffer.from('\n% revised test version\n')]);
+  const revisedPdf = readFileSync(revisedRiskFixture);
   await page.locator('input.version-file-native').setInputFiles({
     name: 'risk-page-contract-v2.pdf',
     mimeType: 'application/pdf',
@@ -222,4 +223,29 @@ test('ссылка на страницу риска исчезает после 
   expect((await versionUploaded).ok()).toBeTruthy();
   await expect(riskCard.getByText('Для текущей версии анализ не выполнен')).toBeVisible();
   await expect(riskCard.getByRole('button', { name: /Открыть страницу 3/ })).toHaveCount(0);
+
+  const comparison = page.locator('app-document-version-comparison');
+  await expect(comparison.getByRole('button', { name: 'Сравнить версии' })).toBeVisible();
+  const compared = page.waitForResponse(response =>
+    response.url().includes(`/api/documents/${documentId}/versions/compare`) && response.request().method() === 'GET',
+  );
+  await comparison.getByRole('button', { name: 'Сравнить версии' }).click();
+  const comparisonResponse = await compared;
+  expect(comparisonResponse.ok()).toBeTruthy();
+  const result = await comparisonResponse.json();
+  expect(result.changes.some((change: { newPage: number }) => change.newPage === 3)).toBe(true);
+  expect(result.metadataChanges.some((change: { field: string }) => change.field === 'amount')).toBe(true);
+  expect(result.oldRisk).not.toBeNull();
+  expect(result.newRisk).toBeNull();
+  const pageLink = comparison.getByRole('button', { name: /Версия 2, стр\. 3/ }).first();
+  await expect(pageLink).toBeVisible();
+  const popupOpened = page.waitForEvent('popup');
+  await pageLink.click();
+  const pdfWindow = await popupOpened;
+  await expect(pdfWindow).toHaveURL(/#page=3$/);
+  await pdfWindow.close();
+
+  const amountSuggestion = comparison.locator('.metadata-change').filter({ hasText: 'Сумма' });
+  await amountSuggestion.getByRole('button', { name: 'Перенести в форму' }).click();
+  await expect(page.locator('.main-info input[name="amount"]')).toHaveValue('150000');
 });
