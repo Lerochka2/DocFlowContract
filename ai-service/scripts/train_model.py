@@ -11,7 +11,10 @@ from sklearn.metrics import (
     accuracy_score,
     classification_report,
     confusion_matrix,
+    f1_score,
+    recall_score,
 )
+from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.pipeline import Pipeline
 
 from app.services.document_classifier import CONFIDENCE_THRESHOLD
@@ -109,6 +112,53 @@ def build_pipeline() -> Pipeline:
             ),
         ]
     )
+
+
+def grouped_cross_validation(
+    texts: list[str], labels: list[str], families: list[str]
+) -> dict:
+    """оценивает модель на трёх фолдах без пересечения семейств шаблонов."""
+    expected: list[str] = []
+    predicted: list[str] = []
+    confidences: list[float] = []
+    splitter = StratifiedGroupKFold(n_splits=3, shuffle=True, random_state=RANDOM_STATE)
+
+    for train_indices, test_indices in splitter.split(texts, labels, families):
+        if {families[index] for index in train_indices} & {
+            families[index] for index in test_indices
+        }:
+            raise ValueError("Template family leaked between training and validation")
+        model = build_pipeline()
+        model.fit([texts[index] for index in train_indices],
+                  [labels[index] for index in train_indices])
+        expected.extend(labels[index] for index in test_indices)
+        predicted.extend(model.predict([texts[index] for index in test_indices]))
+        confidences.extend(model.predict_proba(
+            [texts[index] for index in test_indices]
+        ).max(axis=1))
+
+    accepted = [confidence >= CONFIDENCE_THRESHOLD for confidence in confidences]
+    label_order = sorted(set(labels))
+    return {
+        "samples": len(expected),
+        "macro_f1": float(f1_score(expected, predicted, average="macro")),
+        "prolongation_recall": float(recall_score(
+            expected, predicted, labels=["AMENDMENT_PROLONGATION"],
+            average="macro", zero_division=0,
+        )),
+        "accepted": sum(accepted),
+        "wrong_accepted": sum(
+            accept and actual != guess
+            for accept, actual, guess in zip(accepted, expected, predicted)
+        ),
+        "classification_report": classification_report(
+            expected, predicted, digits=4, zero_division=0
+        ),
+        "confusion_matrix": confusion_matrix(
+            expected, predicted, labels=label_order
+        ),
+        "labels": label_order,
+    }
 
 
 def main() -> None:
@@ -217,6 +267,17 @@ def main() -> None:
             shown_errors += 1
     if int(wrong.sum()) > shown_errors:
         print(f"  ... and {int(wrong.sum()) - shown_errors} more errors")
+
+    grouped = grouped_cross_validation(texts, labels, families)
+    print("\nThree-fold validation with disjoint template families:")
+    print(f"Macro F1: {grouped['macro_f1']:.4f}")
+    print(f"Prolongation recall: {grouped['prolongation_recall']:.4f}")
+    print(f"Accepted at {CONFIDENCE_THRESHOLD:.2f}: "
+          f"{grouped['accepted']}/{grouped['samples']}")
+    print(f"Wrong accepted: {grouped['wrong_accepted']}")
+    print(grouped["classification_report"])
+    print("Labels:", grouped["labels"])
+    print(grouped["confusion_matrix"])
 
     MODEL_PATH.parent.mkdir(
         parents=True,

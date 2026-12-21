@@ -105,9 +105,60 @@ class ClassifierQualityTest(unittest.TestCase):
 
         self.assertTrue(result["review_required"])
 
-    def test_model_version_identifies_the_retrained_dataset(self):
+    def test_new_agreement_forms_separate_contract_term_from_delivery_deadline(self):
+        cases = [
+            (
+                "Протокол согласования срока к договору № 71. Стороны "
+                "подтвердили продолжение действия договора до 31 декабря "
+                "2029 года вместо прежней даты окончания. Предмет и цена "
+                "не пересматриваются.",
+                "AMENDMENT_PROLONGATION",
+            ),
+            (
+                "Соглашение к договору № 72. В пункте 11 заменить дату "
+                "прекращения действия договора 31.12.2027 на 31.12.2029. "
+                "Положения об оплате и объёме работ остаются прежними.",
+                "AMENDMENT_PROLONGATION",
+            ),
+            (
+                "Дополнительное соглашение к договору поставки № 73. "
+                "Срок поставки оборудования перенести на 30 июня 2028 года. "
+                "Срок действия самого договора не меняется.",
+                "AMENDMENT_CHANGE",
+            ),
+            (
+                "Дополнительное соглашение к договору № 74. Действие "
+                "договора продлить до 31.12.2029, а цену услуг увеличить "
+                "до 42000 рублей. Остальные условия не изменяются.",
+                "AMENDMENT_CHANGE",
+            ),
+        ]
+        classifier = DocumentClassifier()
+        for text, expected in cases:
+            with self.subTest(expected=expected, text=text[:35]):
+                self.assertEqual(expected, classifier.classify(text)["document_type"])
+
+    def test_related_but_non_contract_documents_require_review(self):
+        examples = [
+            "Служебная записка юристу. Прошу проверить проект соглашения о "
+            "продлении договора; стороны документ ещё не подписали.",
+            "Счёт на оплату № 17 по договору поставки. К оплате 5000 рублей. "
+            "Этот счёт не устанавливает и не изменяет условия договора.",
+            "Акт выполненных работ по договору № 81. Исполнитель передал "
+            "результат работ, заказчик принял его без замечаний.",
+            "Письмо контрагенту. Предлагаем продлить срок действия договора "
+            "до конца года; согласие второй стороны пока не получено.",
+            "Протокол совещания. Обсуждалось изменение цены договора и "
+            "срока поставки. Решение сторонами не принято.",
+        ]
+        classifier = DocumentClassifier()
+        for text in examples:
+            with self.subTest(text=text[:35]):
+                self.assertTrue(classifier.classify(text)["review_required"])
+
+    def test_model_version_identifies_the_diversified_dataset(self):
         text = "Договор поставки № 1. Поставщик передает товар, покупатель оплачивает его."
-        self.assertEqual("tfidf-logreg-v3", DocumentClassifier().classify(text)["model_version"])
+        self.assertEqual("tfidf-logreg-v4", DocumentClassifier().classify(text)["model_version"])
 
 
 if __name__ == "__main__":

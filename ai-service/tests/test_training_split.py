@@ -18,6 +18,22 @@ class TrainingSplitTest(unittest.TestCase):
         self.assertEqual(set(labels), {labels[i] for i in train})
         self.assertEqual(set(labels), {labels[i] for i in test})
 
+    def test_grouped_cross_validation_keeps_prolongation_recall(self):
+        from scripts.train_model import grouped_cross_validation, load_dataset
+
+        texts, labels, families = load_dataset()
+        result = grouped_cross_validation(texts, labels, families)
+
+        self.assertEqual(len(texts), result["samples"])
+        self.assertGreaterEqual(result["prolongation_recall"], 0.70)
+        self.assertGreaterEqual(result["macro_f1"], 0.85)
+        self.assertEqual(0, result["wrong_accepted"])
+
+    def test_prolongation_dates_follow_the_training_contract_years(self):
+        from scripts.generate_dataset import future_date
+
+        self.assertTrue(all(int(future_date()[-4:]) > 2026 for _ in range(100)))
+
 
 if __name__ == "__main__":
     unittest.main()
