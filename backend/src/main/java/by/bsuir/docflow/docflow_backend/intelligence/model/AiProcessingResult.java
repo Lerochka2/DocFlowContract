@@ -22,6 +22,9 @@ public class AiProcessingResult {
     @JoinColumn(name = "document_id", nullable = false)
     private Document document;
 
+    @Column(name = "source_file_id")
+    private Long sourceFileId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "predicted_type", length = 50)
     private DocumentType predictedType;
@@ -92,6 +95,14 @@ public class AiProcessingResult {
 
     public Document getDocument() {
         return document;
+    }
+
+    public Long getSourceFileId() {
+        return sourceFileId;
+    }
+
+    public void setSourceFileId(Long sourceFileId) {
+        this.sourceFileId = sourceFileId;
     }
 
     public void setDocument(Document document) {

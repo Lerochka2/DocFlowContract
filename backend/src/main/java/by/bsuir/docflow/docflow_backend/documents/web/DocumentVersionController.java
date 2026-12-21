@@ -2,7 +2,9 @@ package by.bsuir.docflow.docflow_backend.documents.web;
 
 import by.bsuir.docflow.docflow_backend.documents.dto.version.DocumentVersionResponse;
 import by.bsuir.docflow.docflow_backend.documents.dto.version.DocumentVersionComparisonResponse;
+import by.bsuir.docflow.docflow_backend.documents.dto.version.DocumentCorrectionPreviewResponse;
 import by.bsuir.docflow.docflow_backend.documents.service.DocumentVersionComparisonService;
+import by.bsuir.docflow.docflow_backend.documents.service.DocumentCorrectionPreviewService;
 import by.bsuir.docflow.docflow_backend.documents.service.DocumentVersionService;
 
 import org.springframework.core.io.Resource;
@@ -33,15 +35,23 @@ public class DocumentVersionController {
 
     private final DocumentVersionService documentVersionService;
     private final DocumentVersionComparisonService comparisonService;
+    private final DocumentCorrectionPreviewService correctionPreviewService;
 
 
     public DocumentVersionController(
             DocumentVersionService documentVersionService,
-            DocumentVersionComparisonService comparisonService
+            DocumentVersionComparisonService comparisonService,
+            DocumentCorrectionPreviewService correctionPreviewService
     ) {
         this.documentVersionService =
                 documentVersionService;
         this.comparisonService = comparisonService;
+        this.correctionPreviewService = correctionPreviewService;
+    }
+
+    @GetMapping("/current-preview")
+    public DocumentCorrectionPreviewResponse previewCurrent(@PathVariable Long documentId) {
+        return correctionPreviewService.preview(documentId);
     }
 
     @GetMapping("/compare")

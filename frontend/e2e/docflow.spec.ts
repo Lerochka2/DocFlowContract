@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 const fixture = resolve('e2e/fixtures/ambiguous-note.pdf');
 const riskPageFixture = resolve('e2e/fixtures/risk-page-contract.pdf');
 const revisedRiskFixture = resolve('e2e/fixtures/risk-page-contract-v2.pdf');
+const scannedContractFixture = resolve('../ai-service/examples/ocr-scan-contract.pdf');
 const apiOrigin = 'http://localhost:8080';
 const testApiOrigin = 'http://127.0.0.1:8081';
 const testWebOrigin = 'http://127.0.0.1:4210';
@@ -221,6 +222,7 @@ test('оператор сравнивает PDF-версии, а старый р
   );
   await page.getByRole('button', { name: 'Загрузить новую версию' }).click();
   expect((await versionUploaded).ok()).toBeTruthy();
+  await expect(page.getByText('Для новой редакции нет сохранённого AI-результата')).toBeVisible();
   await expect(riskCard.getByText('Для текущей версии анализ не выполнен')).toBeVisible();
   await expect(riskCard.getByRole('button', { name: /Открыть страницу 3/ })).toHaveCount(0);
 
@@ -248,4 +250,114 @@ test('оператор сравнивает PDF-версии, а старый р
   const amountSuggestion = comparison.locator('.metadata-change').filter({ hasText: 'Сумма' });
   await amountSuggestion.getByRole('button', { name: 'Перенести в форму' }).click();
   await expect(page.locator('.main-info input[name="amount"]')).toHaveValue('150000');
+
+  const savedMetadata = page.waitForResponse(response =>
+    response.url().endsWith(`/api/documents/${documentId}/metadata`) && response.request().method() === 'PUT',
+  );
+  await page.locator('.main-info').getByRole('button', { name: 'Сохранить' }).click();
+  expect((await savedMetadata).ok()).toBeTruthy();
+
+  const correction = page.locator('.correction-check');
+  const previewResponse = page.waitForResponse(response =>
+    response.url().endsWith(`/api/documents/${documentId}/versions/current-preview`)
+      && response.request().method() === 'GET',
+  );
+  await correction.getByRole('button', { name: 'Проверить новую редакцию' }).click();
+  const checked = await previewResponse;
+  expect(checked.ok()).toBeTruthy();
+  const currentPreview = await checked.json();
+  expect(currentPreview.requiresOcr).toBe(false);
+  expect(currentPreview.fileId).toEqual(expect.any(Number));
+  await expect(correction.getByText('Результат для текущего PDF')).toBeVisible();
+  await correction.getByRole('checkbox', { name: /тип и реквизиты сверены/ }).check();
+
+  const resubmitted = page.waitForResponse(response =>
+    response.url().endsWith(`/api/documents/${documentId}/resubmit-for-review`)
+      && response.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Повторно направить на проверку' }).click();
+  expect((await resubmitted).ok()).toBeTruthy();
+  await expect(page.getByText('Документ повторно направлен специалисту на проверку.')).toBeVisible();
+  await expect(page.locator('.ai-panel .ai-summary-grid')).toBeVisible();
+});
+
+test('исправленный скан распознаётся OCR перед повторной отправкой', async ({ browser, page }) => {
+  const operatorPassword = process.env.DOCFLOW_OPERATOR_PASSWORD;
+  const managerPassword = process.env.DOCFLOW_MANAGER_PASSWORD;
+  if (!operatorPassword || !managerPassword) throw new Error('Тестовые пароли не загружены');
+
+  await signIn(page, 'operator', operatorPassword);
+  await page.goto('/documents');
+  const uploaded = page.waitForResponse(response =>
+    response.url().endsWith('/api/documents/upload') && response.request().method() === 'POST');
+  const analyzed = page.waitForResponse(response =>
+    /\/api\/documents\/\d+\/analyze$/.test(response.url()) && response.request().method() === 'POST');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Загрузить документ' }).click();
+  const uniqueInitialPdf = Buffer.concat([
+    readFileSync(fixture), Buffer.from('\n% e2e scan correction setup\n')
+  ]);
+  await (await chooser).setFiles({
+    name: 'initial-scan-case.pdf', mimeType: 'application/pdf', buffer: uniqueInitialPdf
+  });
+  const { documentId, duplicateDetected } = await (await uploaded).json();
+  expect(duplicateDetected).toBe(false);
+  expect((await analyzed).ok()).toBeTruthy();
+
+  await page.goto(`/documents/${documentId}`);
+  await page.getByRole('combobox', { name: 'Подтверждённый тип документа' }).selectOption('CONTRACT');
+  page.once('dialog', dialog => dialog.accept());
+  const reviewed = page.waitForResponse(response =>
+    response.url().endsWith(`/api/documents/${documentId}/review`) && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Подтвердить тип документа' }).click();
+  expect((await reviewed).ok()).toBeTruthy();
+
+  const managerContext = await browser.newContext();
+  try {
+    await useIsolatedApi(managerContext);
+    const managerPage = await managerContext.newPage();
+    await signIn(managerPage, 'manager', managerPassword);
+    await managerPage.goto(`/documents/${documentId}`);
+    await managerPage.getByRole('button', { name: 'Взять в работу' }).click();
+    await managerPage.locator('.decision-comment-field textarea').fill('Нужна новая редакция PDF.');
+    managerPage.once('dialog', dialog => dialog.accept());
+    const returned = managerPage.waitForResponse(response =>
+      response.url().endsWith(`/api/documents/${documentId}/decision`) && response.request().method() === 'POST');
+    await managerPage.getByRole('button', { name: 'Вернуть на доработку' }).click();
+    expect((await returned).ok()).toBeTruthy();
+  } finally {
+    await managerContext.close();
+  }
+
+  await page.reload();
+  await page.evaluate(() => { window.confirm = () => true; });
+  await page.locator('input.version-file-native').setInputFiles({
+    name: 'scanned-contract.pdf', mimeType: 'application/pdf', buffer: readFileSync(scannedContractFixture)
+  });
+  const versionUploaded = page.waitForResponse(response =>
+    response.url().endsWith(`/api/documents/${documentId}/versions`) && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Загрузить новую версию' }).click();
+  expect((await versionUploaded).ok()).toBeTruthy();
+  await expect(page.getByText('Для новой редакции нет сохранённого AI-результата')).toBeVisible();
+
+  const correction = page.locator('.correction-check');
+  await expect(correction.getByRole('button', { name: 'Проверить новую редакцию' })).toBeVisible();
+  const previewResponse = page.waitForResponse(response =>
+    response.url().endsWith(`/api/documents/${documentId}/versions/current-preview`)
+      && response.request().method() === 'GET');
+  await correction.getByRole('button', { name: 'Проверить новую редакцию' }).click();
+  const preview = await previewResponse;
+  expect(preview.ok()).toBeTruthy();
+  const data = await preview.json();
+  expect(data.ocrUsed).toBe(true);
+  expect(data.requiresOcr).toBe(false);
+  expect(data.predictedType).toBe('CONTRACT');
+  await expect(correction.getByText('OCR выполнен', { exact: false })).toBeVisible();
+  await correction.getByRole('checkbox', { name: /тип и реквизиты сверены/ }).check();
+  const resubmitted = page.waitForResponse(response =>
+    response.url().endsWith(`/api/documents/${documentId}/resubmit-for-review`)
+      && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Повторно направить на проверку' }).click();
+  expect((await resubmitted).ok()).toBeTruthy();
+  await expect(page.locator('.ai-panel .ai-summary-grid')).toBeVisible();
 });

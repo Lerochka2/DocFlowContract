@@ -15,4 +15,7 @@ public interface AiProcessingResultRepository
 
     Optional<AiProcessingResult>
     findFirstByDocumentIdOrderByCreatedAtDesc(Long documentId);
+
+    Optional<AiProcessingResult>
+    findFirstByDocumentIdAndSourceFileIdOrderByCreatedAtDescIdDesc(Long documentId, Long sourceFileId);
 }

@@ -1787,8 +1787,8 @@ app-contract-risk-analysis {
 
 .decision-resubmit {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   gap: 18px;
   margin-top: 15px;
   padding: 15px 16px;
@@ -1820,7 +1820,7 @@ app-contract-risk-analysis {
 }
 
 .decision-resubmit-button {
-  flex: 0 0 auto;
+  align-self: flex-start;
   min-height: 38px;
   padding: 8px 14px;
   border: 0;
@@ -1839,6 +1839,47 @@ app-contract-risk-analysis {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.correction-check {
+  width: 100%;
+  padding: 16px;
+  border: 1px solid #cbdcf3;
+  border-radius: 12px;
+  color: #17345e;
+  background: #f7fbff;
+}
+
+.correction-check .df-secondary-button,
+.correction-suggestion button {
+  padding: 9px 13px;
+  border: 1px solid #adc9eb;
+  border-radius: 8px;
+  color: #225caa;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.correction-check button:disabled { opacity: .55; cursor: not-allowed; }
+.correction-check-result { display: grid; gap: 11px; margin-top: 14px; }
+.correction-check-result p { margin: 0; line-height: 1.5; }
+.correction-check-error { color: #a83d48; }
+.correction-type-field { display: grid; gap: 6px; max-width: 420px; }
+.correction-type-field select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #adc9eb;
+  border-radius: 8px;
+  color: #17345e;
+  background: #fff;
+  font: inherit;
+}
+.correction-suggestions { display: grid; gap: 8px; }
+.correction-suggestion { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.correction-suggestion span { flex: 1 1 270px; min-width: 0; overflow-wrap: anywhere; }
+.correction-review-check { display: flex; align-items: flex-start; gap: 9px; }
+.correction-review-check input { flex: 0 0 auto; margin-top: 6px; }
+
 
 
 /* Messages */

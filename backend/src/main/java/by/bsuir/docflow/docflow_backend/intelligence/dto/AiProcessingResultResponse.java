@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 public record AiProcessingResultResponse(
         Long resultId,
         Long documentId,
+        Long sourceFileId,
         String predictedType,
         BigDecimal confidence,
         boolean classificationAccepted,

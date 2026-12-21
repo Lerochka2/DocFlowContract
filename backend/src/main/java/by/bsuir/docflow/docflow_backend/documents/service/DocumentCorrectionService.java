@@ -1,6 +1,7 @@
 package by.bsuir.docflow.docflow_backend.documents.service;
 
 import by.bsuir.docflow.docflow_backend.intelligence.service.ContractRiskAnalysisService;
+import by.bsuir.docflow.docflow_backend.documents.dto.version.CorrectionResubmitRequest;
 import by.bsuir.docflow.docflow_backend.workflow.service.DocumentRoutingService;
 import by.bsuir.docflow.docflow_backend.documents.model.Document;
 import by.bsuir.docflow.docflow_backend.workflow.model.DocumentApprovalStep;
@@ -32,6 +33,7 @@ public class DocumentCorrectionService {
     private final DocumentAuditService documentAuditService;
     private final DocumentRoutingService documentRoutingService;
     private final ContractRiskAnalysisService contractRiskAnalysisService;
+    private final DocumentCorrectionPreviewService correctionPreviewService;
 
 
     public DocumentCorrectionService(
@@ -42,7 +44,8 @@ public class DocumentCorrectionService {
             DocumentAccessService documentAccessService,
             DocumentAuditService documentAuditService,
             DocumentRoutingService documentRoutingService,
-            ContractRiskAnalysisService contractRiskAnalysisService
+            ContractRiskAnalysisService contractRiskAnalysisService,
+            DocumentCorrectionPreviewService correctionPreviewService
     ) {
 
         this.documentRepository =
@@ -68,13 +71,15 @@ public class DocumentCorrectionService {
 
         this.contractRiskAnalysisService =
                 contractRiskAnalysisService;
+        this.correctionPreviewService = correctionPreviewService;
     }
 
 
     @Transactional
     /** возвращает исправленный документ на повторную проверку. */
     public DocumentStatus resubmitForReview(
-            Long documentId
+            Long documentId,
+            CorrectionResubmitRequest request
     ) {
 
         Document document =
@@ -109,15 +114,16 @@ public class DocumentCorrectionService {
         }
 
 
-        if (
-                document.getDocumentType()
-                        == null
-        ) {
+        if (request == null || request.fileId() == null || request.documentType() == null
+                || !request.metadataReviewed()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Проверьте тип и реквизиты исправленной версии перед отправкой");
+        }
 
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Тип документа не определён"
-            );
+        if (document.getFile() == null
+                || !request.fileId().equals(document.getFile().getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "После проверки файл изменился. Проверьте текущую версию повторно");
         }
 
 
@@ -125,12 +131,21 @@ public class DocumentCorrectionService {
                 document
         );
 
+        DocumentType previousType = document.getDocumentType();
+        DocumentType selectedType = request.documentType();
+        if (selectedType == DocumentType.CONTRACT
+                && previousType != DocumentType.CONTRACT
+                && documentLinkRepository.existsByChildDocumentId(documentId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Документ уже привязан к договору. Для смены его типа на договор требуется снять привязку");
+        }
+
 
         DocumentStatus targetStatus;
 
 
         if (
-                document.getDocumentType()
+                selectedType
                         == DocumentType.CONTRACT
         ) {
 
@@ -159,6 +174,14 @@ public class DocumentCorrectionService {
                     DocumentStatus.LINKED;
         }
 
+        var preview = correctionPreviewService.previewAndRecord(documentId);
+        if (!request.fileId().equals(preview.fileId()) || preview.requiresOcr()) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Текст текущего PDF распознан не полностью. Загрузите читаемый файл и повторите проверку");
+        }
+
+        document.setDocumentType(selectedType);
+
 
         document.setStatus(
                 targetStatus
@@ -180,7 +203,7 @@ public class DocumentCorrectionService {
          * новый этап PENDING.
          */
         if (
-                document.getDocumentType()
+                selectedType
                         == DocumentType.CONTRACT
         ) {
 
@@ -207,6 +230,7 @@ public class DocumentCorrectionService {
                 "Документ повторно направлен специалисту на проверку",
                 "Новый статус: "
                         + targetStatus.name()
+                        + "\nТип: " + selectedType.name()
         );
 
 

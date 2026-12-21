@@ -661,6 +661,7 @@
 
           @if (document.ai) {
 
+
             <div class="ai-summary-grid">
 
               <div class="ai-type">
@@ -771,11 +772,11 @@
             <div class="empty-section">
 
               <strong>
-                AI-анализ ещё не выполнен
+                {{ hasReplacedPdf ? 'Для новой редакции нет сохранённого AI-результата' : 'AI-анализ ещё не выполнен' }}
               </strong>
 
               <span>
-                Для этого документа отсутствует результат классификации.
+                {{ hasReplacedPdf ? 'Проверьте новый PDF перед повторной отправкой.' : 'Для этого документа отсутствует результат классификации.' }}
               </span>
 
               @if (canRunAiAnalysis) {
@@ -2576,13 +2577,73 @@
 
                         <span>
                           @if (hasNewVersionForResubmit) {
-                            Новая редакция загружена. Документ можно повторно направить специалисту.
+                            Новая редакция загружена. Проверьте её тип и реквизиты перед повторной отправкой.
                           } @else {
                             Сначала загрузите исправленный PDF как новую версию документа.
                           }
                         </span>
 
                       </div>
+
+                      @if (hasNewVersionForResubmit) {
+                        <div class="correction-check">
+                          <button type="button" class="df-secondary-button"
+                            [disabled]="loadingCorrectionPreview || resubmittingDocument"
+                            (click)="loadCorrectionPreview()">
+                            {{ loadingCorrectionPreview ? 'Проверяем PDF и OCR...' : 'Проверить новую редакцию' }}
+                          </button>
+
+                          @if (correctionPreviewErrorMessage) {
+                            <p class="correction-check-error">{{ correctionPreviewErrorMessage }}</p>
+                          }
+
+                          @if (correctionPreview; as preview) {
+                            <div class="correction-check-result">
+                              <strong>Результат для текущего PDF</strong>
+                              <p>Распознавание: {{ preview.requiresOcr ? 'текст получен не полностью' : (preview.ocrUsed ? 'OCR выполнен' : 'текст извлечён') }}.</p>
+                              @if (preview.requiresOcr) {
+                                <p class="correction-check-error">Загрузите более читаемый PDF: по неполному тексту нельзя подтвердить тип и реквизиты.</p>
+                              } @else {
+                                <p>AI предполагает: <b>{{ getDocumentTypeLabel(preview.predictedType) }}</b>
+                                  @if (preview.confidence !== null) { · уверенность {{ (preview.confidence * 100).toFixed(0) }} % }
+                                  @if (preview.reviewRequired) { · нужна ручная проверка }
+                                </p>
+                                <label class="correction-type-field">
+                                  <span>Подтвердите тип новой редакции</span>
+                                  <select [(ngModel)]="correctionSelectedType" (ngModelChange)="correctionMetadataReviewed = false">
+                                    <option [ngValue]="'CONTRACT'">Договор</option>
+                                    <option [ngValue]="'AMENDMENT_CHANGE'">Доп. соглашение — изменение</option>
+                                    <option [ngValue]="'AMENDMENT_PROLONGATION'">Доп. соглашение — продление</option>
+                                    <option [ngValue]="'APPENDIX'">Приложение</option>
+                                  </select>
+                                </label>
+
+                                <div class="correction-suggestions">
+                                  <strong>Реквизиты новой редакции</strong>
+                                  @if (preview.metadataSuggestions.length === 0) {
+                                    <p>Новых реквизитов для переноса не найдено. Сверьте карточку с PDF вручную.</p>
+                                  } @else {
+                                    <p>Это подсказки. Они не меняют карточку, пока вы не сохраните реквизиты.</p>
+                                    @for (suggestion of preview.metadataSuggestions; track suggestion.field) {
+                                      <div class="correction-suggestion">
+                                        <span>{{ suggestion.label }}: {{ suggestion.oldValue || 'не указан' }} → <b>{{ suggestion.newValue }}</b></span>
+                                        @if (canEditMetadata) {
+                                          <button type="button" (click)="startMetadataEditing(suggestion)">Перенести в форму</button>
+                                        }
+                                      </div>
+                                    }
+                                  }
+                                </div>
+
+                                <label class="correction-review-check">
+                                  <input type="checkbox" [(ngModel)]="correctionMetadataReviewed" />
+                                  <span>Подтверждаю: тип и реквизиты сверены с новым PDF</span>
+                                </label>
+                              }
+                            </div>
+                          }
+                        </div>
+                      }
 
                       <button
                         class="decision-resubmit-button df-primary-button"
@@ -2591,6 +2652,8 @@
                           resubmittingDocument
                           ||
                           !hasNewVersionForResubmit
+                          ||
+                          !canConfirmCorrection
                         "
                         (click)="resubmitForReview()"
                       >
@@ -2598,6 +2661,8 @@
                           Направляем...
                         } @else if (!hasNewVersionForResubmit) {
                           Сначала загрузите новую версию
+                        } @else if (!canConfirmCorrection) {
+                          Сначала проверьте новую редакцию
                         } @else {
                           Повторно направить на проверку
                         }

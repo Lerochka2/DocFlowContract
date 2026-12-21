@@ -1,6 +1,7 @@
 package by.bsuir.docflow.docflow_backend.intelligence.service;
 
 import by.bsuir.docflow.docflow_backend.documents.service.DocumentAccessService;
+import by.bsuir.docflow.docflow_backend.documents.repository.DocumentRepository;
 import by.bsuir.docflow.docflow_backend.intelligence.dto.AiProcessingResultResponse;
 import by.bsuir.docflow.docflow_backend.intelligence.model.AiProcessingResult;
 import by.bsuir.docflow.docflow_backend.intelligence.repository.AiProcessingResultRepository;
@@ -17,16 +18,19 @@ public class AiProcessingQueryService {
 
     private final AiProcessingResultRepository aiProcessingResultRepository;
     private final DocumentAccessService documentAccessService;
+    private final DocumentRepository documentRepository;
 
     public AiProcessingQueryService(
             AiProcessingResultRepository aiProcessingResultRepository,
-            DocumentAccessService documentAccessService
+            DocumentAccessService documentAccessService,
+            DocumentRepository documentRepository
     ) {
         this.aiProcessingResultRepository =
                 aiProcessingResultRepository;
 
         this.documentAccessService =
                 documentAccessService;
+        this.documentRepository = documentRepository;
     }
 
     @Transactional(readOnly = true)
@@ -58,10 +62,18 @@ public class AiProcessingQueryService {
                         documentId
                 );
 
+        var document = documentRepository.findById(documentId).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Документ не найден"));
+        Long fileId = document.getFile() == null ? null : document.getFile().getId();
+        if (fileId == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "У документа отсутствует текущий файл");
+        }
+
         AiProcessingResult result =
                 aiProcessingResultRepository
-                        .findFirstByDocumentIdOrderByCreatedAtDesc(
-                                documentId
+                        .findFirstByDocumentIdAndSourceFileIdOrderByCreatedAtDescIdDesc(
+                                documentId, fileId
                         )
                         .orElseThrow(
                                 () -> new ResponseStatusException(
@@ -84,6 +96,7 @@ public class AiProcessingQueryService {
         return new AiProcessingResultResponse(
                 result.getId(),
                 result.getDocument().getId(),
+                result.getSourceFileId(),
                 result.getPredictedType() == null
                         ? null
                         : result.getPredictedType().name(),

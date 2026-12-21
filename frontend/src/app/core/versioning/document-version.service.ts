@@ -60,6 +60,17 @@ export interface VersionComparison {
   newRisk: { level: string; score: number; findingsCount: number } | null;
 }
 
+/** результат проверки нового PDF перед повторной отправкой. */
+export interface CorrectionPreview {
+  fileId: number;
+  predictedType: string | null;
+  confidence: number | null;
+  reviewRequired: boolean;
+  ocrUsed: boolean;
+  requiresOcr: boolean;
+  metadataSuggestions: VersionMetadataChange[];
+}
+
 
 /** загружает новые версии документа и получает их историю. */
 @Injectable({
@@ -134,6 +145,12 @@ export class DocumentVersionService {
     return this.http.get<VersionComparison>(
       `${this.apiUrl}/${documentId}/versions/compare`,
       { params: { oldVersionId, newVersionId } }
+    );
+  }
+
+  previewCurrentVersion(documentId: number): Observable<CorrectionPreview> {
+    return this.http.get<CorrectionPreview>(
+      `${this.apiUrl}/${documentId}/versions/current-preview`
     );
   }
 }

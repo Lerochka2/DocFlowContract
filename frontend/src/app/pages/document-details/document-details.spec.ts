@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DocumentDetails } from './document-details';
+import { of } from 'rxjs';
 
 describe('Document decision validation', () => {
   it('does not reject a document without an explanation', () => {
@@ -18,6 +19,56 @@ describe('Document decision validation', () => {
 
     expect(decideDocument).not.toHaveBeenCalled();
     expect(details.decisionErrorMessage).toContain('Укажите комментарий');
+  });
+});
+
+describe('Correction version confirmation', () => {
+  it('does not resubmit until the current PDF and metadata were checked', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const resubmitDocumentForReview = vi.fn();
+    const details = Object.create(DocumentDetails.prototype) as DocumentDetails;
+    Object.assign(details, {
+      documentId: 42,
+      documentVersions: [{ currentVersion: true, fileId: 12 }],
+      correctionPreview: null,
+      correctionMetadataReviewed: false,
+      correctionSelectedType: 'CONTRACT',
+      resubmittingDocument: false,
+      workspaceService: { resubmitDocumentForReview }
+    });
+    Object.defineProperty(details, 'canResubmitForReview', { value: true });
+    Object.defineProperty(details, 'hasNewVersionForResubmit', { value: true });
+
+    details.resubmitForReview();
+
+    expect(resubmitDocumentForReview).not.toHaveBeenCalled();
+    confirm.mockRestore();
+  });
+
+  it('resubmits the checked file with the selected type', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const resubmitDocumentForReview = vi.fn().mockReturnValue(of('LINKED'));
+    const details = Object.create(DocumentDetails.prototype) as DocumentDetails;
+    Object.assign(details, {
+      documentId: 42,
+      documentVersions: [{ currentVersion: true, fileId: 12 }],
+      correctionPreview: { fileId: 12, requiresOcr: false },
+      correctionMetadataReviewed: true,
+      correctionSelectedType: 'APPENDIX',
+      resubmittingDocument: false,
+      workspaceService: { resubmitDocumentForReview },
+      refreshDocumentSummary: vi.fn(),
+      changeDetectorRef: { markForCheck: vi.fn() }
+    });
+    Object.defineProperty(details, 'canResubmitForReview', { value: true });
+    Object.defineProperty(details, 'hasNewVersionForResubmit', { value: true });
+
+    details.resubmitForReview();
+
+    expect(resubmitDocumentForReview).toHaveBeenCalledWith(42, {
+      fileId: 12, documentType: 'APPENDIX', metadataReviewed: true
+    });
+    confirm.mockRestore();
   });
 });
 

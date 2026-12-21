@@ -626,12 +626,13 @@ export class WorkspaceService {
     );
   }
   resubmitDocumentForReview(
-    documentId: number
+    documentId: number,
+    confirmation: { fileId: number; documentType: DocumentTypeCode; metadataReviewed: true }
   ): Observable<string> {
 
     return this.http.post<string>(
       `${this.documentsApiUrl}/${documentId}/resubmit-for-review`,
-      null
+      confirmation
     );
   }
   prepareDocumentForSed(

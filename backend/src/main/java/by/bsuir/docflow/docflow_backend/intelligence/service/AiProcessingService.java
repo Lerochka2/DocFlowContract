@@ -181,6 +181,8 @@ public class AiProcessingService {
                 document
         );
 
+        result.setSourceFileId(document.getFile().getId());
+
         DocumentType predictedType =
                 parseDocumentType(
                         aiResponse

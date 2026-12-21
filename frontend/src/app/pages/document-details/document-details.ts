@@ -58,6 +58,7 @@ import {
 import {
   DocumentVersion,
   DocumentVersionService,
+  CorrectionPreview,
   VersionMetadataChange
 } from '../../core/versioning/document-version.service';
 
@@ -140,6 +141,11 @@ export class DocumentDetails implements OnInit, OnDestroy {
   loadingDecisionHistory = false;
   decidingDocument = false;
   resubmittingDocument = false;
+  loadingCorrectionPreview = false;
+  correctionPreview: CorrectionPreview | null = null;
+  correctionPreviewErrorMessage = '';
+  correctionSelectedType: DocumentTypeCode | null = null;
+  correctionMetadataReviewed = false;
 
   decisionErrorMessage = '';
   decisionSuccessMessage = '';
@@ -447,6 +453,10 @@ export class DocumentDetails implements OnInit, OnDestroy {
   onDocumentVersionUploaded(): void {
     this.requestedRiskPage = null;
     this.riskAnalysisComponent?.invalidateForNewVersion();
+    this.correctionPreview = null;
+    this.correctionSelectedType = null;
+    this.correctionMetadataReviewed = false;
+    this.correctionPreviewErrorMessage = '';
     this.changeDetectorRef.markForCheck();
   }
 
@@ -1712,6 +1722,7 @@ export class DocumentDetails implements OnInit, OnDestroy {
 
           this.onDocumentVersionUploaded();
           this.loadDocumentVersions();
+          this.loadCorrectionPreview();
           this.loadDocumentPreview(true);
           this.refreshDocumentSummary();
 
@@ -2456,6 +2467,48 @@ export class DocumentDetails implements OnInit, OnDestroy {
     );
   }
 
+  get hasReplacedPdf(): boolean {
+    return this.documentVersions.some(version =>
+      version.currentVersion && version.versionNumber > 1);
+  }
+
+  /** проверяет тип и реквизиты именно текущего исправленного PDF. */
+  loadCorrectionPreview(): void {
+    if (this.documentId === null || this.loadingCorrectionPreview) return;
+    this.loadingCorrectionPreview = true;
+    this.correctionPreview = null;
+    this.correctionMetadataReviewed = false;
+    this.correctionPreviewErrorMessage = '';
+    this.documentVersionService.previewCurrentVersion(this.documentId)
+      .pipe(finalize(() => {
+        this.loadingCorrectionPreview = false;
+        this.changeDetectorRef.markForCheck();
+      }))
+      .subscribe({
+        next: preview => {
+          this.correctionPreview = preview;
+          const currentType = this.document?.documentType;
+          this.correctionSelectedType = this.isDocumentTypeCode(currentType)
+            ? currentType : null;
+          this.changeDetectorRef.markForCheck();
+        },
+        error: (error: HttpErrorResponse) => {
+          this.correctionPreviewErrorMessage = this.extractBackendMessage(error)
+            ?? 'Не удалось проверить исправленный PDF.';
+          this.changeDetectorRef.markForCheck();
+        }
+      });
+  }
+
+  get canConfirmCorrection(): boolean {
+    const current = this.documentVersions.find(version => version.currentVersion);
+    return !!this.correctionPreview && !!current
+      && this.correctionPreview.fileId === current.fileId
+      && !this.correctionPreview.requiresOcr
+      && !!this.correctionSelectedType
+      && this.correctionMetadataReviewed;
+  }
+
 
   resubmitForReview(): void {
 
@@ -2465,6 +2518,8 @@ export class DocumentDetails implements OnInit, OnDestroy {
       !this.canResubmitForReview
       ||
       !this.hasNewVersionForResubmit
+      ||
+      !this.canConfirmCorrection
       ||
       this.resubmittingDocument
     ) {
@@ -2487,7 +2542,12 @@ export class DocumentDetails implements OnInit, OnDestroy {
 
     this.workspaceService
       .resubmitDocumentForReview(
-        this.documentId
+        this.documentId,
+        {
+          fileId: this.correctionPreview!.fileId,
+          documentType: this.correctionSelectedType!,
+          metadataReviewed: true
+        }
       )
       .pipe(
         finalize(
@@ -2509,6 +2569,8 @@ export class DocumentDetails implements OnInit, OnDestroy {
 
           this.editingMetadata = false;
           this.metadataForm = null;
+          this.correctionPreview = null;
+          this.correctionMetadataReviewed = false;
 
           this.refreshDocumentSummary();
         },
@@ -3207,6 +3269,7 @@ export class DocumentDetails implements OnInit, OnDestroy {
             'Реквизиты документа сохранены.';
 
           this.refreshDocumentSummary();
+          if (this.correctionPreview) this.loadCorrectionPreview();
 
           this.changeDetectorRef
             .markForCheck();

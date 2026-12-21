@@ -15,7 +15,6 @@ import by.bsuir.docflow.docflow_backend.sed.repository.SedDispatchRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Comparator;
 
 /** собирает сводку по документу из AI-анализа, маршрута, связей и СЭД. */
 @Service
@@ -81,25 +80,12 @@ public class DocumentSummaryService {
                         document
                 );
 
-        AiProcessingResult latestAi =
-                aiProcessingResultRepository
-                        .findAll()
-                        .stream()
-                        .filter(
-                                result ->
-                                        result.getDocument() != null
-                                                && documentId.equals(
-                                                        result
-                                                                .getDocument()
-                                                                .getId()
-                                                )
-                        )
-                        .max(
-                                Comparator.comparing(
-                                        AiProcessingResult::getId
-                                )
-                        )
-                        .orElse(null);
+        AiProcessingResult latestAi = document.getFile() == null
+                || document.getFile().getId() == null ? null
+                : aiProcessingResultRepository
+                .findFirstByDocumentIdAndSourceFileIdOrderByCreatedAtDescIdDesc(
+                        documentId, document.getFile().getId())
+                .orElse(null);
 
         DocumentRoute latestRoute =
                 documentRouteRepository
