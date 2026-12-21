@@ -250,12 +250,7 @@ test('оператор сравнивает PDF-версии, а старый р
   const amountSuggestion = comparison.locator('.metadata-change').filter({ hasText: 'Сумма' });
   await amountSuggestion.getByRole('button', { name: 'Перенести в форму' }).click();
   await expect(page.locator('.main-info input[name="amount"]')).toHaveValue('150000');
-
-  const savedMetadata = page.waitForResponse(response =>
-    response.url().endsWith(`/api/documents/${documentId}/metadata`) && response.request().method() === 'PUT',
-  );
-  await page.locator('.main-info').getByRole('button', { name: 'Сохранить' }).click();
-  expect((await savedMetadata).ok()).toBeTruthy();
+  await page.locator('.main-info input[name="documentNumber"]').fill('Проверенная редакция');
 
   const correction = page.locator('.correction-check');
   const previewResponse = page.waitForResponse(response =>
@@ -269,6 +264,23 @@ test('оператор сравнивает PDF-версии, а старый р
   expect(currentPreview.requiresOcr).toBe(false);
   expect(currentPreview.fileId).toEqual(expect.any(Number));
   await expect(correction.getByText('Результат для текущего PDF')).toBeVisible();
+  await correction.getByRole('checkbox', { name: /Сумма:/ }).check();
+  await correction.getByRole('button', { name: 'Перенести выбранные в форму' }).click();
+  await expect(page.locator('.main-info input[name="documentNumber"]')).toHaveValue('Проверенная редакция');
+  await expect(page.locator('.main-info input[name="amount"]')).toHaveValue('150000');
+  await expect(correction.getByText('Подсказки перенесены в форму выше', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Сначала проверьте новую редакцию' })).toBeDisabled();
+
+  const savedMetadata = page.waitForResponse(response =>
+    response.url().endsWith(`/api/documents/${documentId}/metadata`) && response.request().method() === 'PUT',
+  );
+  await page.locator('.main-info').getByRole('button', { name: 'Сохранить' }).click();
+  expect((await savedMetadata).ok()).toBeTruthy();
+  await expect(correction.getByText('Результат для текущего PDF')).toBeVisible();
+  await correction.getByRole('combobox', { name: 'Подтвердите тип новой редакции' }).selectOption('APPENDIX');
+  await expect(correction.getByRole('alert')).toContainText('привязать к основному договору');
+  await expect(page.getByRole('button', { name: 'Сначала проверьте новую редакцию' })).toBeDisabled();
+  await correction.getByRole('combobox', { name: 'Подтвердите тип новой редакции' }).selectOption('CONTRACT');
   await correction.getByRole('checkbox', { name: /тип и реквизиты сверены/ }).check();
 
   const resubmitted = page.waitForResponse(response =>

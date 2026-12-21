@@ -146,6 +146,8 @@ export class DocumentDetails implements OnInit, OnDestroy {
   correctionPreviewErrorMessage = '';
   correctionSelectedType: DocumentTypeCode | null = null;
   correctionMetadataReviewed = false;
+  correctionSelectedSuggestionFields = new Set<VersionMetadataChange['field']>();
+  correctionSuggestionsTransferred = false;
 
   decisionErrorMessage = '';
   decisionSuccessMessage = '';
@@ -456,6 +458,8 @@ export class DocumentDetails implements OnInit, OnDestroy {
     this.correctionPreview = null;
     this.correctionSelectedType = null;
     this.correctionMetadataReviewed = false;
+    this.correctionSelectedSuggestionFields.clear();
+    this.correctionSuggestionsTransferred = false;
     this.correctionPreviewErrorMessage = '';
     this.changeDetectorRef.markForCheck();
   }
@@ -2478,6 +2482,8 @@ export class DocumentDetails implements OnInit, OnDestroy {
     this.loadingCorrectionPreview = true;
     this.correctionPreview = null;
     this.correctionMetadataReviewed = false;
+    this.correctionSelectedSuggestionFields.clear();
+    this.correctionSuggestionsTransferred = false;
     this.correctionPreviewErrorMessage = '';
     this.documentVersionService.previewCurrentVersion(this.documentId)
       .pipe(finalize(() => {
@@ -2506,7 +2512,32 @@ export class DocumentDetails implements OnInit, OnDestroy {
       && this.correctionPreview.fileId === current.fileId
       && !this.correctionPreview.requiresOcr
       && !!this.correctionSelectedType
+      && !this.correctionTypeLinkError
+      && !this.editingMetadata
       && this.correctionMetadataReviewed;
+  }
+
+  get correctionTypeLinkError(): string {
+    if (!this.document || !this.correctionSelectedType) return '';
+    if (this.correctionSelectedType === 'CONTRACT' && this.document.link) {
+      return 'Этот документ уже привязан к договору. Для типа «Договор» загрузите его отдельным документом.';
+    }
+    if (this.correctionSelectedType !== 'CONTRACT' && !this.document.link) {
+      return 'Дополнительное соглашение или приложение нужно привязать к основному договору. Загрузите его отдельным документом и создайте связь.';
+    }
+    return '';
+  }
+
+  toggleCorrectionSuggestion(field: VersionMetadataChange['field'], selected: boolean): void {
+    if (selected) this.correctionSelectedSuggestionFields.add(field);
+    else this.correctionSelectedSuggestionFields.delete(field);
+  }
+
+  applySelectedCorrectionSuggestions(): void {
+    const suggestions = this.correctionPreview?.metadataSuggestions.filter(suggestion =>
+      this.correctionSelectedSuggestionFields.has(suggestion.field)) ?? [];
+    if (suggestions.length === 0) return;
+    this.startMetadataEditing(suggestions);
   }
 
 
@@ -2997,7 +3028,7 @@ export class DocumentDetails implements OnInit, OnDestroy {
       ?? null;
   }
 
-  startMetadataEditing(suggestion?: VersionMetadataChange): void {
+  startMetadataEditing(suggestion?: VersionMetadataChange | VersionMetadataChange[]): void {
 
     if (
       this.documentId === null
@@ -3008,6 +3039,13 @@ export class DocumentDetails implements OnInit, OnDestroy {
       ||
       this.savingMetadata
     ) {
+      return;
+    }
+
+    const suggestions = suggestion ? (Array.isArray(suggestion) ? suggestion : [suggestion]) : [];
+    if (this.editingMetadata && this.metadataForm) {
+      this.applyMetadataSuggestions(suggestions);
+      this.changeDetectorRef.markForCheck();
       return;
     }
 
@@ -3039,13 +3077,8 @@ export class DocumentDetails implements OnInit, OnDestroy {
               metadata
             );
 
-          if (suggestion && this.metadataForm) {
-            if (suggestion.field === 'amount') {
-              this.metadataForm.amount = Number(suggestion.newValue);
-            } else {
-              (this.metadataForm as unknown as Record<string, string | number | null>)[suggestion.field]
-                = suggestion.newValue;
-            }
+          if (suggestions.length > 0) {
+            this.applyMetadataSuggestions(suggestions);
             window.setTimeout(() => window.document.querySelector('.main-info')
               ?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
           }
@@ -3070,6 +3103,21 @@ export class DocumentDetails implements OnInit, OnDestroy {
             .markForCheck();
         }
       });
+  }
+
+  private applyMetadataSuggestions(suggestions: VersionMetadataChange[]): void {
+    if (!this.metadataForm || suggestions.length === 0) return;
+    for (const suggestion of suggestions) {
+      if (suggestion.field === 'amount') {
+        const amount = Number(suggestion.newValue);
+        if (Number.isFinite(amount) && amount >= 0) this.metadataForm.amount = amount;
+      } else {
+        (this.metadataForm as unknown as Record<string, string | number | null>)[suggestion.field]
+          = suggestion.newValue;
+      }
+    }
+    this.correctionMetadataReviewed = false;
+    if (this.correctionPreview) this.correctionSuggestionsTransferred = true;
   }
 
   get canEditMetadata(): boolean {
@@ -3140,6 +3188,7 @@ export class DocumentDetails implements OnInit, OnDestroy {
     this.editingMetadata = false;
     this.metadataForm = null;
     this.metadataErrorMessage = '';
+    this.correctionSuggestionsTransferred = false;
 
     this.changeDetectorRef
       .markForCheck();
@@ -3264,6 +3313,7 @@ export class DocumentDetails implements OnInit, OnDestroy {
 
           this.metadataForm = null;
           this.editingMetadata = false;
+          this.correctionSuggestionsTransferred = false;
 
           this.metadataSuccessMessage =
             'Реквизиты документа сохранены.';

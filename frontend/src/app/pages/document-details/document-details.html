@@ -2617,26 +2617,42 @@
                                     <option [ngValue]="'APPENDIX'">Приложение</option>
                                   </select>
                                 </label>
+                                @if (correctionTypeLinkError) {
+                                  <p class="correction-check-error" role="alert">{{ correctionTypeLinkError }}</p>
+                                }
 
                                 <div class="correction-suggestions">
                                   <strong>Реквизиты новой редакции</strong>
                                   @if (preview.metadataSuggestions.length === 0) {
                                     <p>Новых реквизитов для переноса не найдено. Сверьте карточку с PDF вручную.</p>
                                   } @else {
-                                    <p>Это подсказки. Они не меняют карточку, пока вы не сохраните реквизиты.</p>
+                                    <p>Выберите подходящие реквизиты и перенесите их в форму. Карточка изменится только после сохранения.</p>
                                     @for (suggestion of preview.metadataSuggestions; track suggestion.field) {
-                                      <div class="correction-suggestion">
+                                      <label class="correction-suggestion">
+                                        <input type="checkbox"
+                                          [checked]="correctionSelectedSuggestionFields.has(suggestion.field)"
+                                          (change)="toggleCorrectionSuggestion(suggestion.field, $any($event.target).checked)" />
                                         <span>{{ suggestion.label }}: {{ suggestion.oldValue || 'не указан' }} → <b>{{ suggestion.newValue }}</b></span>
-                                        @if (canEditMetadata) {
-                                          <button type="button" (click)="startMetadataEditing(suggestion)">Перенести в форму</button>
-                                        }
-                                      </div>
+                                      </label>
+                                    }
+                                    @if (canEditMetadata) {
+                                      <button type="button" class="df-secondary-button"
+                                        [disabled]="correctionSelectedSuggestionFields.size === 0 || loadingMetadata || savingMetadata"
+                                        (click)="applySelectedCorrectionSuggestions()">Перенести выбранные в форму</button>
                                     }
                                   }
                                 </div>
 
+                                @if (editingMetadata) {
+                                  <p class="correction-check-note" role="status">
+                                    {{ correctionSuggestionsTransferred
+                                      ? 'Подсказки перенесены в форму выше. Сохраните реквизиты, затем снова сверьте карточку с PDF.'
+                                      : 'Сохраните или отмените изменения реквизитов в форме выше перед повторной отправкой.' }}
+                                  </p>
+                                }
+
                                 <label class="correction-review-check">
-                                  <input type="checkbox" [(ngModel)]="correctionMetadataReviewed" />
+                                  <input type="checkbox" [(ngModel)]="correctionMetadataReviewed" [disabled]="editingMetadata || !!correctionTypeLinkError" />
                                   <span>Подтверждаю: тип и реквизиты сверены с новым PDF</span>
                                 </label>
                               }
