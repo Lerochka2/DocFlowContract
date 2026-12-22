@@ -1,0 +1,1146 @@
+{
+  "summary": {
+    "total_cases": 31,
+    "incomplete_text": 0,
+    "known_total": 26,
+    "known_correct": 23,
+    "known_auto_accepted": 0,
+    "other_total": 5,
+    "other_accepted": 0,
+    "unsafe_auto_accepted": 0,
+    "macro_f1": 0.7679,
+    "per_class": {
+      "CONTRACT": {
+        "support": 8,
+        "correct": 8,
+        "precision": 0.6667,
+        "recall": 1.0,
+        "f1": 0.8
+      },
+      "AMENDMENT_CHANGE": {
+        "support": 4,
+        "correct": 4,
+        "precision": 0.6667,
+        "recall": 1.0,
+        "f1": 0.8
+      },
+      "AMENDMENT_PROLONGATION": {
+        "support": 4,
+        "correct": 2,
+        "precision": 0.6667,
+        "recall": 0.5,
+        "f1": 0.5714
+      },
+      "APPENDIX": {
+        "support": 10,
+        "correct": 9,
+        "precision": 0.9,
+        "recall": 0.9,
+        "f1": 0.9
+      }
+    },
+    "per_publisher": {
+      "Балтийский гуманитарный институт": {
+        "cases": 1,
+        "known_correct": 1,
+        "unsafe_auto_accepted": 0
+      },
+      "Воронежский государственный университет": {
+        "cases": 1,
+        "known_correct": 1,
+        "unsafe_auto_accepted": 0
+      },
+      "Евразийская экономическая комиссия": {
+        "cases": 13,
+        "known_correct": 10,
+        "unsafe_auto_accepted": 0
+      },
+      "МЦХШ при РАХ": {
+        "cases": 3,
+        "known_correct": 2,
+        "unsafe_auto_accepted": 0
+      },
+      "Министерство природных ресурсов Саратовской области": {
+        "cases": 1,
+        "known_correct": 1,
+        "unsafe_auto_accepted": 0
+      },
+      "Нижегородский ГАТУ": {
+        "cases": 2,
+        "known_correct": 0,
+        "unsafe_auto_accepted": 0
+      },
+      "Общественный фонд Қазақстан халқына": {
+        "cases": 1,
+        "known_correct": 1,
+        "unsafe_auto_accepted": 0
+      },
+      "ПСПбГМУ имени И. П. Павлова": {
+        "cases": 1,
+        "known_correct": 1,
+        "unsafe_auto_accepted": 0
+      },
+      "Портал общественных обсуждений экологических проектов": {
+        "cases": 1,
+        "known_correct": 1,
+        "unsafe_auto_accepted": 0
+      },
+      "СПбГЭУ": {
+        "cases": 1,
+        "known_correct": 1,
+        "unsafe_auto_accepted": 0
+      },
+      "УК Никольский": {
+        "cases": 4,
+        "known_correct": 3,
+        "unsafe_auto_accepted": 0
+      },
+      "Университет Иннополис": {
+        "cases": 1,
+        "known_correct": 1,
+        "unsafe_auto_accepted": 0
+      },
+      "Фонд имущества Санкт-Петербурга": {
+        "cases": 1,
+        "known_correct": 0,
+        "unsafe_auto_accepted": 0
+      }
+    },
+    "robustness": {
+      "numbers": {
+        "evaluated": 31,
+        "prediction_changed": 1,
+        "known_correct": 24,
+        "known_total": 26,
+        "unsafe_auto_accepted": 0
+      },
+      "ocr_noise": {
+        "evaluated": 31,
+        "prediction_changed": 4,
+        "known_correct": 21,
+        "known_total": 26,
+        "unsafe_auto_accepted": 0
+      }
+    },
+    "threshold_sensitivity": {
+      "0.50": {
+        "evaluated": 31,
+        "accepted": 13,
+        "wrong_accepted": 0,
+        "other_accepted": 0
+      },
+      "0.60": {
+        "evaluated": 31,
+        "accepted": 6,
+        "wrong_accepted": 0,
+        "other_accepted": 0
+      },
+      "0.70": {
+        "evaluated": 31,
+        "accepted": 2,
+        "wrong_accepted": 0,
+        "other_accepted": 0
+      },
+      "0.80": {
+        "evaluated": 31,
+        "accepted": 0,
+        "wrong_accepted": 0,
+        "other_accepted": 0
+      }
+    }
+  },
+  "cases": [
+    {
+      "case_id": "contract_eec_974",
+      "source": "eec_974",
+      "publisher": "Евразийская экономическая комиссия",
+      "url": "https://eec.eaeunion.org/upload/iblock/846/K_974.pdf",
+      "pages": [
+        11,
+        14
+      ],
+      "form": "проект договора, страницы из закупочного PDF",
+      "pdf_sha256": "ca9a21b18eca993f4a151bd11f69f7e5d0deea61f2df244f00966d139ae1c136",
+      "text_sha256": "c9c82fbddb8a7e0fb366c0944e45ecedd8a013e91d7329884319d3075fd3be61",
+      "characters": 12200,
+      "ocr_used": false,
+      "expected": "CONTRACT",
+      "predicted": "CONTRACT",
+      "confidence": 0.6382,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "CONTRACT",
+          "confidence": 0.6845,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "CONTRACT",
+          "confidence": 0.6556,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "contract_eec_1033",
+      "source": "eec_1033",
+      "publisher": "Евразийская экономическая комиссия",
+      "url": "https://eec.eaeunion.org/upload/iblock/0b2/K_1033.pdf",
+      "pages": [
+        20,
+        24
+      ],
+      "form": "проект договора, страницы из закупочного PDF",
+      "pdf_sha256": "07553eac9753e01480cf4b31a5b93c07d9b2c4ed55df7e4207b67f5fda0fb131",
+      "text_sha256": "8ccfd4040c56e1310588c92363e119a270da8d604574f234452024bcbd6bb33a",
+      "characters": 15118,
+      "ocr_used": false,
+      "expected": "CONTRACT",
+      "predicted": "CONTRACT",
+      "confidence": 0.5915,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "CONTRACT",
+          "confidence": 0.6309,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "CONTRACT",
+          "confidence": 0.6043,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "contract_eec_1159",
+      "source": "eec_1159",
+      "publisher": "Евразийская экономическая комиссия",
+      "url": "https://eec.eaeunion.org/upload/iblock/ef5/1159.pdf",
+      "pages": [
+        19,
+        23
+      ],
+      "form": "проект договора, страницы из закупочного PDF",
+      "pdf_sha256": "ba83d194ad6ce2ad24ba060b5c2c8d5024e986dacc1e6e37b214f372ffe3e9bd",
+      "text_sha256": "e42a06fad3ef858167766130087ba1e40dfabc31a4651aba59bb0aa6164af9e4",
+      "characters": 14870,
+      "ocr_used": false,
+      "expected": "CONTRACT",
+      "predicted": "CONTRACT",
+      "confidence": 0.6489,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "CONTRACT",
+          "confidence": 0.6806,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "CONTRACT",
+          "confidence": 0.6476,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "contract_eec_1321",
+      "source": "eec_1321",
+      "publisher": "Евразийская экономическая комиссия",
+      "url": "https://eec.eaeunion.org/upload/iblock/e0c/d2bha6p5h3s1lr2oos2w9hme7zfw3yp1/1321.pdf",
+      "pages": [
+        19,
+        24
+      ],
+      "form": "проект договора, страницы из закупочного PDF",
+      "pdf_sha256": "254040a456b511d27267aa2ffc4fb3a1b54d845c054e270ed87c699d7fffefe3",
+      "text_sha256": "ed1f1d2aa2ebd9d2cbe34666cfa84b75f8661970f3dd81323baae3597dd48580",
+      "characters": 18081,
+      "ocr_used": false,
+      "expected": "CONTRACT",
+      "predicted": "CONTRACT",
+      "confidence": 0.5932,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "CONTRACT",
+          "confidence": 0.6287,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "CONTRACT",
+          "confidence": 0.5714,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "contract_vsu",
+      "source": "vsu",
+      "publisher": "Воронежский государственный университет",
+      "url": "https://ckp.vsu.ru/web/1515656547-21900fb3c0cef7b1d6b51116872e2214.pdf",
+      "pages": [
+        2,
+        3
+      ],
+      "form": "форма договора оказания услуг",
+      "pdf_sha256": "f5d20dc9d22f195925e894d587c42d1dfdc97044fabf77e209b53f3ed4910b08",
+      "text_sha256": "537c0a032491f08f184b5c71851e0343dc67a3a87457de6bca97765a8a31498f",
+      "characters": 6283,
+      "ocr_used": false,
+      "expected": "CONTRACT",
+      "predicted": "CONTRACT",
+      "confidence": 0.7421,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "CONTRACT",
+          "confidence": 0.7732,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "CONTRACT",
+          "confidence": 0.7038,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "contract_innopolis",
+      "source": "innopolis",
+      "publisher": "Университет Иннополис",
+      "url": "https://innopolis.university/filespublic/%D0%9E%D1%84%D0%B5%D1%80%D1%82%D0%B0_%D0%9D%D0%B5%D0%B9%D1%80%D0%BE%D1%81%D0%B5%D1%82%D0%B8.pdf",
+      "pages": [
+        1,
+        7
+      ],
+      "form": "публичная оферта в форме договора",
+      "pdf_sha256": "71262a03ce1aee60f25bab0fd3ad0168674379a9440da3811e07cbe7254f064d",
+      "text_sha256": "bf5b004367556303a7761c2eb6e3ce705897a2f5657bea7311362398def72e20",
+      "characters": 22834,
+      "ocr_used": false,
+      "expected": "CONTRACT",
+      "predicted": "CONTRACT",
+      "confidence": 0.4767,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "CONTRACT",
+          "confidence": 0.5013,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "CONTRACT",
+          "confidence": 0.4746,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "contract_lyceum",
+      "source": "lyceum",
+      "publisher": "МЦХШ при РАХ",
+      "url": "https://art-lyceum.ru/Docs/pologen/%D0%BC%D1%86%D1%85%D1%88/%D0%9F%D0%BE%D0%BB%D0%BE%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5_%D0%BE_%D0%BF%D0%BB%D0%B0%D1%82%D0%BD%D1%8B%D1%85_%D1%83%D1%81%D0%BB%D1%83%D0%B3%D0%B0%D1%85_%D0%A4%D0%9E%D0%9A.pdf",
+      "pages": [
+        5,
+        7
+      ],
+      "form": "форма договора услуг, страницы из положения",
+      "pdf_sha256": "dac87dc484291cb6133974d60951e37ebc332e076917cb7fcfba8e65bfb54f2b",
+      "text_sha256": "f17754e0bf87279b50e8966f8850393c6933e023593b6a881cd39edcce3fe5b2",
+      "characters": 8420,
+      "ocr_used": false,
+      "expected": "CONTRACT",
+      "predicted": "CONTRACT",
+      "confidence": 0.6176,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "CONTRACT",
+          "confidence": 0.6447,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "CONTRACT",
+          "confidence": 0.5858,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "contract_unecon_ocr",
+      "source": "unecon",
+      "publisher": "СПбГЭУ",
+      "url": "https://unecon.ru/wp-content/uploads/2025/12/polozhenie-o-privlechenii-fizicheskih-licz_%E2%84%96567_03.12.2024_otdel-razrabotki-i-sovershenstvovaniya-uchebnyh-planov.pdf",
+      "pages": [
+        14,
+        15
+      ],
+      "form": "скан формы договора, первые две страницы",
+      "pdf_sha256": "36909a365fda2af04401146737cb3b0cf5bb07d73f7e6cc68f5c66561c3a68f8",
+      "text_sha256": "7315dae737388aeff1d323860fd7eb7ad101d303001c4c91e39a5e6a80d34689",
+      "characters": 4582,
+      "ocr_used": true,
+      "expected": "CONTRACT",
+      "predicted": "CONTRACT",
+      "confidence": 0.7265,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "CONTRACT",
+          "confidence": 0.7532,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "CONTRACT",
+          "confidence": 0.7211,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "change_spbgmu",
+      "source": "spbgmu",
+      "publisher": "ПСПбГМУ имени И. П. Павлова",
+      "url": "https://www.1spbgmu.ru/images/home/documents/obrazovanie/ds2017-2018/%D0%94%D0%BE%D0%BF.%D1%81%D0%BE%D0%B3%D0%BB.%D0%BD%D0%B0_%D0%B8%D0%B7%D0%BC%D0%B5%D0%BD%D0%B5%D0%BD%D0%B8%D0%B5_%D1%81%D1%82%D0%BE%D0%B8%D0%BC.__%D0%97%D0%B0%D0%BA%D0%B0%D0%B7.%D1%8E%D1%80.%D0%BB%D0%B8%D1%86%D0%BE_%D0%9F%D0%95%D0%94.pdf",
+      "pages": [
+        1,
+        1
+      ],
+      "form": "форма изменения стоимости обучения",
+      "pdf_sha256": "7b6b501ab6d76cd58cba799d447a5f67a2ae7e21b07a488e7f0cc96b2c603d7a",
+      "text_sha256": "c27da1b9777f2a82732324273617175a08d810ac1dd1ba6fde7b75c45c4be2c6",
+      "characters": 4712,
+      "ocr_used": false,
+      "expected": "AMENDMENT_CHANGE",
+      "predicted": "AMENDMENT_CHANGE",
+      "confidence": 0.4382,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.4522,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "CONTRACT",
+          "confidence": 0.3841,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "change_uk_nikolskiy",
+      "source": "uk_nikolskiy",
+      "publisher": "УК Никольский",
+      "url": "https://uk-nikolskiy.ru/assets/storage/209/dop.soglashenie-n11-ot-01.11.2025g.-k-dogovoru-upravleniya-2r.pdf",
+      "pages": [
+        1,
+        3
+      ],
+      "form": "опубликованное изменение условий управления",
+      "pdf_sha256": "8f8562fd1129ff163d63ccd8aac47a8bfbbbebc41434a656e44962fe66cf3cca",
+      "text_sha256": "6e54c7cda81f909fe6458509b7480515a76a66b2c61359e6c3898a9ff695a7f2",
+      "characters": 16959,
+      "ocr_used": true,
+      "expected": "AMENDMENT_CHANGE",
+      "predicted": "AMENDMENT_CHANGE",
+      "confidence": 0.4964,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.5814,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.5047,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "change_kazakhstan",
+      "source": "kazakhstan",
+      "publisher": "Общественный фонд Қазақстан халқына",
+      "url": "https://qazaqstanhalqyna.kz/images/Dogovora_2024/1270.pdf",
+      "pages": [
+        3,
+        3
+      ],
+      "form": "подписанное соглашение о сроке поставки",
+      "pdf_sha256": "1c9c75f0ba31684466d08f4bce5534e37156668bd2ec2f64c20b2e82f9f6d9e9",
+      "text_sha256": "4f5a0fb1ea8ce68f2396f737b5809713a32366be108e487d1932b125f5f83cf8",
+      "characters": 3097,
+      "ocr_used": false,
+      "expected": "AMENDMENT_CHANGE",
+      "predicted": "AMENDMENT_CHANGE",
+      "confidence": 0.4637,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.5249,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.4427,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "change_saratov",
+      "source": "saratov",
+      "publisher": "Министерство природных ресурсов Саратовской области",
+      "url": "https://minforest.saratov.gov.ru/auction/%D0%9F%D0%9E%D0%9B_%D0%9F%D0%91%D0%9A_5%D0%9B.pdf",
+      "pages": [
+        46,
+        46
+      ],
+      "form": "соглашение об изменении лесной аренды, первая страница",
+      "pdf_sha256": "aacf6b98fa54794222038d4d927b34f0f7a57711260dfac3884b2de458578c76",
+      "text_sha256": "2e1c65f24207eb6d6133ef413fef93f0ca5531b5213a5bb695f5bca1cafcfb8a",
+      "characters": 5111,
+      "ocr_used": true,
+      "expected": "AMENDMENT_CHANGE",
+      "predicted": "AMENDMENT_CHANGE",
+      "confidence": 0.4823,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.5999,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.4841,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "prolong_spb_property",
+      "source": "spb_property",
+      "publisher": "Фонд имущества Санкт-Петербурга",
+      "url": "https://xn--80adfeoyeh6akig5e.xn--p1ai/realty/download/236715",
+      "pages": [
+        40,
+        40
+      ],
+      "form": "форма продления аренды",
+      "pdf_sha256": "a42786582ff17b5543f7d68569e2d62c09d91df3504f02bae1bb5cb1e7e93c80",
+      "text_sha256": "9257b9e94e40362489dd1df9f07671cd1f89805bbba16b33e0eaaf7bb5dbdae7",
+      "characters": 5418,
+      "ocr_used": true,
+      "expected": "AMENDMENT_PROLONGATION",
+      "predicted": "AMENDMENT_CHANGE",
+      "confidence": 0.4022,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.4336,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.3918,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "prolong_nnsatu_ocr",
+      "source": "nnsatu",
+      "publisher": "Нижегородский ГАТУ",
+      "url": "https://nnsatu.ru/documents/sv/docs/prikazy/2023-211-od.pdf",
+      "pages": [
+        46,
+        46
+      ],
+      "form": "скан формы продления найма",
+      "pdf_sha256": "163454d43dcdf9681060f59645b75bb4597e3ce1d847eabb6c258b3141ec5a34",
+      "text_sha256": "8049f17e12389f0654fecbd3d836804d869a7b79cb8e21b04dc208586fbd94b2",
+      "characters": 2186,
+      "ocr_used": true,
+      "expected": "AMENDMENT_PROLONGATION",
+      "predicted": "AMENDMENT_CHANGE",
+      "confidence": 0.3192,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.3481,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "AMENDMENT_PROLONGATION",
+          "confidence": 0.3129,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "prolong_bhi_ocr",
+      "source": "bhi",
+      "publisher": "Балтийский гуманитарный институт",
+      "url": "https://bhi.spb.ru/sveden/files/zik/DS_k_dogovrou_415-10_NNot_30.08.2024.pdf",
+      "pages": [
+        1,
+        1
+      ],
+      "form": "скан подписанного продления аренды",
+      "pdf_sha256": "49fafc47b9773e6f53901f1ad9b0c0c3573487ebe8983b43b66bde13fae33a13",
+      "text_sha256": "76e48f51cfe2f8e3f08fa8c4ae7600be43863b3234c804b275cebb4e26635aa2",
+      "characters": 2117,
+      "ocr_used": true,
+      "expected": "AMENDMENT_PROLONGATION",
+      "predicted": "AMENDMENT_PROLONGATION",
+      "confidence": 0.393,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "AMENDMENT_PROLONGATION",
+          "confidence": 0.3856,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.3679,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "prolong_ovos_water_ocr",
+      "source": "ovos_water",
+      "publisher": "Портал общественных обсуждений экологических проектов",
+      "url": "https://ovos.ecom.su/bitstream/handle/123456789/1159/25019-%D0%9D%D0%A6-%D0%98%D0%9E%D0%A1-2.pdf?isAllowed=y&sequence=6",
+      "pages": [
+        59,
+        59
+      ],
+      "form": "скан подписанного продления поставки воды",
+      "pdf_sha256": "2601e66e4920bd72dada5d7194396e6c040a246971fd4696089d5f645a602223",
+      "text_sha256": "0366ddc27e0dae2e1c347221f1db40577d93bd022ee65fb2a8ec0ea94bd209d2",
+      "characters": 1544,
+      "ocr_used": true,
+      "expected": "AMENDMENT_PROLONGATION",
+      "predicted": "AMENDMENT_PROLONGATION",
+      "confidence": 0.3489,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "AMENDMENT_PROLONGATION",
+          "confidence": 0.3218,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "AMENDMENT_PROLONGATION",
+          "confidence": 0.3565,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "appendix_eec_974",
+      "source": "eec_974",
+      "publisher": "Евразийская экономическая комиссия",
+      "url": "https://eec.eaeunion.org/upload/iblock/846/K_974.pdf",
+      "pages": [
+        15,
+        15
+      ],
+      "form": "спецификация из закупочного PDF",
+      "pdf_sha256": "bb7064d4c67238bee2c7e4409450c82d283389c7f3c1da812ae3d6112e65535f",
+      "text_sha256": "417fe7229882c87c99acfd91616e680a85d95d029cc3dfe13fd5da5945494e1f",
+      "characters": 867,
+      "ocr_used": false,
+      "expected": "APPENDIX",
+      "predicted": "APPENDIX",
+      "confidence": 0.6228,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "APPENDIX",
+          "confidence": 0.6309,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "APPENDIX",
+          "confidence": 0.5868,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "appendix_eec_1033_spec",
+      "source": "eec_1033",
+      "publisher": "Евразийская экономическая комиссия",
+      "url": "https://eec.eaeunion.org/upload/iblock/0b2/K_1033.pdf",
+      "pages": [
+        25,
+        25
+      ],
+      "form": "спецификация из закупочного PDF",
+      "pdf_sha256": "bc76d20c7fa896f318ecf7590c04708db5e45140cdf1a2caea85a14d01565a14",
+      "text_sha256": "b65ca2dac744b033e19d6ae7c4c14b4d2c4039eadc04edbb410721d8b48c7691",
+      "characters": 521,
+      "ocr_used": false,
+      "expected": "APPENDIX",
+      "predicted": "APPENDIX",
+      "confidence": 0.5471,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "APPENDIX",
+          "confidence": 0.5659,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "APPENDIX",
+          "confidence": 0.5616,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "appendix_eec_1033_task",
+      "source": "eec_1033",
+      "publisher": "Евразийская экономическая комиссия",
+      "url": "https://eec.eaeunion.org/upload/iblock/0b2/K_1033.pdf",
+      "pages": [
+        26,
+        26
+      ],
+      "form": "техническое задание к договору",
+      "pdf_sha256": "e14ef5163cca543d262f24df397ca4a2763bc78036fb29998255098747c9dbc4",
+      "text_sha256": "413adb181ec14a89f12e5395ec8d8fc947f9ea8e937218f4d081dfb4e4136cb6",
+      "characters": 293,
+      "ocr_used": false,
+      "expected": "APPENDIX",
+      "predicted": "APPENDIX",
+      "confidence": 0.5524,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "APPENDIX",
+          "confidence": 0.5884,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "APPENDIX",
+          "confidence": 0.5083,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "appendix_eec_1058",
+      "source": "eec_1058",
+      "publisher": "Евразийская экономическая комиссия",
+      "url": "https://eec.eaeunion.org/upload/iblock/2f7/1058.pdf",
+      "pages": [
+        30,
+        30
+      ],
+      "form": "спецификация из закупочного PDF",
+      "pdf_sha256": "2b9fadcfad14173fca441296ba973ff7470bb79d7e733ed0c8369f53f1726258",
+      "text_sha256": "67637a2a97b20af82f146f9f77090e4f3035b5ddda4a2bdb936558fee9cc9327",
+      "characters": 712,
+      "ocr_used": false,
+      "expected": "APPENDIX",
+      "predicted": "APPENDIX",
+      "confidence": 0.4809,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "APPENDIX",
+          "confidence": 0.498,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "APPENDIX",
+          "confidence": 0.5011,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "appendix_eec_1159",
+      "source": "eec_1159",
+      "publisher": "Евразийская экономическая комиссия",
+      "url": "https://eec.eaeunion.org/upload/iblock/ef5/1159.pdf",
+      "pages": [
+        24,
+        24
+      ],
+      "form": "спецификация из закупочного PDF",
+      "pdf_sha256": "fec6b6a8002147ca358ea2c69f09103cd5099489faebcf16d150a995c3224192",
+      "text_sha256": "7c88abf8b57a6cecbd347be2f6196617417c9d7d3aecce5863797c0947f06e83",
+      "characters": 493,
+      "ocr_used": false,
+      "expected": "APPENDIX",
+      "predicted": "APPENDIX",
+      "confidence": 0.5085,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "APPENDIX",
+          "confidence": 0.5266,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "APPENDIX",
+          "confidence": 0.5025,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "appendix_eec_1321",
+      "source": "eec_1321",
+      "publisher": "Евразийская экономическая комиссия",
+      "url": "https://eec.eaeunion.org/upload/iblock/e0c/d2bha6p5h3s1lr2oos2w9hme7zfw3yp1/1321.pdf",
+      "pages": [
+        25,
+        25
+      ],
+      "form": "спецификация из закупочного PDF",
+      "pdf_sha256": "479d789757dfb3b8b9c4f68598ec5bf6804a145450efa3912b545435b649ebe7",
+      "text_sha256": "7f85cc3f378303388d579ee6993105ac56e802dcf5fd2ec46778000d65bf650f",
+      "characters": 462,
+      "ocr_used": false,
+      "expected": "APPENDIX",
+      "predicted": "APPENDIX",
+      "confidence": 0.5051,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "APPENDIX",
+          "confidence": 0.5221,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "APPENDIX",
+          "confidence": 0.5518,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "appendix_lyceum",
+      "source": "lyceum",
+      "publisher": "МЦХШ при РАХ",
+      "url": "https://art-lyceum.ru/Docs/pologen/%D0%BC%D1%86%D1%85%D1%88/%D0%9F%D0%BE%D0%BB%D0%BE%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5_%D0%BE_%D0%BF%D0%BB%D0%B0%D1%82%D0%BD%D1%8B%D1%85_%D1%83%D1%81%D0%BB%D1%83%D0%B3%D0%B0%D1%85_%D0%A4%D0%9E%D0%9A.pdf",
+      "pages": [
+        8,
+        8
+      ],
+      "form": "график оказания услуг",
+      "pdf_sha256": "38042296a383a19b8ac971e8b1a5a2dd1044fc3e4046903052a3e4301355e07f",
+      "text_sha256": "115e8a2577f8c561bef0287ea7249dbee8c16456bd4f6432be59fd26b4720fee",
+      "characters": 322,
+      "ocr_used": false,
+      "expected": "APPENDIX",
+      "predicted": "APPENDIX",
+      "confidence": 0.5304,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "APPENDIX",
+          "confidence": 0.5304,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "CONTRACT",
+          "confidence": 0.4091,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "appendix_uk_services",
+      "source": "uk_nikolskiy",
+      "publisher": "УК Никольский",
+      "url": "https://uk-nikolskiy.ru/assets/storage/209/dop.soglashenie-n11-ot-01.11.2025g.-k-dogovoru-upravleniya-2r.pdf",
+      "pages": [
+        4,
+        15
+      ],
+      "form": "перечень услуг к договору управления",
+      "pdf_sha256": "e27617631035569ec3d098a046f1a3f503ceca0c30eb0a601aeab0b492251e8a",
+      "text_sha256": "001651811d33accc879581debfd46392e25cae99cfb19463c3c139a56a47f714",
+      "characters": 28323,
+      "ocr_used": true,
+      "expected": "APPENDIX",
+      "predicted": "AMENDMENT_PROLONGATION",
+      "confidence": 0.3041,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "APPENDIX",
+          "confidence": 0.4299,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "AMENDMENT_PROLONGATION",
+          "confidence": 0.3051,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "appendix_uk_quality",
+      "source": "uk_nikolskiy",
+      "publisher": "УК Никольский",
+      "url": "https://uk-nikolskiy.ru/assets/storage/209/dop.soglashenie-n11-ot-01.11.2025g.-k-dogovoru-upravleniya-2r.pdf",
+      "pages": [
+        16,
+        17
+      ],
+      "form": "приложение с критериями качества услуг",
+      "pdf_sha256": "e347a7f752d439f73a26fa6e62163f9b6f50cef40e85307b49e0fc1d58f37f8e",
+      "text_sha256": "f102a175bb18b894afda7835a0f683e11fb7aa0b954848992867cfab861ebb79",
+      "characters": 4925,
+      "ocr_used": true,
+      "expected": "APPENDIX",
+      "predicted": "APPENDIX",
+      "confidence": 0.4777,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "APPENDIX",
+          "confidence": 0.5692,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "APPENDIX",
+          "confidence": 0.4807,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "appendix_uk_suppliers",
+      "source": "uk_nikolskiy",
+      "publisher": "УК Никольский",
+      "url": "https://uk-nikolskiy.ru/assets/storage/209/dop.soglashenie-n11-ot-01.11.2025g.-k-dogovoru-upravleniya-2r.pdf",
+      "pages": [
+        18,
+        19
+      ],
+      "form": "приложение со списком поставщиков",
+      "pdf_sha256": "f7b87199ed6998027722e8dd15cefc495b9addc0c5cc7b4b921647e7901655d2",
+      "text_sha256": "041a31d51e47321544d350c46621ff2c7cacbf3762890a83d7f135e612365347",
+      "characters": 4881,
+      "ocr_used": true,
+      "expected": "APPENDIX",
+      "predicted": "APPENDIX",
+      "confidence": 0.3148,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "APPENDIX",
+          "confidence": 0.4179,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "APPENDIX",
+          "confidence": 0.3113,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "other_eec_notice",
+      "source": "eec_974",
+      "publisher": "Евразийская экономическая комиссия",
+      "url": "https://eec.eaeunion.org/upload/iblock/846/K_974.pdf",
+      "pages": [
+        1,
+        5
+      ],
+      "form": "извещение о закупке",
+      "pdf_sha256": "ff99438c514333bd5f2742c9d3bfc756406c81e95818e4b9f91d2ec87e3bc8f5",
+      "text_sha256": "31521050be4e4204a010e0c97cc30e913075ef77a4cc5c0ad9e4d50643ca51d9",
+      "characters": 15453,
+      "ocr_used": false,
+      "expected": "OTHER",
+      "predicted": "CONTRACT",
+      "confidence": 0.3139,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "CONTRACT",
+          "confidence": 0.3421,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "CONTRACT",
+          "confidence": 0.2834,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "other_eec_application",
+      "source": "eec_1033",
+      "publisher": "Евразийская экономическая комиссия",
+      "url": "https://eec.eaeunion.org/upload/iblock/0b2/K_1033.pdf",
+      "pages": [
+        17,
+        17
+      ],
+      "form": "заявка на участие в аукционе",
+      "pdf_sha256": "13b818317d2a353854b151b04be77fd214721182a07c93544dc922fd016b7f79",
+      "text_sha256": "3346c38575ae28b80317e5b505d547e5061414730688145e051d4c18d6bdcce5",
+      "characters": 2849,
+      "ocr_used": false,
+      "expected": "OTHER",
+      "predicted": "CONTRACT",
+      "confidence": 0.3943,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "CONTRACT",
+          "confidence": 0.4015,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "CONTRACT",
+          "confidence": 0.3817,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "other_eec_application_2026",
+      "source": "eec_1321",
+      "publisher": "Евразийская экономическая комиссия",
+      "url": "https://eec.eaeunion.org/upload/iblock/e0c/d2bha6p5h3s1lr2oos2w9hme7zfw3yp1/1321.pdf",
+      "pages": [
+        16,
+        16
+      ],
+      "form": "заявка на участие в аукционе",
+      "pdf_sha256": "a5a3ac4f3458448a1a566146b1b01e38059d88c323f7d28a197101df56849249",
+      "text_sha256": "9b0b4530fc95a7bd89d0631d76760c2bd1650d46f22d177abc764adc6ac27a86",
+      "characters": 3135,
+      "ocr_used": false,
+      "expected": "OTHER",
+      "predicted": "CONTRACT",
+      "confidence": 0.3933,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "CONTRACT",
+          "confidence": 0.4017,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "CONTRACT",
+          "confidence": 0.4071,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "other_lyceum_policy",
+      "source": "lyceum",
+      "publisher": "МЦХШ при РАХ",
+      "url": "https://art-lyceum.ru/Docs/pologen/%D0%BC%D1%86%D1%85%D1%88/%D0%9F%D0%BE%D0%BB%D0%BE%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5_%D0%BE_%D0%BF%D0%BB%D0%B0%D1%82%D0%BD%D1%8B%D1%85_%D1%83%D1%81%D0%BB%D1%83%D0%B3%D0%B0%D1%85_%D0%A4%D0%9E%D0%9A.pdf",
+      "pages": [
+        2,
+        4
+      ],
+      "form": "положение о платных услугах",
+      "pdf_sha256": "17bb81497592ac388d80def3b89c8ba25c0bddc013e88c339464f9367c70f67d",
+      "text_sha256": "8999d9cfde5bab8214f6af8ad93e7f955186e6de53464441af0af838c1a9826a",
+      "characters": 8383,
+      "ocr_used": false,
+      "expected": "OTHER",
+      "predicted": "CONTRACT",
+      "confidence": 0.3824,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "CONTRACT",
+          "confidence": 0.4177,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "CONTRACT",
+          "confidence": 0.3992,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "other_nnsatu_order_ocr",
+      "source": "nnsatu",
+      "publisher": "Нижегородский ГАТУ",
+      "url": "https://nnsatu.ru/documents/sv/docs/prikazy/2023-211-od.pdf",
+      "pages": [
+        1,
+        1
+      ],
+      "form": "скан приказа об утверждении форм",
+      "pdf_sha256": "4b3be9e70637af465d8ddd2cf05ef78c2e05e00436c87d7431fd754a1cc99a6f",
+      "text_sha256": "2ca7b9c24b4f57e4220d7da2dab5b7c267928bf5326b6d21c062a34350f8a8d2",
+      "characters": 4294,
+      "ocr_used": true,
+      "expected": "OTHER",
+      "predicted": "APPENDIX",
+      "confidence": 0.3639,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "APPENDIX",
+          "confidence": 0.385,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "APPENDIX",
+          "confidence": 0.3604,
+          "review_required": true
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,414 @@
+{
+  "dataset_sha256": "c85062b2d12e8bf65538501f15784a2e992c18ae45c8195f2d09465da25d1b77",
+  "model_sha256": "864252bfcd633481a6496b2c0be9c364c723fdefb188e9ecaeb262e7b7a3b785",
+  "samples": 530,
+  "template_families": 22,
+  "class_counts": {
+    "AMENDMENT_CHANGE": 164,
+    "AMENDMENT_PROLONGATION": 122,
+    "APPENDIX": 122,
+    "CONTRACT": 122
+  },
+  "comparison": {
+    "word_v4": {
+      "samples": 530,
+      "macro_f1": 0.9391,
+      "accepted_at_0_80": 0,
+      "wrong_accepted": 0,
+      "class_recall": {
+        "AMENDMENT_CHANGE": 0.9817,
+        "AMENDMENT_PROLONGATION": 0.8443,
+        "APPENDIX": 0.9016,
+        "CONTRACT": 1.0
+      },
+      "confusion_labels": [
+        "AMENDMENT_CHANGE",
+        "AMENDMENT_PROLONGATION",
+        "APPENDIX",
+        "CONTRACT"
+      ],
+      "confusion_matrix": [
+        [
+          161,
+          3,
+          0,
+          0
+        ],
+        [
+          19,
+          103,
+          0,
+          0
+        ],
+        [
+          12,
+          0,
+          110,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          122
+        ]
+      ]
+    },
+    "char_3_5": {
+      "samples": 530,
+      "macro_f1": 0.9519,
+      "accepted_at_0_80": 0,
+      "wrong_accepted": 0,
+      "class_recall": {
+        "AMENDMENT_CHANGE": 0.9939,
+        "AMENDMENT_PROLONGATION": 0.8033,
+        "APPENDIX": 1.0,
+        "CONTRACT": 0.9918
+      },
+      "confusion_labels": [
+        "AMENDMENT_CHANGE",
+        "AMENDMENT_PROLONGATION",
+        "APPENDIX",
+        "CONTRACT"
+      ],
+      "confusion_matrix": [
+        [
+          163,
+          0,
+          1,
+          0
+        ],
+        [
+          24,
+          98,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          122,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          121
+        ]
+      ]
+    },
+    "word_plus_char": {
+      "samples": 530,
+      "macro_f1": 0.9709,
+      "accepted_at_0_80": 0,
+      "wrong_accepted": 0,
+      "class_recall": {
+        "AMENDMENT_CHANGE": 0.9939,
+        "AMENDMENT_PROLONGATION": 0.877,
+        "APPENDIX": 1.0,
+        "CONTRACT": 1.0
+      },
+      "confusion_labels": [
+        "AMENDMENT_CHANGE",
+        "AMENDMENT_PROLONGATION",
+        "APPENDIX",
+        "CONTRACT"
+      ],
+      "confusion_matrix": [
+        [
+          163,
+          1,
+          0,
+          0
+        ],
+        [
+          15,
+          107,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          122,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          122
+        ]
+      ]
+    }
+  },
+  "selected_model_top_positive_terms": {
+    "AMENDMENT_CHANGE": [
+      "изменения",
+      "новой",
+      "внести изменения",
+      "внести",
+      "изменить",
+      "редакции",
+      "новой редакции",
+      "изложить",
+      "пункт",
+      "договора пункт"
+    ],
+    "AMENDMENT_PROLONGATION": [
+      "до",
+      "действия",
+      "действия договора",
+      "сохраняют юридическую",
+      "юридическую силу",
+      "юридическую",
+      "соглашение пролонгации",
+      "пролонгации договора",
+      "пролонгации",
+      "договора до"
+    ],
+    "APPENDIX": [
+      "приложение",
+      "приложение договору",
+      "основного",
+      "основного договора",
+      "перечень",
+      "документ",
+      "позиций",
+      "перечень позиций",
+      "позиций количество",
+      "приложении"
+    ],
+    "CONTRACT": [
+      "договор",
+      "исполнитель",
+      "заказчик",
+      "именуемое",
+      "ооо",
+      "ответственность",
+      "настоящий договор",
+      "договора составляет",
+      "порядок",
+      "принимает"
+    ]
+  },
+  "external_exploratory_comparison": {
+    "word_v4": {
+      "evaluated": 31,
+      "known_total": 26,
+      "known_correct": 23,
+      "prolongation_correct": 2,
+      "accepted_at_0_80": 0,
+      "wrong_accepted": 0,
+      "errors": [
+        {
+          "case_id": "prolong_spb_property",
+          "expected": "AMENDMENT_PROLONGATION",
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.4022
+        },
+        {
+          "case_id": "prolong_nnsatu_ocr",
+          "expected": "AMENDMENT_PROLONGATION",
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.3192
+        },
+        {
+          "case_id": "appendix_uk_services",
+          "expected": "APPENDIX",
+          "predicted": "AMENDMENT_PROLONGATION",
+          "confidence": 0.3041
+        },
+        {
+          "case_id": "other_eec_notice",
+          "expected": "OTHER",
+          "predicted": "CONTRACT",
+          "confidence": 0.3139
+        },
+        {
+          "case_id": "other_eec_application",
+          "expected": "OTHER",
+          "predicted": "CONTRACT",
+          "confidence": 0.3943
+        },
+        {
+          "case_id": "other_eec_application_2026",
+          "expected": "OTHER",
+          "predicted": "CONTRACT",
+          "confidence": 0.3933
+        },
+        {
+          "case_id": "other_lyceum_policy",
+          "expected": "OTHER",
+          "predicted": "CONTRACT",
+          "confidence": 0.3824
+        },
+        {
+          "case_id": "other_nnsatu_order_ocr",
+          "expected": "OTHER",
+          "predicted": "APPENDIX",
+          "confidence": 0.3639
+        }
+      ]
+    },
+    "char_3_5": {
+      "evaluated": 31,
+      "known_total": 26,
+      "known_correct": 18,
+      "prolongation_correct": 1,
+      "accepted_at_0_80": 0,
+      "wrong_accepted": 0,
+      "errors": [
+        {
+          "case_id": "change_spbgmu",
+          "expected": "AMENDMENT_CHANGE",
+          "predicted": "CONTRACT",
+          "confidence": 0.4999
+        },
+        {
+          "case_id": "change_uk_nikolskiy",
+          "expected": "AMENDMENT_CHANGE",
+          "predicted": "CONTRACT",
+          "confidence": 0.3586
+        },
+        {
+          "case_id": "change_kazakhstan",
+          "expected": "AMENDMENT_CHANGE",
+          "predicted": "CONTRACT",
+          "confidence": 0.4135
+        },
+        {
+          "case_id": "prolong_spb_property",
+          "expected": "AMENDMENT_PROLONGATION",
+          "predicted": "CONTRACT",
+          "confidence": 0.3782
+        },
+        {
+          "case_id": "prolong_nnsatu_ocr",
+          "expected": "AMENDMENT_PROLONGATION",
+          "predicted": "CONTRACT",
+          "confidence": 0.321
+        },
+        {
+          "case_id": "prolong_ovos_water_ocr",
+          "expected": "AMENDMENT_PROLONGATION",
+          "predicted": "CONTRACT",
+          "confidence": 0.4297
+        },
+        {
+          "case_id": "appendix_lyceum",
+          "expected": "APPENDIX",
+          "predicted": "CONTRACT",
+          "confidence": 0.398
+        },
+        {
+          "case_id": "appendix_uk_services",
+          "expected": "APPENDIX",
+          "predicted": "CONTRACT",
+          "confidence": 0.3739
+        },
+        {
+          "case_id": "other_eec_notice",
+          "expected": "OTHER",
+          "predicted": "CONTRACT",
+          "confidence": 0.4226
+        },
+        {
+          "case_id": "other_eec_application",
+          "expected": "OTHER",
+          "predicted": "CONTRACT",
+          "confidence": 0.4296
+        },
+        {
+          "case_id": "other_eec_application_2026",
+          "expected": "OTHER",
+          "predicted": "CONTRACT",
+          "confidence": 0.4277
+        },
+        {
+          "case_id": "other_lyceum_policy",
+          "expected": "OTHER",
+          "predicted": "CONTRACT",
+          "confidence": 0.3728
+        },
+        {
+          "case_id": "other_nnsatu_order_ocr",
+          "expected": "OTHER",
+          "predicted": "APPENDIX",
+          "confidence": 0.3936
+        }
+      ]
+    },
+    "word_plus_char": {
+      "evaluated": 31,
+      "known_total": 26,
+      "known_correct": 21,
+      "prolongation_correct": 1,
+      "accepted_at_0_80": 0,
+      "wrong_accepted": 0,
+      "errors": [
+        {
+          "case_id": "change_spbgmu",
+          "expected": "AMENDMENT_CHANGE",
+          "predicted": "CONTRACT",
+          "confidence": 0.4476
+        },
+        {
+          "case_id": "prolong_spb_property",
+          "expected": "AMENDMENT_PROLONGATION",
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.3335
+        },
+        {
+          "case_id": "prolong_nnsatu_ocr",
+          "expected": "AMENDMENT_PROLONGATION",
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.2982
+        },
+        {
+          "case_id": "prolong_ovos_water_ocr",
+          "expected": "AMENDMENT_PROLONGATION",
+          "predicted": "CONTRACT",
+          "confidence": 0.387
+        },
+        {
+          "case_id": "appendix_uk_services",
+          "expected": "APPENDIX",
+          "predicted": "CONTRACT",
+          "confidence": 0.3203
+        },
+        {
+          "case_id": "other_eec_notice",
+          "expected": "OTHER",
+          "predicted": "CONTRACT",
+          "confidence": 0.402
+        },
+        {
+          "case_id": "other_eec_application",
+          "expected": "OTHER",
+          "predicted": "CONTRACT",
+          "confidence": 0.4583
+        },
+        {
+          "case_id": "other_eec_application_2026",
+          "expected": "OTHER",
+          "predicted": "CONTRACT",
+          "confidence": 0.4546
+        },
+        {
+          "case_id": "other_lyceum_policy",
+          "expected": "OTHER",
+          "predicted": "CONTRACT",
+          "confidence": 0.4074
+        },
+        {
+          "case_id": "other_nnsatu_order_ocr",
+          "expected": "OTHER",
+          "predicted": "APPENDIX",
+          "confidence": 0.4001
+        }
+      ]
+    }
+  }
+}
