@@ -75,6 +75,8 @@ def _known_experiment_hashes() -> set[str]:
         course_root / "DocFlow_public_eval_2026-12-22" / "sources",
         course_root / "DocFlow_public_eval_2026-12-22" / "cases",
         course_root / "DocFlow_public_eval_2026-12-22" / "candidates",
+        course_root / "DocFlow_public_eval_belarus_2026-12-22" / "sources",
+        course_root / "DocFlow_public_eval_belarus_2026-12-22" / "cases",
         PROJECT_ROOT / "storage",
         SERVICE_ROOT / "examples",
         PROJECT_ROOT / "frontend" / "e2e" / "fixtures",

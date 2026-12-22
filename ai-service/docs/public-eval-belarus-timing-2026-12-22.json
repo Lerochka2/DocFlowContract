@@ -1,0 +1,201 @@
+{
+  "measured_at_utc": "2026-12-22T21:11:52.329237+00:00",
+  "python": "3.14.3",
+  "pymupdf": "1.28.2",
+  "scikit_learn": "1.8.0",
+  "model_version": "tfidf-logreg-v4",
+  "model_sha256": "864252bfcd633481a6496b2c0be9c364c723fdefb188e9ecaeb262e7b7a3b785",
+  "repeats": 5,
+  "scope": "local_pdf_text_extraction_ocr_if_needed_and_classification",
+  "excluded": [
+    "model_initialization",
+    "pdf_disk_read",
+    "http",
+    "java",
+    "database",
+    "user_actions"
+  ],
+  "cases": [
+    {
+      "case_id": "by_agro_contract",
+      "pdf_sha256": "8647a849da08fdaea3e68435c0ed28ffbd4a86e7770ae60d01adfb7690a0b8e7",
+      "pages": [
+        1,
+        10
+      ],
+      "ocr_used": false,
+      "incomplete_text": false,
+      "samples_ms": [
+        43.307,
+        39.986,
+        41.009,
+        43.916,
+        41.451
+      ],
+      "median_ms": 41.451,
+      "min_ms": 39.986,
+      "max_ms": 43.916
+    },
+    {
+      "case_id": "by_agro_appendix",
+      "pdf_sha256": "1b6e4c05e661c8c1c10c0d8547cd7767855da297fef5465f01ded88416b95d46",
+      "pages": [
+        11,
+        12
+      ],
+      "ocr_used": false,
+      "incomplete_text": false,
+      "samples_ms": [
+        11.238,
+        11.128,
+        10.726,
+        12.46,
+        11.834
+      ],
+      "median_ms": 11.238,
+      "min_ms": 10.726,
+      "max_ms": 12.46
+    },
+    {
+      "case_id": "by_agro_change_2023",
+      "pdf_sha256": "74a99401fe1ab256c26eb85b10ade4f2b71e2454145c8458a505ec71c928e348",
+      "pages": [
+        13,
+        13
+      ],
+      "ocr_used": false,
+      "incomplete_text": false,
+      "samples_ms": [
+        8.405,
+        8.136,
+        8.388,
+        9.418,
+        8.696
+      ],
+      "median_ms": 8.405,
+      "min_ms": 8.136,
+      "max_ms": 9.418
+    },
+    {
+      "case_id": "by_agro_change_2025",
+      "pdf_sha256": "95c7ff124e266e1123144cdb509da83503802e5db14a9a83abf2483c1261cba3",
+      "pages": [
+        14,
+        14
+      ],
+      "ocr_used": false,
+      "incomplete_text": false,
+      "samples_ms": [
+        8.515,
+        8.211,
+        8.321,
+        9.007,
+        8.721
+      ],
+      "median_ms": 8.515,
+      "min_ms": 8.211,
+      "max_ms": 9.007
+    },
+    {
+      "case_id": "by_arles_contract",
+      "pdf_sha256": "f54b01575d25867f1eebab7419291c2b16627096673be4a75658279bdc341ea7",
+      "pages": [
+        1,
+        7
+      ],
+      "ocr_used": false,
+      "incomplete_text": false,
+      "samples_ms": [
+        16.3,
+        16.031,
+        15.77,
+        16.966,
+        17.408
+      ],
+      "median_ms": 16.3,
+      "min_ms": 15.77,
+      "max_ms": 17.408
+    },
+    {
+      "case_id": "by_bytovka_appendix",
+      "pdf_sha256": "71b4a91cf6f97cc66a4326f84008bf7516831a170b398cf4a421f080aa82dfac",
+      "pages": [
+        1,
+        1
+      ],
+      "ocr_used": false,
+      "incomplete_text": false,
+      "samples_ms": [
+        7.433,
+        7.551,
+        6.911,
+        7.058,
+        7.477
+      ],
+      "median_ms": 7.433,
+      "min_ms": 6.911,
+      "max_ms": 7.551
+    },
+    {
+      "case_id": "by_invest_contract",
+      "pdf_sha256": "7295428d62c081e4e48f89dc4a8d78326a285f129460b501102d28a0a35d0f09",
+      "pages": [
+        1,
+        3
+      ],
+      "ocr_used": false,
+      "incomplete_text": false,
+      "samples_ms": [
+        13.421,
+        13.129,
+        12.931,
+        13.063,
+        13.575
+      ],
+      "median_ms": 13.129,
+      "min_ms": 12.931,
+      "max_ms": 13.575
+    },
+    {
+      "case_id": "by_invest_act",
+      "pdf_sha256": "8acc68706c48f2fd23cff8b24ee19b5efd0169c307f998ce71bc4b69d90f4d42",
+      "pages": [
+        4,
+        4
+      ],
+      "ocr_used": false,
+      "incomplete_text": false,
+      "samples_ms": [
+        5.525,
+        5.651,
+        5.376,
+        5.672,
+        5.704
+      ],
+      "median_ms": 5.651,
+      "min_ms": 5.376,
+      "max_ms": 5.704
+    },
+    {
+      "case_id": "by_anex_order_ocr",
+      "pdf_sha256": "74131480e383f9c56fc067d31270f4dd985c0ac898c9bce4c41ddf012798b7fb",
+      "pages": [
+        1,
+        1
+      ],
+      "ocr_used": true,
+      "incomplete_text": false,
+      "samples_ms": [
+        987.57,
+        976.256,
+        982.927,
+        984.417,
+        960.858
+      ],
+      "median_ms": 982.927,
+      "min_ms": 960.858,
+      "max_ms": 987.57
+    }
+  ],
+  "median_of_case_medians_ms": 11.238
+}

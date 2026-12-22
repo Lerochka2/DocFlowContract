@@ -1,0 +1,20 @@
+{
+  "sources": [
+    {"id": "agrobelarus", "filename": "agrobelarus.pdf", "publisher": "ООО «Деловые системы связи» / Agrobelarus", "url": "https://agrobelarus.by/public-contract/dogovor.pdf", "sha256": "13bd0213cf92d720dcc8ab9bd7c4dc349524efed2d4ada7b136316918f475e79"},
+    {"id": "arles", "filename": "arles.pdf", "publisher": "ООО «Арлес»", "url": "https://arles.by/sites/default/files/razovaja-tp.pdf", "sha256": "17b79d1a6087b2de823591c1048998b80edabad215b5807b4db458ea946eaae5"},
+    {"id": "bytovka_spec", "filename": "bytovka_spec.pdf", "publisher": "Бытовка-Минск", "url": "https://bytovka-minsk.by/docs/specifikaciya.pdf", "sha256": "9bee2af0f17a050f9d4da82e51d049d5417570928fdf7981ece647373763561a"},
+    {"id": "investtb", "filename": "investtb.pdf", "publisher": "ИнвестТБ", "url": "https://investtb.by/public/uploads/article/%D0%9F%D1%83%D0%B1%D0%BB%D0%B8%D1%87%D0%BD%D1%8B%D0%B9%20%D0%B4%D0%BE%D0%B3%D0%BE%D0%B2%D0%BE%D1%80%20%D0%B2%D0%BE%D0%B7%D0%BC%D0%B5%D0%B7%D0%B4%D0%BD%D0%BE%D0%B3%D0%BE%20%D0%BE%D0%BA%D0%B0%D0%B7%D0%B0%D0%BD%D0%B8%D1%8F%20%D1%83%D1%81%D0%BB%D1%83%D0%B3.pdf", "sha256": "6439efdb7b8ad9531690eaa39fd620f81425e2164ee7a95c1d8499c9792a0dee"},
+    {"id": "anextour", "filename": "anextour.pdf", "publisher": "ООО «АнексТур Бай»", "url": "https://files1.anextour.by/user-files/elfinder/anexby/b2b/docs/dogovor-porucheniya-by.pdf", "sha256": "6fe5627cab13d3108b7fa478bb5a692586dc340fcf13f144e50f9c092ccfcff6"}
+  ],
+  "cases": [
+    {"id": "by_agro_contract", "source": "agrobelarus", "pages": [1, 10], "label": "CONTRACT", "form": "публичный договор возмездного оказания услуг"},
+    {"id": "by_agro_appendix", "source": "agrobelarus", "pages": [11, 12], "label": "APPENDIX", "form": "правила тарифного плана как приложение к договору"},
+    {"id": "by_agro_change_2023", "source": "agrobelarus", "pages": [13, 13], "label": "AMENDMENT_CHANGE", "form": "соглашение об изменении реквизитов 2023 года"},
+    {"id": "by_agro_change_2025", "source": "agrobelarus", "pages": [14, 14], "label": "AMENDMENT_CHANGE", "form": "соглашение об изменении реквизитов 2025 года"},
+    {"id": "by_arles_contract", "source": "arles", "pages": [1, 7], "label": "CONTRACT", "form": "публичная оферта технической поддержки"},
+    {"id": "by_bytovka_appendix", "source": "bytovka_spec", "pages": [1, 1], "label": "APPENDIX", "form": "отдельная спецификация поставки"},
+    {"id": "by_invest_contract", "source": "investtb", "pages": [1, 3], "label": "CONTRACT", "form": "публичный договор оказания услуг"},
+    {"id": "by_invest_act", "source": "investtb", "pages": [4, 4], "label": "OTHER", "form": "акт сдачи-приемки, озаглавленный приложением"},
+    {"id": "by_anex_order_ocr", "source": "anextour", "pages": [1, 1], "label": "OTHER", "form": "скан приказа об утверждении новой редакции договора"}
+  ]
+}

@@ -6,6 +6,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import pymupdf
 
@@ -133,6 +134,18 @@ class TargetWorkflowStudyTest(unittest.TestCase):
             writer.writerows(rows)
         with self.assertRaisesRegex(ValueError, "Duplicate PDF"):
             load_manifest(self.manifest, self.pdf_root)
+
+    def test_new_public_probe_cannot_be_reused_as_target_workflow(self):
+        fake_project = self.root / "project"
+        fake_project.mkdir()
+        public_root = self.root / "DocFlow_public_eval_belarus_2026-12-22" / "sources"
+        public_root.mkdir(parents=True)
+        (public_root / "published.pdf").write_bytes(self.pdf_bytes)
+        prepare_manifest(self.pdf_root, self.manifest)
+        self._update_row(anonymized="yes", source_group="org_1")
+        with patch("scripts.target_workflow_study.PROJECT_ROOT", fake_project):
+            with self.assertRaisesRegex(ValueError, "Previously used"):
+                load_manifest(self.manifest, self.pdf_root)
 
     def test_private_study_files_must_stay_outside_git_project(self):
         project_root = Path(__file__).resolve().parents[1]
