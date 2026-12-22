@@ -1,0 +1,170 @@
+"""проверяет протокол оценки новых обезличенных PDF и честность подсчёта времени."""
+
+import csv
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import pymupdf
+
+from scripts.target_workflow_study import (
+    evaluate,
+    load_manifest,
+    prepare_manifest,
+    require_external_study_path,
+    summarize_results,
+)
+
+
+class TargetWorkflowStudyTest(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.pdf_root = self.root / "pdf"
+        self.pdf_root.mkdir()
+        self.manifest = self.root / "study.csv"
+        with pymupdf.open() as pdf:
+            page = pdf.new_page()
+            page.insert_text((40, 40), "Contract for services")
+            self.pdf_bytes = pdf.tobytes()
+        (self.pdf_root / "sample.pdf").write_bytes(self.pdf_bytes)
+
+    def _update_row(self, **changes):
+        with self.manifest.open(encoding="utf-8-sig", newline="") as stream:
+            reader = csv.DictReader(stream)
+            fields = reader.fieldnames
+            rows = list(reader)
+        rows[0].update(changes)
+        with self.manifest.open("w", encoding="utf-8-sig", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=fields)
+            writer.writeheader()
+            writer.writerows(rows)
+
+    def test_prepare_records_hash_but_requires_human_confirmation(self):
+        prepare_manifest(self.pdf_root, self.manifest)
+        with self.manifest.open(encoding="utf-8-sig", newline="") as stream:
+            row = next(csv.DictReader(stream))
+        self.assertEqual("sample.pdf", row["pdf_filename"])
+        self.assertEqual(hashlib.sha256(self.pdf_bytes).hexdigest(), row["pdf_sha256"])
+        self.assertEqual("", row["anonymized"])
+        with self.assertRaisesRegex(ValueError, "anonymized"):
+            load_manifest(self.manifest, self.pdf_root)
+
+    def test_invalid_pdf_does_not_leave_partial_manifest(self):
+        (self.pdf_root / "invalid.pdf").write_bytes(b"not a pdf")
+        with self.assertRaisesRegex(ValueError, "Invalid or oversized PDF"):
+            prepare_manifest(self.pdf_root, self.manifest)
+        self.assertFalse(self.manifest.exists())
+
+    def test_changed_pdf_and_path_escape_are_rejected(self):
+        prepare_manifest(self.pdf_root, self.manifest)
+        self._update_row(anonymized="yes", source_group="org_1")
+        (self.pdf_root / "sample.pdf").write_bytes(self.pdf_bytes + b"changed")
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            load_manifest(self.manifest, self.pdf_root)
+        self._update_row(pdf_filename="../outside.pdf")
+        with self.assertRaisesRegex(ValueError, "filename"):
+            load_manifest(self.manifest, self.pdf_root)
+
+    def test_disagreement_and_unpaired_time_cannot_claim_accuracy_or_savings(self):
+        rows = [{
+            "case_id": "case_001", "expected": None, "label_status": "disagreement",
+            "predicted": "CONTRACT", "accepted": True, "status": "ok",
+            "manual_seconds": 100.0, "assisted_seconds": 50.0,
+            "manual_reviewer": "a", "assisted_reviewer": "b",
+            "processing_ms": 14.0, "ocr_used": False,
+        }]
+        summary = summarize_results(rows)
+        self.assertEqual(0, summary["labelled_total"])
+        self.assertEqual(1, summary["label_disagreements"])
+        self.assertEqual(0, summary["paired_time_cases"])
+        self.assertIsNone(summary["mean_saved_seconds_per_case"])
+
+    def test_wrong_other_auto_acceptance_and_negative_savings_are_visible(self):
+        rows = [{
+            "case_id": "case_001", "expected": "OTHER", "label_status": "agreed",
+            "predicted": "CONTRACT", "accepted": True, "status": "ok",
+            "manual_seconds": 50.0, "assisted_seconds": 65.0,
+            "manual_reviewer": "a", "assisted_reviewer": "b",
+            "processing_ms": 12.0, "ocr_used": False,
+        }]
+        summary = summarize_results(rows, monthly_volume=100, hourly_cost_byn=15)
+        self.assertEqual(1, summary["unsafe_auto_accepted"])
+        self.assertEqual(-15.0, summary["mean_saved_seconds_per_case"])
+        self.assertEqual(-6.25, summary["gross_monthly_effect_byn"])
+
+    def test_real_pdf_pipeline_returns_no_document_text_or_filename(self):
+        prepare_manifest(self.pdf_root, self.manifest)
+        self._update_row(anonymized="yes", source_group="org_1",
+                         label_1="CONTRACT", label_2="CONTRACT",
+                         label_reviewer_1="a", label_reviewer_2="b",
+                         manual_seconds="120", assisted_seconds="90",
+                         manual_reviewer="a", assisted_reviewer="b")
+        result = evaluate(self.pdf_root, self.manifest)
+        self.assertEqual(1, result["summary"]["labelled_total"])
+        self.assertEqual(1, result["summary"]["paired_time_cases"])
+        self.assertGreaterEqual(result["cases"][0]["processing_ms"], 0)
+        serialized = json.dumps(result)
+        self.assertNotIn("sample.pdf", serialized)
+        self.assertNotIn("Contract for services", serialized)
+
+    def test_single_reviewer_cannot_supply_both_reference_labels(self):
+        prepare_manifest(self.pdf_root, self.manifest)
+        self._update_row(anonymized="yes", source_group="org_1",
+                         label_1="CONTRACT", label_2="CONTRACT",
+                         label_reviewer_1="a", label_reviewer_2="a")
+        with self.assertRaisesRegex(ValueError, "independent label reviewers"):
+            load_manifest(self.manifest, self.pdf_root)
+
+    def test_duplicate_pdf_cannot_inflate_test_set(self):
+        (self.pdf_root / "copy.pdf").write_bytes(self.pdf_bytes)
+        prepare_manifest(self.pdf_root, self.manifest)
+        with self.manifest.open(encoding="utf-8-sig", newline="") as stream:
+            reader = csv.DictReader(stream)
+            fields, rows = reader.fieldnames, list(reader)
+        for row in rows:
+            row.update(anonymized="yes", source_group="org_1")
+        with self.manifest.open("w", encoding="utf-8-sig", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=fields)
+            writer.writeheader()
+            writer.writerows(rows)
+        with self.assertRaisesRegex(ValueError, "Duplicate PDF"):
+            load_manifest(self.manifest, self.pdf_root)
+
+    def test_private_study_files_must_stay_outside_git_project(self):
+        project_root = Path(__file__).resolve().parents[1]
+        with self.assertRaisesRegex(ValueError, "outside project"):
+            require_external_study_path(project_root / "private.csv")
+        require_external_study_path(self.manifest)
+
+    def test_broken_pdf_is_reported_not_silently_dropped(self):
+        (self.pdf_root / "sample.pdf").write_bytes(b"%PDF-1.4\ncorrupt")
+        prepare_manifest(self.pdf_root, self.manifest)
+        self._update_row(anonymized="yes", source_group="org_1",
+                         label_1="CONTRACT", label_2="CONTRACT",
+                         label_reviewer_1="a", label_reviewer_2="b")
+        result = evaluate(self.pdf_root, self.manifest)
+        self.assertEqual(1, result["summary"]["total_cases"])
+        self.assertEqual(1, result["summary"]["incomplete_text"])
+        self.assertEqual(0, result["summary"]["known_total"])
+        self.assertEqual("processing_error", result["cases"][0]["status"])
+
+    def test_ai_failure_still_counts_in_human_time_comparison(self):
+        rows = [{
+            "case_id": "case_001", "expected": "CONTRACT", "label_status": "agreed",
+            "predicted": None, "accepted": False, "status": "processing_error",
+            "manual_seconds": 60.0, "assisted_seconds": 120.0,
+            "manual_reviewer": "a", "assisted_reviewer": "b",
+            "processing_ms": 2.0, "ocr_used": False,
+        }]
+        summary = summarize_results(rows)
+        self.assertEqual(0, summary["known_total"])
+        self.assertEqual(1, summary["paired_time_cases"])
+        self.assertEqual(-60.0, summary["mean_saved_seconds_per_case"])
+
+
+if __name__ == "__main__":
+    unittest.main()
