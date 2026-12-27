@@ -51,7 +51,8 @@ class AiOcrResultTest {
         var response = JsonMapper.builder().build().readValue(
                 "{\"ocrUsed\":" + used + ",\"requiresOcr\":" + requires
                 + ",\"text\":\"ДОГОВОР ПОСТАВКИ\",\"reviewRequired\":true,"
-                + "\"classificationAccepted\":false,\"predictedType\":\"CONTRACT\"}",
+                + "\"classificationAccepted\":false,\"predictedType\":\"CONTRACT\","
+                + "\"explanation\":{\"method\":\"tfidf_logreg_margin\",\"supporting\":[]}}",
                 AiAnalyzeResponse.class);
         when(client.analyze(any(Path.class))).thenReturn(response);
         when(results.save(any(AiProcessingResult.class))).thenAnswer(invocation -> {
@@ -59,6 +60,7 @@ class AiOcrResultTest {
             assertEquals(Boolean.valueOf(used), saved.getOcrUsed());
             assertEquals("ДОГОВОР ПОСТАВКИ", saved.getRecognizedText());
             assertEquals(status, saved.getProcessingStatus().name());
+            assertTrue(saved.getExplanation().contains("tfidf_logreg_margin"));
             return saved;
         });
         service.analyze(10L);

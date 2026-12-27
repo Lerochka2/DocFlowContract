@@ -1,0 +1,80 @@
+<section class="explanation" aria-label="Объяснение решения классификатора">
+  <div class="explanation-heading">
+    <span class="df-section-label">ПОЧЕМУ ВЫБРАН ЭТОТ ТИП</span>
+    <h3>Что повлияло на прогноз</h3>
+  </div>
+  @if (loading) {
+    <p class="explanation-note" role="status">Загружаем объяснение...</p>
+  } @else if (loadFailed) {
+    <div role="alert">
+      <p class="explanation-note">Не удалось загрузить объяснение. Проверьте подключение и попробуйте ещё раз.</p>
+      <button class="retry-explanation" type="button" (click)="loadExplanation()">Повторить загрузку</button>
+    </div>
+  } @else if (unavailable) {
+    <p class="explanation-note">Для этого результата объяснение недоступно. Решение можно проверить по PDF вручную.</p>
+  } @else if (explanation) {
+    <p class="explanation-note">
+      Модель выбрала «{{ typeLabel(predictedType) }}» при сравнении с ближайшим вариантом
+      «{{ typeLabel(explanation.compared_with) }}». Ниже — слова из PDF, которые повлияли на это сравнение.
+    </p>
+    @if (probabilities.length) {
+      <div class="probability-list" aria-label="Вероятности типов документов">
+        @for (item of probabilities; track item.code) {
+          <div class="probability-row">
+            <span>{{ item.label }}</span>
+            <div class="probability-track" aria-hidden="true"><i [style.width.%]="item.percent"></i></div>
+            <strong>{{ item.percent }}%</strong>
+          </div>
+        }
+      </div>
+      <p class="scale-note">Проценты показывают оценки модели для разных типов документа.</p>
+    }
+    <h4>В пользу типа «{{ typeLabel(predictedType) }}»</h4>
+    @if (explanation.supporting.length) {
+      <div class="evidence-list">
+        @for (item of explanation.supporting; track $index) {
+          <details class="evidence-row">
+            <summary>
+              <span class="feature-label">{{ item.term }}</span>
+              <span class="evidence-action evidence-show">Показать фрагмент PDF</span>
+              <span class="evidence-action evidence-hide">Скрыть фрагмент PDF</span>
+            </summary>
+            <div class="evidence-detail">
+              <p class="source-label">Фрагмент текста PDF</p>
+              <blockquote>{{ item.before }}<mark>{{ item.match }}</mark>{{ item.after }}</blockquote>
+              <div class="contribution-track" aria-hidden="true"><i [style.width.%]="contributionWidth(item)"></i></div>
+              <small>Вклад в сравнение: +{{ item.contribution.toFixed(3) }}</small>
+            </div>
+          </details>
+        }
+      </div>
+    } @else {
+      <p class="explanation-note">Подтверждающих фрагментов не найдено.</p>
+    }
+    @if (explanation.opposing.length) {
+      <h4>В пользу типа «{{ typeLabel(explanation.compared_with) }}»</h4>
+      <div class="evidence-list opposing">
+        @for (item of explanation.opposing; track $index) {
+          <details class="evidence-row">
+            <summary>
+              <span class="feature-label">{{ item.term }}</span>
+              <span class="evidence-action evidence-show">Показать фрагмент PDF</span>
+              <span class="evidence-action evidence-hide">Скрыть фрагмент PDF</span>
+            </summary>
+            <div class="evidence-detail">
+              <p class="source-label">Фрагмент текста PDF</p>
+              <blockquote>{{ item.before }}<mark>{{ item.match }}</mark>{{ item.after }}</blockquote>
+              <div class="contribution-track" aria-hidden="true"><i [style.width.%]="contributionWidth(item)"></i></div>
+              <small>Вклад в сравнение: {{ item.contribution.toFixed(3) }}</small>
+            </div>
+          </details>
+        }
+      </div>
+    }
+    <details class="explanation-help">
+      <summary>Как читать вклад признаков?</summary>
+      <p>Полоса показывает относительную силу фразы в сравнении этих двух типов. Самая длинная полоса соответствует сильнейшему показанному признаку. Вклад не является вероятностью и не показывает влияние на другие типы документов.</p>
+    </details>
+    <p class="explanation-caution">Прогноз модели не гарантирует правильный тип документа и не оценивает юридические риски. При сомнении проверьте PDF вручную.</p>
+  }
+</section>

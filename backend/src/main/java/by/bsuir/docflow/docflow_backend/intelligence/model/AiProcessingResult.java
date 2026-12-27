@@ -51,6 +51,9 @@ public class AiProcessingResult {
     @Column(name = "probabilities", columnDefinition = "JSON")
     private String probabilities;
 
+    @Column(name = "explanation", columnDefinition = "JSON")
+    private String explanation;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "processing_status", nullable = false, length = 50)
     private AiProcessingStatus processingStatus;
@@ -171,6 +174,14 @@ public class AiProcessingResult {
 
     public void setProbabilities(String probabilities) {
         this.probabilities = probabilities;
+    }
+
+    public String getExplanation() {
+        return explanation;
+    }
+
+    public void setExplanation(String explanation) {
+        this.explanation = explanation;
     }
 
     public AiProcessingStatus getProcessingStatus() {

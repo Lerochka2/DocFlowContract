@@ -3,6 +3,7 @@ import {
   WorkspaceDashboard,
   WorkspaceDocument
 } from '../../core/workspace/workspace.service';
+import { buildDashboardInsights, forecastWeeklyActivity } from './dashboard-insights';
 
 type Color = [number, number, number];
 
@@ -40,7 +41,12 @@ export interface DashboardReportInput {
   role: string;
   userName: string;
   createdAt: Date;
+  sections?: DashboardReportSection[];
+  filterLabel?: string;
 }
+
+export type DashboardReportSection = 'overview' | 'structure' | 'approvals' | 'worklist';
+export const DASHBOARD_REPORT_SECTIONS: DashboardReportSection[] = ['overview', 'structure', 'approvals', 'worklist'];
 
 interface ReportRow {
   label: string;
@@ -158,7 +164,8 @@ export function buildDashboardReportData(input: DashboardReportInput): Dashboard
     { label: 'Высокий риск', count: dashboard.highRiskContracts, color: RED }
   ];
   return {
-    scopeLabel: specialist ? 'Документы, доступные моей роли' : 'Все доступные документы в системе',
+    scopeLabel: (specialist ? 'Документы, доступные моей роли' : 'Все доступные документы в системе') +
+      (input.filterLabel ? ` · ${input.filterLabel}` : ''),
     snapshotTotal: dashboard.totalDocuments,
     activityPeriodLabel: `Последние ${input.activityDays} дней`,
     activityTotal: activity ? activity.activity.reduce((sum, day) => sum + day.documentCount, 0) : null,
@@ -198,7 +205,7 @@ function rule(pdf: PdfDocument, y: number): void {
   pdf.line(LEFT, y, RIGHT, y);
 }
 
-function page(pdf: PdfDocument, number: number, title: string, subtitle: string): void {
+function page(pdf: PdfDocument, number: number, totalPages: number, title: string, subtitle: string): void {
   if (number > 1) pdf.addPage();
   fill(pdf, NAVY);
   pdf.rect(0, 0, 210, 8, 'F');
@@ -215,7 +222,7 @@ function page(pdf: PdfDocument, number: number, title: string, subtitle: string)
   pdf.setFont('DejaVu', 'bold');
   pdf.setFontSize(7);
   ink(pdf, BLUE);
-  pdf.text(`${number} / 4`, RIGHT, 285, { align: 'right' });
+  pdf.text(`${number} / ${totalPages}`, RIGHT, 285, { align: 'right' });
 }
 
 function section(pdf: PdfDocument, label: string, y: number): void {
@@ -257,11 +264,11 @@ function note(pdf: PdfDocument, message: string, x: number, y: number, width: nu
   pdf.text(pdf.splitTextToSize(message, width - 10).slice(0, 2), x + 5, y + 6);
 }
 
-function drawOverview(pdf: PdfDocument, input: DashboardReportInput, report: DashboardReportData): void {
-  page(pdf, 1, 'Сводка по документам', 'Показатели, сроки и динамика работы с документами');
+function drawOverview(pdf: PdfDocument, input: DashboardReportInput, report: DashboardReportData, number: number, total: number): void {
+  page(pdf, number, total, 'Сводка по документам', 'Показатели, сроки и динамика работы с документами');
   const date = input.createdAt.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   text(pdf, `Подготовлен: ${input.userName || 'Пользователь'}  ·  ${date}`, LEFT, 60, 8, MUTED);
-  text(pdf, `Область данных: ${report.scopeLabel}`, LEFT, 66, 8, MUTED);
+  text(pdf, cut(pdf, `Область данных: ${report.scopeLabel}`, WIDTH), LEFT, 66, 8, MUTED);
   section(pdf, 'Текущий срез', 80);
   const gap = 4;
   const cardWidth = (WIDTH - gap * 2) / 3;
@@ -301,10 +308,14 @@ function drawOverview(pdf: PdfDocument, input: DashboardReportInput, report: Das
     }
   });
   if (bars.length === 0) text(pdf, 'За период активность не зафиксирована.', LEFT + 8, 220, 9, MUTED);
+  const forecast = forecastWeeklyActivity(input.activity?.days === input.activityDays ? input.activity : null);
+  if (forecast) {
+    note(pdf, `Оценка на 7 дней: ${forecast.expected} (наблюдавшийся диапазон ${forecast.low}–${forecast.high}). Метод: среднее четырёх недель за последние 28 дней.`, LEFT, 260, WIDTH);
+  }
 }
 
-function drawStructure(pdf: PdfDocument, input: DashboardReportInput, report: DashboardReportData): void {
-  page(pdf, 2, 'Типы и этапы', 'Классификация AI и текущие состояния документов');
+function drawStructure(pdf: PdfDocument, input: DashboardReportInput, report: DashboardReportData, number: number, total: number): void {
+  page(pdf, number, total, 'Типы и этапы', 'Классификация AI и текущие состояния документов');
   section(pdf, 'Типы документов', 65);
   text(pdf, `Классифицировано: ${report.classifiedCount} из ${input.dashboard.totalDocuments}`, LEFT, 72, 8, MUTED);
   report.classCounts.forEach((row, index) => bar(pdf, LEFT, 84 + index * 17, WIDTH, row, report.classifiedCount, 91));
@@ -314,8 +325,8 @@ function drawStructure(pdf: PdfDocument, input: DashboardReportInput, report: Da
   note(pdf, 'Этапы показывают текущие количества, а не накопленную конверсию: один документ не проходит все строки одновременно.', LEFT, 258, WIDTH);
 }
 
-function drawApprovalsAndRisks(pdf: PdfDocument, input: DashboardReportInput, report: DashboardReportData): void {
-  page(pdf, 3, 'Согласование и риски', 'Текущие решения и последний сохранённый AI-анализ');
+function drawApprovalsAndRisks(pdf: PdfDocument, input: DashboardReportInput, report: DashboardReportData, number: number, total: number): void {
+  page(pdf, number, total, 'Согласование и риски', 'Текущие решения и последний сохранённый AI-анализ');
   section(pdf, 'Согласование и SLA', 65);
   const d = input.dashboard;
   metric(pdf, LEFT, 72, 55, 'Этапов согласования', `${d.approvalCycles}`, 'текущий срез');
@@ -364,8 +375,8 @@ function shortDate(value: string | null): string {
   return match ? `${match[3]}.${match[2]}.${match[1]}` : value;
 }
 
-function drawWorklist(pdf: PdfDocument, input: DashboardReportInput, report: DashboardReportData): void {
-  page(pdf, 4, 'Документы в работе', 'Текущие задачи и последние доступные документы');
+function drawWorklist(pdf: PdfDocument, input: DashboardReportInput, report: DashboardReportData, number: number, total: number): void {
+  page(pdf, number, total, 'Документы в работе', 'Текущие задачи и последние доступные документы');
   section(pdf, input.role === 'LAWYER' || input.role === 'CONTRACT_MANAGER' ? 'Состояние моих задач' : 'Состояние обработки', 65);
   report.statusRows.forEach((row, index) => bar(pdf, LEFT, 78 + index * 17, WIDTH, row, input.dashboard.totalDocuments, 91));
   section(pdf, 'Последние документы', 145);
@@ -385,13 +396,9 @@ function drawWorklist(pdf: PdfDocument, input: DashboardReportInput, report: Das
     text(pdf, cut(pdf, status(document.status), 35), LEFT + 133, y, 7, MUTED);
   });
   if (input.documents.length === 0) text(pdf, 'Доступных документов пока нет.', LEFT + 4, 174, 8, MUTED);
-  const insights: string[] = [];
-  if (input.dashboard.reviewRequired > 0) insights.push(`На ручную проверку ожидают ${input.dashboard.reviewRequired} документ(ов).`);
-  if (input.dashboard.expiringSoonContracts > 0) insights.push(`У ${input.dashboard.expiringSoonContracts} договор(ов) срок закончится в ближайшие 30 дней.`);
-  if (input.dashboard.expiredContracts > 0) insights.push(`У ${input.dashboard.expiredContracts} договор(ов) срок уже истёк.`);
-  if (input.dashboard.highRiskContracts > 0) insights.push(`Высокий риск отмечен у ${input.dashboard.highRiskContracts} проанализированных документов.`);
-  section(pdf, 'Что требует внимания', 266);
-  const message = insights.length ? insights.slice(0, 2).join(' ') : 'Критичных сигналов по доступным показателям сейчас нет.';
+  const insights = buildDashboardInsights(input.dashboard);
+  section(pdf, 'Автоматические выводы', 266);
+  const message = insights.slice(0, 2).join(' ');
   pdf.setFont('DejaVu', 'normal');
   pdf.setFontSize(7.3);
   ink(pdf, MUTED);
@@ -406,10 +413,15 @@ export function createDashboardReport(input: DashboardReportInput, PdfClass: Pdf
   pdf.addFont('DejaVuSans.ttf', 'DejaVu', 'normal');
   pdf.addFont('DejaVuSans-Bold.ttf', 'DejaVu', 'bold');
   const report = buildDashboardReportData(input);
-  drawOverview(pdf, input, report);
-  drawStructure(pdf, input, report);
-  drawApprovalsAndRisks(pdf, input, report);
-  drawWorklist(pdf, input, report);
+  const sections = input.sections === undefined
+    ? DASHBOARD_REPORT_SECTIONS
+    : DASHBOARD_REPORT_SECTIONS.filter(section => input.sections?.includes(section));
+  if (sections.length === 0) throw new Error('Выберите хотя бы один раздел отчёта');
+  const draw: Record<DashboardReportSection, typeof drawOverview> = {
+    overview: drawOverview, structure: drawStructure,
+    approvals: drawApprovalsAndRisks, worklist: drawWorklist
+  };
+  sections.forEach((section, index) => draw[section](pdf, input, report, index + 1, sections.length));
   return pdf.output('blob');
 }
 

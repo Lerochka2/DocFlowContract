@@ -39,7 +39,7 @@ function Start-PrebuiltBackend {
     if ($localBuildCode -ne 0) {
         throw 'Не удалось собрать Java-сервер. Проверьте подключение к интернету и повторите запуск.'
     }
-    docker compose -f compose.yaml -f docker/compose.prebuilt.yaml --env-file .env.docker up --detach --build --wait --wait-timeout 300 --quiet-build
+    docker compose -f compose.yaml -f docker/compose.prebuilt.yaml --env-file .env.docker up --detach --build --remove-orphans --wait --wait-timeout 300 --quiet-build
     if ($LASTEXITCODE -ne 0) {
         throw 'DocFlow не запустился. Проверьте Docker Desktop и свободны ли порты 4200 и 8080.'
     }
@@ -79,6 +79,7 @@ try {
         $lines += 'DOCFLOW_DB_PASSWORD=' + (New-Secret 24)
         $lines += 'DOCFLOW_DB_ROOT_PASSWORD=' + (New-Secret 24)
         $lines += 'DOCFLOW_JWT_SECRET=' + (New-Base64Secret 48)
+        $lines += 'DOCFLOW_AI_INTERNAL_TOKEN=' + (New-Secret 32)
         $lines += 'DOCFLOW_ADMIN_PASSWORD=' + $passwords.admin
         $lines += 'DOCFLOW_OPERATOR_PASSWORD=' + $passwords.operator
         $lines += 'DOCFLOW_LAWYER_PASSWORD=' + $passwords.lawyer
@@ -95,6 +96,11 @@ try {
             $loginText = "Логины и пароли для новой базы DocFlow:`nadmin: $($passwords.admin)`noperator: $($passwords.operator)`nlawyer: $($passwords.lawyer)`nmanager: $($passwords.manager)`n"
         }
         [System.IO.File]::WriteAllText($loginFile, $loginText, $utf8)
+    }
+
+    # старым установкам добавляем внутренний секрет, не изменяя существующие пароли.
+    if (-not (Select-String -LiteralPath $envFile -Pattern '^DOCFLOW_AI_INTERNAL_TOKEN=' -Quiet)) {
+        [System.IO.File]::AppendAllText($envFile, 'DOCFLOW_AI_INTERNAL_TOKEN=' + (New-Secret 32) + "`n", [System.Text.UTF8Encoding]::new($false))
     }
 
     if ($PrepareOnly) { return }
@@ -145,7 +151,7 @@ try {
     if (Test-Path -LiteralPath $prebuiltMarker) {
         Start-PrebuiltBackend
     } else {
-        docker compose --env-file .env.docker up --detach --build --wait --wait-timeout 300 --quiet-build
+        docker compose --env-file .env.docker up --detach --build --remove-orphans --wait --wait-timeout 300 --quiet-build
         if ($LASTEXITCODE -ne 0) {
             Write-Host 'Сеть прервала сборку Java в Docker. Пробую собрать сервер из локальных библиотек...'
             Start-PrebuiltBackend

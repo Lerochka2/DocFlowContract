@@ -70,6 +70,19 @@ def load_corpus(path: Path) -> dict:
     return corpus
 
 
+def reject_reference_overlap(corpus: dict, reference_paths: list[Path]) -> None:
+    """не допускает повторно считать старые PDF новой внешней проверкой."""
+    reference_hashes = set()
+    reference_urls = set()
+    for path in reference_paths:
+        reference = load_corpus(path)
+        reference_hashes.update(source["sha256"] for source in reference["sources"])
+        reference_urls.update(source["url"] for source in reference["sources"])
+    for source in corpus["sources"]:
+        if source["sha256"] in reference_hashes or source["url"] in reference_urls:
+            raise ValueError(f"New corpus overlaps reference source: {source['id']}")
+
+
 def _download_source(url: str) -> bytes:
     request = Request(url, headers={"User-Agent": "DocFlow academic evaluation/1.0"})
     with urlopen(request, timeout=30) as response:
@@ -278,8 +291,11 @@ def main() -> None:
     parser.add_argument("--download", action="store_true")
     parser.add_argument("--prepare-only", action="store_true")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--exclude-corpus", type=Path, action="append", default=[])
     args = parser.parse_args()
-    cases = build_case_pdfs(load_corpus(args.corpus), args.root, args.download)
+    corpus = load_corpus(args.corpus)
+    reject_reference_overlap(corpus, args.exclude_corpus)
+    cases = build_case_pdfs(corpus, args.root, args.download)
     if args.prepare_only:
         print(f"Prepared {len(cases)} case PDFs in {args.root / 'cases'}")
         return

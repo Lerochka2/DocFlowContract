@@ -69,12 +69,27 @@ public class WorkspaceDashboardService {
     @Transactional(readOnly = true)
     /** собирает показатели для главного дашборда. */
     public WorkspaceDashboardResponse getDashboard() {
+        return getDashboard(null, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    /** собирает показатели в выбранной области доступных документов. */
+    public WorkspaceDashboardResponse getDashboard(
+            String type,
+            String status,
+            String expirationStatus
+    ) {
 
         List<Document> documents =
-                documentAccessService
-                        .filterAccessibleDocuments(
+                WorkspaceAnalyticsFilter.apply(
+                        documentAccessService.filterAccessibleDocuments(
                                 documentRepository.findAll()
-                        );
+                        ),
+                        type,
+                        status,
+                        expirationStatus,
+                        contractExpirationService
+                );
 
 
         Set<Long> accessibleDocumentIds =

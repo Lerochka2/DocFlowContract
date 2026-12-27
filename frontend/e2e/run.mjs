@@ -7,6 +7,8 @@ const frontend = dirname(dirname(fileURLToPath(import.meta.url)));
 const root = dirname(frontend);
 const envFile = join(root, '.env.docker');
 const composeFile = join(root, 'docker', 'compose.e2e.yaml');
+const scaleComposeFile = join(root, 'docker', 'compose.scale.yaml');
+const scaled = process.env.DOCFLOW_E2E_SCALE === '1';
 const cli = join(frontend, 'node_modules', 'playwright', 'cli.js');
 const angularCli = join(frontend, 'node_modules', '@angular', 'cli', 'bin', 'ng.js');
 const testWebUrl = 'http://127.0.0.1:4210/login';
@@ -24,7 +26,8 @@ for (const line of readFileSync(envFile, 'utf8').split(/\r?\n/)) {
   }
 }
 
-const composeArgs = ['compose', '-f', composeFile, '--env-file', envFile];
+const composeArgs = ['compose', '-f', composeFile, ...(scaled ? ['-f', scaleComposeFile] : []), '--env-file', envFile];
+const composeEnv = scaled ? { ...process.env, DOCFLOW_STORAGE_VOLUME: 'e2e_storage' } : process.env;
 function run(command, args, cwd = root, env = process.env) {
   const result = spawnSync(command, args, { cwd, env, stdio: 'inherit' });
   if (result.error) throw result.error;
@@ -69,7 +72,7 @@ let webServer;
 let exitCode = 1;
 try {
   startupAttempted = true;
-  const startup = run('docker', [...composeArgs, 'up', '--detach', '--wait', '--wait-timeout', '240']);
+  const startup = run('docker', [...composeArgs, 'up', '--detach', '--wait', '--wait-timeout', '240'], root, composeEnv);
   if (startup !== 0) throw new Error('Тестовые сервисы не запустились.');
   webServer = await startWebServer();
   exitCode = run(process.execPath, [cli, 'test', ...process.argv.slice(2)], frontend, testEnv);
@@ -79,7 +82,7 @@ try {
   if (webServer) stopWebServer(webServer);
   if (startupAttempted) {
     // это отдельный проект docflow-e2e: рабочая база и документы не затрагиваются.
-    const cleanup = run('docker', [...composeArgs, 'down', '--volumes', '--remove-orphans']);
+    const cleanup = run('docker', [...composeArgs, 'down', '--volumes', '--remove-orphans'], root, composeEnv);
     if (cleanup !== 0) exitCode = 1;
   }
 }

@@ -8,6 +8,7 @@ from pathlib import Path
 import joblib
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
+from sklearn.naive_bayes import ComplementNB, MultinomialNB
 from sklearn.metrics import classification_report, confusion_matrix, f1_score
 from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.pipeline import FeatureUnion, Pipeline
@@ -22,13 +23,13 @@ from scripts.train_model import (
 )
 
 
-def _classifier() -> LogisticRegression:
+def _classifier(*, c: float = 1.0) -> LogisticRegression:
     return LogisticRegression(max_iter=2000, class_weight="balanced",
-                              random_state=RANDOM_STATE)
+                              random_state=RANDOM_STATE, C=c)
 
 
 def candidate_pipelines() -> dict[str, Pipeline]:
-    """создаёт три заранее заданных варианта признаков без внешних PDF."""
+    """сравнивает признаки, силу регуляризации и семейства моделей."""
     def word():
         return TfidfVectorizer(lowercase=True, ngram_range=(1, 2),
                                min_df=2, max_features=30000, sublinear_tf=True)
@@ -40,6 +41,18 @@ def candidate_pipelines() -> dict[str, Pipeline]:
 
     return {
         "word_v4": build_pipeline(),
+        "word_logreg_c_0_3": Pipeline([
+            ("tfidf", word()), ("classifier", _classifier(c=0.3)),
+        ]),
+        "word_logreg_c_3": Pipeline([
+            ("tfidf", word()), ("classifier", _classifier(c=3.0)),
+        ]),
+        "word_multinomial_nb": Pipeline([
+            ("tfidf", word()), ("classifier", MultinomialNB(alpha=1.0)),
+        ]),
+        "word_complement_nb": Pipeline([
+            ("tfidf", word()), ("classifier", ComplementNB(alpha=1.0)),
+        ]),
         "char_3_5": Pipeline([("tfidf", char()), ("classifier", _classifier())]),
         "word_plus_char": Pipeline([
             ("tfidf", FeatureUnion([("word", word()), ("char", char())])),
@@ -142,6 +155,14 @@ def main() -> None:
     result = {
         "dataset_sha256": hashlib.sha256(DATASET_PATH.read_bytes()).hexdigest(),
         "model_sha256": hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest(),
+        "training_config_sha256": hashlib.sha256(
+            (Path(__file__).resolve().parents[1] / "config" / "training.json").read_bytes()
+        ).hexdigest(),
+        "deployed_model": "word_v4",
+        "selection_note": (
+            "Сравнение на учебных семействах носит исследовательский характер; "
+            "оно не меняет действующую модель и не заменяет оценку на новых документах."
+        ),
         "samples": len(texts),
         "template_families": len(set(families)),
         "class_counts": {label: labels.count(label) for label in sorted(set(labels))},

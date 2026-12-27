@@ -26,6 +26,7 @@ public class AiAnalyzeResponse {
     private String modelVersion;
 
     private Map<String, Double> probabilities;
+    private Map<String, Object> explanation;
 
     private String text;
     private List<String> pageTexts;
@@ -153,6 +154,14 @@ public class AiAnalyzeResponse {
             Map<String, Double> probabilities
     ) {
         this.probabilities = probabilities;
+    }
+
+    public Map<String, Object> getExplanation() {
+        return explanation;
+    }
+
+    public void setExplanation(Map<String, Object> explanation) {
+        this.explanation = explanation;
     }
 
     public String getText() {

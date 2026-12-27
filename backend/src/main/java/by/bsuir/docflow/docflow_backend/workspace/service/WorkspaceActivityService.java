@@ -1,6 +1,7 @@
 package by.bsuir.docflow.docflow_backend.workspace.service;
 
 import by.bsuir.docflow.docflow_backend.documents.service.DocumentAccessService;
+import by.bsuir.docflow.docflow_backend.documents.service.ContractExpirationService;
 import by.bsuir.docflow.docflow_backend.workspace.dto.WorkspaceActivityDayResponse;
 import by.bsuir.docflow.docflow_backend.workspace.dto.WorkspaceActivityResponse;
 import by.bsuir.docflow.docflow_backend.workspace.dto.WorkspaceActivityTimeSlotResponse;
@@ -31,12 +32,14 @@ public class WorkspaceActivityService {
     private final DocumentAccessService documentAccessService;
 
     private final JdbcTemplate jdbcTemplate;
+    private final ContractExpirationService contractExpirationService;
 
 
     public WorkspaceActivityService(
             DocumentRepository documentRepository,
             DocumentAccessService documentAccessService,
-            JdbcTemplate jdbcTemplate
+            JdbcTemplate jdbcTemplate,
+            ContractExpirationService contractExpirationService
     ) {
 
         this.documentRepository =
@@ -47,6 +50,7 @@ public class WorkspaceActivityService {
 
         this.jdbcTemplate =
                 jdbcTemplate;
+        this.contractExpirationService = contractExpirationService;
     }
 
 
@@ -54,6 +58,17 @@ public class WorkspaceActivityService {
     /** собирает данные активности документов для графиков. */
     public WorkspaceActivityResponse getActivity(
             int requestedDays
+    ) {
+        return getActivity(requestedDays, null, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    /** собирает графики по той же области, что и сводные показатели. */
+    public WorkspaceActivityResponse getActivity(
+            int requestedDays,
+            String type,
+            String status,
+            String expirationStatus
     ) {
 
         int days =
@@ -95,10 +110,15 @@ public class WorkspaceActivityService {
 
 
         List<Long> accessibleDocumentIds =
-                documentAccessService
-                        .filterAccessibleDocuments(
+                WorkspaceAnalyticsFilter.apply(
+                        documentAccessService.filterAccessibleDocuments(
                                 documentRepository.findAll()
-                        )
+                        ),
+                        type,
+                        status,
+                        expirationStatus,
+                        contractExpirationService
+                )
                         .stream()
                         .map(
                                 Document::getId

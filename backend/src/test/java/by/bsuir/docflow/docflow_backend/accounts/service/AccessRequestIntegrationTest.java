@@ -2,11 +2,16 @@ package by.bsuir.docflow.docflow_backend.accounts.service;
 
 import by.bsuir.docflow.docflow_backend.accounts.repository.AppUserRepository;
 import by.bsuir.docflow.docflow_backend.accounts.repository.AccessRequestRepository;
+import by.bsuir.docflow.docflow_backend.accounts.repository.RoleRepository;
+import by.bsuir.docflow.docflow_backend.accounts.model.AppUser;
 
 import by.bsuir.docflow.docflow_backend.accounts.service.AccessRequestMailService;
 import by.bsuir.docflow.docflow_backend.accounts.service.AccessRequestService;
 import by.bsuir.docflow.docflow_backend.scheduler.ApprovalSlaScheduler;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -22,16 +27,33 @@ import static org.mockito.Mockito.*;
 
 /** проверяет полный сценарий запроса доступа через API. */
 @SpringBootTest(properties={"app.jwt.secret=YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=","spring.jpa.show-sql=false"})
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AccessRequestIntegrationTest {
     @Autowired AccessRequestService service;
     @Autowired AccessRequestRepository requests;
     @Autowired AppUserRepository users;
+    @Autowired RoleRepository roles;
     @Autowired PasswordEncoder encoder;
     @Autowired JdbcTemplate jdbc;
     @MockitoBean AccessRequestMailService mail;
     @MockitoBean ApprovalSlaScheduler scheduler;
+    private Long testAdminId;
+
+    @BeforeAll void createTestAdmin() {
+        AppUser admin = new AppUser();
+        admin.setLogin("access_test_admin_" + System.nanoTime());
+        admin.setFullName("Администратор интеграционной проверки");
+        admin.setPasswordHash(encoder.encode("test-only-password"));
+        admin.setRole(roles.findByCode("ADMIN").orElseThrow());
+        admin.setEnabled(true);
+        testAdminId = users.save(admin).getId();
+    }
+
+    @AfterAll void removeTestAdmin() {
+        users.deleteById(testAdminId);
+    }
     Map<String,String> data(String suffix) { return Map.of("fullName","Проверка заявки Интеграционная","email",suffix+"@example.invalid","department","Юридический отдел","position","Юрист","comment","Автоматическая проверка с откатом данных"); }
-    Long adminId(){return users.findByLogin("admin").orElseThrow().getId();}
+    Long adminId(){return testAdminId;}
     @Test @Transactional void approvalPersistsUserAndPasswordMatchesMail() {
         String login="access_it_"+System.nanoTime();
         Long id=(Long)service.submit(data(login)).get("requestId");

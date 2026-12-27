@@ -30,6 +30,7 @@
       <input
         #fileInput
         type="file"
+        multiple
         accept=".pdf,application/pdf"
         style="display: none"
         (change)="onFileSelected($event)"
@@ -50,6 +51,52 @@
       </button>
     }
   </header>
+  @if (batch) {
+    <section class="batch-panel df-card" aria-label="Результаты пакетной загрузки" aria-live="polite">
+      <div class="batch-heading">
+        <div>
+          <span class="eyebrow df-section-label">ПАКЕТНАЯ ОБРАБОТКА</span>
+          <h2 class="df-card-title">Пакет № {{ batch.id }}</h2>
+        </div>
+        <strong [attr.aria-label]="'Обработано ' + batch.completed + ' из ' + batch.total + ' документов'">
+          {{ batch.completed }} / {{ batch.total }}
+        </strong>
+      </div>
+      <p class="batch-hint">Результаты хранятся на сервере и доступны после повторного входа.</p>
+      @if (batchConnectionError) { <p class="feedback error">{{ batchConnectionError }}</p> }
+      <progress aria-label="Выполнение пакетной обработки" [value]="batch.completed" [max]="batch.total"></progress>
+      <div class="batch-list">
+        @for (item of batch.items; track item.id) {
+          <div class="batch-row">
+            <div>
+              <strong>{{ item.name }}</strong>
+              <span [class]="'batch-state ' + item.status.toLowerCase()">
+                {{ item.message ?? item.status }}
+              </span>
+            </div>
+            <div class="batch-row-actions">
+              @if (item.status === 'FAILED' && item.documentId) {
+                <button type="button" (click)="retryBatchItem(item)">Повторить анализ</button>
+              }
+              @if (item.documentId) {
+                <button type="button" (click)="openDocument(item.documentId)">Открыть</button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
+  @if (recentBatches.length > 1) {
+    <nav class="batch-history" aria-label="История пакетов">
+      <span>Недавние пакеты:</span>
+      @for (saved of recentBatches; track saved.id) {
+        <button type="button" [class.selected]="batch?.id === saved.id" (click)="showBatch(saved.id)">
+          № {{ saved.id }} · {{ saved.completed }}/{{ saved.total }}
+        </button>
+      }
+    </nav>
+  }
   <section class="filter-panel df-card" aria-label="Поиск и фильтры документов">
     <div class="filter-heading">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
@@ -144,6 +191,12 @@
           {{ errorMessage }}
         </span>
         <button type="button" (click)="loadDocuments()">Повторить</button>
+      </div>
+    } @else if (documents.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">⌕</div>
+        <strong> Документы не найдены </strong>
+        <span> Измените параметры поиска или сбросьте фильтры. </span>
       </div>
     } @else {
       <div
@@ -243,12 +296,6 @@
               <span class="amount">
                 {{ getAmount(document) }}
               </span>
-            </div>
-          } @empty {
-            <div class="empty-state">
-              <div class="empty-icon">⌕</div>
-              <strong> Документы не найдены </strong>
-              <span> Измените параметры поиска или сбросьте фильтры. </span>
             </div>
           }
         </div>

@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -56,6 +58,35 @@ class PublicClassifierEvaluationTest(unittest.TestCase):
         (self.root / "sources" / "sample.pdf").write_bytes(b"changed")
         with self.assertRaisesRegex(ValueError, "SHA-256"):
             build_case_pdfs(self.corpus, self.root)
+
+    def test_new_corpus_rejects_reused_reference_pdf(self):
+        candidate = self.root / "candidate.json"
+        reference = self.root / "reference.json"
+        candidate.write_text(json.dumps(self.corpus), encoding="utf-8")
+        old = json.loads(json.dumps(self.corpus))
+        old["sources"][0]["url"] = "https://elsewhere.example/renamed.pdf"
+        reference.write_text(json.dumps(old), encoding="utf-8")
+
+        command = [
+            sys.executable, "-m", "scripts.public_classifier_evaluation",
+            "--corpus", str(candidate), "--root", str(self.root),
+            "--exclude-corpus", str(reference), "--prepare-only",
+        ]
+        result = subprocess.run(command, capture_output=True, text=True)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("overlaps reference", result.stderr)
+
+        old["sources"][0]["sha256"] = "a" * 64
+        old["sources"][0]["url"] = self.corpus["sources"][0]["url"]
+        reference.write_text(json.dumps(old), encoding="utf-8")
+        result = subprocess.run(command, capture_output=True, text=True)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("overlaps reference", result.stderr)
+
+        old["sources"][0]["url"] = "https://elsewhere.example/renamed.pdf"
+        reference.write_text(json.dumps(old), encoding="utf-8")
+        result = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
 
     def test_repeated_preparation_reuses_equivalent_pdf(self):
         first = build_case_pdfs(self.corpus, self.root)[0]

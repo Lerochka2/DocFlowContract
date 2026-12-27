@@ -31,12 +31,18 @@ public class WorkspaceActivityController {
             @RequestParam(
                     defaultValue = "90"
             )
-            int days
+            int days,
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String expirationStatus
     ) {
 
         return workspaceActivityService
                 .getActivity(
-                        days
+                        days,
+                        type,
+                        status,
+                        expirationStatus
                 );
     }
 }

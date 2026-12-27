@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** отправляет PDF и текст договоров в Python-сервис и получает результаты анализа. */
 @Component
@@ -23,14 +24,21 @@ public class AiClient {
 
     private final HttpClient httpClient;
     private final JsonMapper jsonMapper;
-    private final String aiBaseUrl;
+    private final List<String> aiBaseUrls;
+    private final String internalToken;
+    private final AtomicInteger nextEndpoint = new AtomicInteger();
 
     public AiClient(
             JsonMapper jsonMapper,
-            @Value("${app.ai.base-url}") String aiBaseUrl
+            @Value("${app.ai.base-urls:${app.ai.base-url}}") String aiBaseUrls,
+            @Value("${app.ai.internal-token:}") String internalToken
     ) {
         this.jsonMapper = jsonMapper;
-        this.aiBaseUrl = aiBaseUrl;
+        this.internalToken = internalToken;
+        this.aiBaseUrls = java.util.Arrays.stream(aiBaseUrls.split(","))
+                .map(String::trim).filter(url -> !url.isBlank())
+                .map(url -> url.replaceAll("/+$", "")).toList();
+        if (this.aiBaseUrls.isEmpty()) throw new IllegalArgumentException("Не задан адрес AI-сервиса");
 
         this.httpClient = HttpClient
                 .newBuilder()
@@ -92,11 +100,11 @@ public class AiClient {
                 .getFileName()
                 .toString();
 
-        HttpRequest request = HttpRequest
+        HttpRequest.Builder requestBuilder = HttpRequest
                 .newBuilder()
                 .uri(
                         URI.create(
-                                aiBaseUrl
+                                nextBaseUrl()
                                         + "/internal/analyze"
                         )
                 )
@@ -121,8 +129,9 @@ public class AiClient {
                                 .ofByteArray(
                                         fileBytes
                                 )
-                )
-                .build();
+                );
+        if (!internalToken.isBlank()) requestBuilder.header("X-DocFlow-Token", internalToken);
+        HttpRequest request = requestBuilder.build();
 
         HttpResponse<String> response =
                 send(
@@ -181,11 +190,11 @@ public class AiClient {
             );
         }
 
-        HttpRequest request = HttpRequest
+        HttpRequest.Builder requestBuilder = HttpRequest
                 .newBuilder()
                 .uri(
                         URI.create(
-                                aiBaseUrl
+                                nextBaseUrl()
                                         + "/analyze-risks-text"
                         )
                 )
@@ -206,8 +215,9 @@ public class AiClient {
                                 .ofString(
                                         requestBody
                                 )
-                )
-                .build();
+                );
+        if (!internalToken.isBlank()) requestBuilder.header("X-DocFlow-Token", internalToken);
+        HttpRequest request = requestBuilder.build();
 
         HttpResponse<String> response =
                 send(
@@ -232,43 +242,43 @@ public class AiClient {
             HttpRequest request,
             String operation
     ) {
-
-        HttpResponse<String> response;
-
-        try {
-            response = httpClient.send(
-                    request,
-                    HttpResponse.BodyHandlers
-                            .ofString()
-            );
-        } catch (IOException exception) {
-            throw new IllegalStateException(
-                    "Ошибка соединения с AI-сервисом при выполнении "
-                            + operation,
-                    exception
-            );
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-
-            throw new IllegalStateException(
-                    "Запрос к AI-сервису был прерван при выполнении "
-                            + operation,
-                    exception
-            );
+        HttpRequest current = request;
+        for (int attempt = 0; attempt < aiBaseUrls.size(); attempt++) {
+            HttpResponse<String> response;
+            try {
+                response = httpClient.send(current, HttpResponse.BodyHandlers.ofString());
+            } catch (IOException exception) {
+                if (attempt + 1 < aiBaseUrls.size()) {
+                    current = onNextEndpoint(current);
+                    continue;
+                }
+                throw new IllegalStateException("Ошибка соединения с AI-сервисом при выполнении "
+                        + operation, exception);
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Запрос к AI-сервису был прерван при выполнении "
+                        + operation, exception);
+            }
+            if (response.statusCode() >= 200 && response.statusCode() < 300) return response;
+            if (attempt + 1 < aiBaseUrls.size() &&
+                    (response.statusCode() == 502 || response.statusCode() == 503 || response.statusCode() == 504)) {
+                current = onNextEndpoint(current);
+                continue;
+            }
+            throw new IllegalStateException("AI-сервис вернул HTTP "
+                    + response.statusCode() + ": " + response.body());
         }
+        throw new IllegalStateException("Не удалось выбрать AI-сервис");
+    }
 
-        if (
-                response.statusCode() < 200
-                        || response.statusCode() >= 300
-        ) {
-            throw new IllegalStateException(
-                    "AI-сервис вернул HTTP "
-                            + response.statusCode()
-                            + ": "
-                            + response.body()
-            );
-        }
+    private HttpRequest onNextEndpoint(HttpRequest current) {
+        String path = current.uri().getRawPath();
+        if (current.uri().getRawQuery() != null) path += "?" + current.uri().getRawQuery();
+        return HttpRequest.newBuilder(current, (name, value) -> true)
+                .uri(URI.create(nextBaseUrl() + path)).build();
+    }
 
-        return response;
+    String nextBaseUrl() {
+        return aiBaseUrls.get(Math.floorMod(nextEndpoint.getAndIncrement(), aiBaseUrls.size()));
     }
 }

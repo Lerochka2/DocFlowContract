@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+import unicodedata
 
 import pymupdf
 
@@ -55,6 +56,16 @@ class PdfTextExtractor:
             for info in images
         )
 
+    @staticmethod
+    def _has_text_corruption(text: str) -> bool:
+        """Find unambiguous decoding damage without changing legal text."""
+        return any(
+            char == "\ufffd"
+            or (unicodedata.category(char) in {"Cc", "Cs"}
+                and char not in "\t\n\r")
+            for char in text
+        )
+
     def extract(self, file_bytes: bytes) -> dict:
         """собирает текст всех страниц; для сканов вызывает OCR с ограничением времени."""
         try:
@@ -68,39 +79,53 @@ class PdfTextExtractor:
             ) from exception
 
         try:
+            if document.needs_pass:
+                raise ValueError("PDF защищён паролем; загрузите доступный для чтения файл")
+            if document.page_count == 0:
+                raise ValueError("PDF не содержит страниц")
             pages_text: list[str] = []
             ocr_used = False
             requires_ocr = False
             ocr_attempts = 0
             started = time.monotonic()
 
-            for page in document:
-                page_text = page.get_text("text").strip()
-
-                if self._needs_ocr(page, page_text):
-                    # сохраняем найденный текст и дополняем его OCR на страницах со сканами или крупными изображениями.
-                    remaining = DOCUMENT_TIMEOUT_SECONDS - (time.monotonic() - started)
-                    if ocr_attempts >= MAX_OCR_PAGES or remaining <= 0:
+            for page_number in range(document.page_count):
+                page_text = ""
+                try:
+                    page = document[page_number]
+                    page_text = page.get_text("text").strip()
+                    if self._has_text_corruption(page_text):
                         requires_ocr = True
-                    else:
-                        ocr_attempts += 1
-                        try:
-                            recognized = self._recognize_page(
-                                document, page.number, min(PAGE_TIMEOUT_SECONDS, remaining)
-                            )
-                            ocr_used = True
-                            if recognized:
-                                # сохраняем встроенный текст и добавляем только новые строки OCR.
-                                native_lines = {" ".join(line.casefold().split())
-                                                for line in page_text.splitlines()}
-                                additional = [line for line in recognized.splitlines()
-                                              if " ".join(line.casefold().split()) not in native_lines]
-                                page_text = "\n".join(filter(None, [page_text, "\n".join(additional)]))
-                            else:
-                                requires_ocr = True
-                        except (RuntimeError, OSError, subprocess.SubprocessError, UnicodeError):
-                            LOGGER.warning("OCR incomplete on page %s", page.number + 1)
+
+                    if self._needs_ocr(page, page_text):
+                        # сохраняем найденный текст и дополняем его OCR на страницах со сканами или крупными изображениями.
+                        remaining = DOCUMENT_TIMEOUT_SECONDS - (time.monotonic() - started)
+                        if ocr_attempts >= MAX_OCR_PAGES or remaining <= 0:
                             requires_ocr = True
+                        else:
+                            ocr_attempts += 1
+                            try:
+                                recognized = self._recognize_page(
+                                    document, page_number, min(PAGE_TIMEOUT_SECONDS, remaining)
+                                )
+                                ocr_used = True
+                                if recognized:
+                                    if self._has_text_corruption(recognized):
+                                        requires_ocr = True
+                                    # сохраняем встроенный текст и добавляем только новые строки OCR.
+                                    native_lines = {" ".join(line.casefold().split())
+                                                    for line in page_text.splitlines()}
+                                    additional = [line for line in recognized.splitlines()
+                                                  if " ".join(line.casefold().split()) not in native_lines]
+                                    page_text = "\n".join(filter(None, [page_text, "\n".join(additional)]))
+                                else:
+                                    requires_ocr = True
+                            except (RuntimeError, OSError, subprocess.SubprocessError, UnicodeError):
+                                LOGGER.warning("OCR incomplete on page %s", page_number + 1)
+                                requires_ocr = True
+                except (RuntimeError, ValueError, OSError, UnicodeError, IndexError):
+                    LOGGER.warning("PDF page incomplete on page %s", page_number + 1)
+                    requires_ocr = True
 
                 # пустые страницы сохраняем, чтобы индекс соответствовал номеру страницы PDF.
                 pages_text.append(page_text)

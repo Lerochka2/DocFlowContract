@@ -3,7 +3,8 @@ import { UiPreferencesService } from '../../core/settings/ui-preferences.service
 import {
   ChangeDetectorRef,
   Component,
-  OnInit
+  OnInit,
+  OnDestroy
 } from '@angular/core';
 
 import {
@@ -26,11 +27,15 @@ import {
   map,
   of,
   switchMap,
-  toArray
+  toArray,
+  timer,
+  Subscription
 } from 'rxjs';
 
 import {
   WorkspaceDocument,
+  WorkspaceDocumentBatch,
+  WorkspaceDocumentBatchItem,
   WorkspaceService
 } from '../../core/workspace/workspace.service';
 
@@ -62,7 +67,7 @@ interface UploadFlowResult {
   templateUrl: './documents.html',
   styleUrl: './documents.scss'
 })
-export class Documents implements OnInit {
+export class Documents implements OnInit, OnDestroy {
   readonly uiPreferences = injectPreferences(UiPreferencesService);
 
   documents: WorkspaceDocument[] = [];
@@ -82,6 +87,10 @@ export class Documents implements OnInit {
   errorMessage = '';
   uploadMessage = '';
   uploadErrorMessage = '';
+  batch: WorkspaceDocumentBatch | null = null;
+  recentBatches: WorkspaceDocumentBatch[] = [];
+  batchConnectionError = '';
+  private batchPolling: Subscription | null = null;
   deleteMessage = '';
   deleteErrorMessage = '';
 
@@ -95,6 +104,11 @@ export class Documents implements OnInit {
 
   ngOnInit(): void {
     this.loadDocuments();
+    if (this.canManageDocuments) this.restoreRecentBatch();
+  }
+
+  ngOnDestroy(): void {
+    this.batchPolling?.unsubscribe();
   }
 
   private get currentRole(): string | null {
@@ -467,10 +481,27 @@ export class Documents implements OnInit {
       return;
     }
 
-    const file =
-      input.files?.[0];
+    const files = Array.from(input.files ?? []);
 
     input.value = '';
+
+    if (this.uploading || files.length === 0) return;
+
+    if (files.length > 10) {
+      this.uploadErrorMessage = 'За один раз можно выбрать не больше 10 PDF.';
+      this.changeDetectorRef.markForCheck();
+      return;
+    }
+
+    if (files.length > 1) {
+      this.uploadBatch(files);
+      return;
+    }
+
+    this.batch = null;
+    this.batchPolling?.unsubscribe();
+
+    const file = files[0];
 
     if (!file) {
       return;
@@ -528,6 +559,85 @@ export class Documents implements OnInit {
     this.uploadAndAnalyze(
       file
     );
+  }
+
+  /** сервер продолжает пакет после закрытия вкладки; страница только показывает его статус. */
+  private uploadBatch(files: File[]): void {
+    this.uploadMessage = '';
+    this.uploadErrorMessage = '';
+    this.uploading = true;
+    this.changeDetectorRef.markForCheck();
+    this.workspaceService.createDocumentBatch(files).subscribe({
+      next: batch => {
+        this.uploading = false;
+        this.batch = batch;
+        this.batchConnectionError = '';
+        this.recentBatches = [batch, ...this.recentBatches.filter(item => item.id !== batch.id)].slice(0, 10);
+        this.uploadMessage = 'Пакет принят сервером. Обработка продолжится после закрытия страницы.';
+        this.startBatchPolling(batch.id);
+        this.changeDetectorRef.markForCheck();
+      },
+      error: () => {
+        this.uploading = false;
+        this.uploadErrorMessage = 'Не удалось передать пакет серверу. Проверьте соединение и повторите загрузку.';
+        this.changeDetectorRef.markForCheck();
+      }
+    });
+  }
+
+  private restoreRecentBatch(): void {
+    this.workspaceService.getRecentDocumentBatches().subscribe({
+      next: batches => {
+        this.recentBatches = batches;
+        if (this.uploading || this.batch) return;
+        this.batch = batches[0] ?? null;
+        if (this.batch && this.batch.completed < this.batch.total) this.startBatchPolling(this.batch.id);
+        this.changeDetectorRef.markForCheck();
+      },
+      error: () => { this.batchConnectionError = 'История пакетов временно недоступна.'; }
+    });
+  }
+
+  showBatch(id: number): void {
+    this.batchPolling?.unsubscribe();
+    this.workspaceService.getDocumentBatch(id).subscribe({
+      next: batch => {
+        this.batch = batch;
+        if (batch.completed < batch.total) this.startBatchPolling(id);
+        this.changeDetectorRef.markForCheck();
+      },
+      error: () => { this.batchConnectionError = 'Не удалось открыть пакет.'; }
+    });
+  }
+
+  private startBatchPolling(id: number): void {
+    this.batchPolling?.unsubscribe();
+    this.batchPolling = timer(0, 2500).pipe(
+      switchMap(() => this.workspaceService.getDocumentBatch(id).pipe(
+        catchError(() => {
+          this.batchConnectionError = 'Связь прервана. Повторяем получение статуса…';
+          return of(null);
+        })
+      ))
+    ).subscribe(batch => {
+      if (!batch) return;
+      this.batchConnectionError = '';
+      this.batch = batch;
+      this.recentBatches = this.recentBatches.map(item => item.id === batch.id ? batch : item);
+      this.changeDetectorRef.markForCheck();
+      if (batch.completed >= batch.total) {
+        this.batchPolling?.unsubscribe();
+        this.loadDocuments();
+      }
+    });
+  }
+
+  retryBatchItem(item: WorkspaceDocumentBatchItem): void {
+    if (!this.batch) return;
+    this.workspaceService.retryDocumentBatchItem(this.batch.id, item.id).subscribe({
+      next: batch => { this.batch = batch; this.startBatchPolling(batch.id); },
+      error: () => { this.batchConnectionError = 'Не удалось повторить анализ файла.'; }
+    });
   }
 
   /** после загрузки PDF запускает его AI-обработку. */

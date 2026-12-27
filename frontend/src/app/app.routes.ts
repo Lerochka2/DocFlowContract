@@ -1,60 +1,8 @@
-import {
-  Routes
-} from '@angular/router';
+import { Routes } from '@angular/router';
 
-import {
-  AppShell
-} from './layout/app-shell';
-
-import {
-  Home
-} from './pages/home/home';
-
-import {
-  Dashboard
-} from './pages/dashboard/dashboard';
-
-import {
-  Documents
-} from './pages/documents/documents';
-
-import {
-  AiAnalysisWorkspace
-} from './pages/ai-analysis/ai-analysis';
-
-import {
-  ReviewQueue
-} from './pages/review/review';
-
-import {
-  RoutingWorkspace
-} from './pages/routing/routing';
-
-import {
-  SedWorkspace
-} from './pages/sed/sed';
-
-import {
-  UsersWorkspace
-} from './pages/users/users';
-
-import {
-  SettingsWorkspace
-} from './pages/settings/settings';
-
-import {
-  ProfileWorkspace
-} from './pages/profile/profile';
-
-
-
-import {
-  authGuard
-} from './core/auth/auth.guard';
-
-import {
-  roleGuard
-} from './core/auth/role.guard';
+import { AppShell } from './layout/app-shell';
+import { authGuard } from './core/auth/auth.guard';
+import { roleGuard } from './core/auth/role.guard';
 
 export const routes: Routes = [
   {
@@ -64,21 +12,19 @@ export const routes: Routes = [
   {
     path: '',
     component: AppShell,
-    canActivate: [
-      authGuard
-    ],
+    canActivate: [authGuard],
     children: [
       {
         path: 'home',
-        component: Home
+        loadComponent: () => import('./pages/home/home').then(m => m.Home)
       },
       {
         path: 'dashboard',
-        component: Dashboard
+        loadComponent: () => import('./pages/dashboard/dashboard').then(m => m.Dashboard)
       },
       {
         path: 'documents',
-        component: Documents
+        loadComponent: () => import('./pages/documents/documents').then(m => m.Documents)
       },
       {
         path: 'documents/:id',
@@ -86,81 +32,47 @@ export const routes: Routes = [
       },
       {
         path: 'ai-analysis',
-        component: AiAnalysisWorkspace,
-        canActivate: [
-          roleGuard
-        ],
-        data: {
-          roles: [
-            'ADMIN',
-            'DOCUMENT_OPERATOR'
-          ]
-        }
+        loadComponent: () => import('./pages/ai-analysis/ai-analysis').then(m => m.AiAnalysisWorkspace),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN', 'DOCUMENT_OPERATOR'] }
       },
       {
         path: 'review',
-        component: ReviewQueue,
-        canActivate: [
-          roleGuard
-        ],
-        data: {
-          roles: [
-            'ADMIN',
-            'DOCUMENT_OPERATOR'
-          ]
-        }
+        loadComponent: () => import('./pages/review/review').then(m => m.ReviewQueue),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN', 'DOCUMENT_OPERATOR'] }
       },
       {
         path: 'routing',
-        component: RoutingWorkspace,
-        canActivate: [
-          roleGuard
-        ],
-        data: {
-          roles: [
-            'ADMIN',
-            'LAWYER',
-            'CONTRACT_MANAGER'
-          ]
-        }
+        loadComponent: () => import('./pages/routing/routing').then(m => m.RoutingWorkspace),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN', 'LAWYER', 'CONTRACT_MANAGER'] }
       },
       {
         path: 'sed',
-        component: SedWorkspace,
-        canActivate: [
-          roleGuard
-        ],
-        data: {
-          roles: [
-            'ADMIN',
-            'DOCUMENT_OPERATOR'
-          ]
-        }
+        loadComponent: () => import('./pages/sed/sed').then(m => m.SedWorkspace),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN', 'DOCUMENT_OPERATOR'] }
       },
       {
         path: 'users',
-        component: UsersWorkspace,
-        canActivate: [
-          roleGuard
-        ],
-        data: {
-          roles: [
-            'ADMIN'
-          ]
-        }
+        loadComponent: () => import('./pages/users/users').then(m => m.UsersWorkspace),
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] }
       },
       {
         path: 'access-requests',
         loadComponent: () => import('./pages/access-requests/access-requests').then(m => m.AccessRequestsPage),
-        canActivate: [roleGuard], data: { roles: ['ADMIN'] }
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] }
       },
       {
         path: 'settings',
-        component: SettingsWorkspace
+        loadComponent: () => import('./pages/settings/settings').then(m => m.SettingsWorkspace)
       },
       {
         path: 'profile',
-        component: ProfileWorkspace
+        loadComponent: () => import('./pages/profile/profile').then(m => m.ProfileWorkspace)
       },
       {
         path: '',

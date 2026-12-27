@@ -28,10 +28,13 @@ import java.math.RoundingMode;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.stream.Collectors;
+import tools.jackson.databind.json.JsonMapper;
 
 /** запускает AI-анализ документа и сохраняет его состояние и результат. */
 @Service
 public class AiProcessingService {
+
+    private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
 
     private final DocumentRepository documentRepository;
     private final AiProcessingResultRepository aiProcessingResultRepository;
@@ -236,6 +239,14 @@ public class AiProcessingService {
                         aiResponse.getProbabilities()
                 )
         );
+
+        if (aiResponse.getExplanation() != null) {
+            try {
+                result.setExplanation(JSON_MAPPER.writeValueAsString(aiResponse.getExplanation()));
+            } catch (Exception exception) {
+                throw new IllegalStateException("Не удалось сохранить объяснение классификации", exception);
+            }
+        }
 
         AiProcessingStatus processingStatus;
 

@@ -92,6 +92,8 @@ describe('Dashboard PDF export', () => {
     const download = vi.fn().mockResolvedValue(undefined);
     Object.assign(page, {
       dashboard, documents, activity, selectedActivityDays: 90,
+      reportSections: ['overview', 'structure', 'approvals', 'worklist'],
+      typeOptions: [], expirationOptions: [],
       loading: false, activityLoading: false, reportGenerating: false,
       authService: { getCurrentUser: () => ({ role: 'LAWYER', fullName: 'Анна Петрова' }) },
       reportExporter: { download },
@@ -112,6 +114,8 @@ describe('Dashboard PDF export', () => {
     Object.assign(page, {
       dashboard: { totalDocuments: 0 }, documents: [], activity: null,
       selectedActivityDays: 90, loading: false, activityLoading: false,
+      reportSections: ['overview', 'structure', 'approvals', 'worklist'],
+      typeOptions: [], expirationOptions: [],
       reportGenerating: false, reportErrorMessage: '',
       authService: { getCurrentUser: () => null },
       reportExporter: { download: vi.fn().mockRejectedValue(new Error('PDF failed')) },
@@ -122,5 +126,130 @@ describe('Dashboard PDF export', () => {
 
     expect(page.reportErrorMessage).toContain('Не удалось');
     expect(page.reportGenerating).toBe(false);
+  });
+});
+
+describe('Dashboard linked filters', () => {
+  it('reloads summary and activity for the same scope and limits the visible documents', () => {
+    const page = Object.create(Dashboard.prototype) as Dashboard;
+    const getDashboard = vi.fn().mockReturnValue(of({ totalDocuments: 1 }));
+    const getActivity = vi.fn().mockReturnValue(of({ days: 90, activity: [], timeActivity: [] }));
+    Object.assign(page, {
+      workspaceService: {
+        getDashboard,
+        getActivity,
+        getDocuments: () => of([
+          { documentId: 1, documentType: 'CONTRACT', status: 'VERIFIED', expirationStatus: 'ACTIVE' },
+          { documentId: 2, documentType: 'APPENDIX', status: 'VERIFIED', expirationStatus: 'ACTIVE' }
+        ])
+      },
+      authService: { getCurrentUser: () => ({ role: 'ADMIN' }) },
+      changeDetectorRef: { markForCheck: vi.fn() },
+      filters: { type: '', status: '', expirationStatus: '' },
+      selectedActivityDays: 90,
+      approvalSteps: []
+    });
+
+    page.setFilter('type', 'CONTRACT');
+
+    expect(getDashboard).toHaveBeenCalledWith('CONTRACT', '', '');
+    expect(getActivity).toHaveBeenCalledWith(90, 'CONTRACT', '', '');
+    expect(page.documents.map(document => document.documentId)).toEqual([1]);
+    expect(page.dashboard.totalDocuments).toBe(1);
+  });
+});
+
+describe('Dashboard report builder', () => {
+  it('loads report templates saved for this account on the server', () => {
+    const page = Object.create(Dashboard.prototype) as Dashboard;
+    Object.assign(page, {
+      authService: { getCurrentUser: () => ({ userId: 78 }) },
+      reportSectionOptions: [
+        { code: 'overview' }, { code: 'structure' }, { code: 'approvals' }, { code: 'worklist' }
+      ],
+      savedReportTemplates: [],
+      workspaceService: {
+        getReportTemplates: () => of([{ name: 'Для юриста', sections: ['overview', 'approvals'] }]),
+        saveReportTemplate: vi.fn().mockReturnValue(of({}))
+      },
+      changeDetectorRef: { markForCheck: vi.fn() }
+    });
+
+    page.loadSavedReportTemplates();
+    page.chooseReportTemplate('saved:Для юриста');
+
+    expect(page.reportSections).toEqual(['overview', 'approvals']);
+    localStorage.removeItem('docflow.report-templates.78');
+  });
+
+  it('sends a saved report template to the server', () => {
+    const page = Object.create(Dashboard.prototype) as Dashboard;
+    const saveReportTemplate = vi.fn().mockReturnValue(of({}));
+    Object.assign(page, {
+      authService: { getCurrentUser: () => ({ userId: 79 }) },
+      reportSectionOptions: [{ code: 'overview' }, { code: 'approvals' }],
+      reportSections: ['overview', 'approvals'],
+      reportTemplateName: 'Мой отчёт', savedReportTemplates: [],
+      workspaceService: { saveReportTemplate }
+    });
+
+    page.saveReportTemplate();
+
+    expect(saveReportTemplate).toHaveBeenCalledWith({
+      name: 'Мой отчёт', sections: ['overview', 'approvals']
+    });
+    localStorage.removeItem('docflow.report-templates.79');
+  });
+
+  it('uses a preset and then exports the selected custom sections', async () => {
+    const page = Object.create(Dashboard.prototype) as Dashboard;
+    const download = vi.fn().mockResolvedValue(undefined);
+    Object.assign(page, {
+      dashboard: { totalDocuments: 0 }, documents: [], activity: null,
+      filters: { type: 'CONTRACT', status: '', expirationStatus: '' },
+      selectedActivityDays: 90, loading: false, activityLoading: false,
+      reportSectionOptions: [
+        { code: 'overview' }, { code: 'structure' }, { code: 'approvals' }, { code: 'worklist' }
+      ],
+      typeOptions: [{ code: 'CONTRACT', label: 'Договор' }], expirationOptions: [],
+      reportGenerating: false, reportErrorMessage: '',
+      authService: { getCurrentUser: () => ({ role: 'ADMIN', fullName: 'Администратор' }) },
+      reportExporter: { download }, changeDetectorRef: { markForCheck: vi.fn() }
+    });
+
+    page.chooseReportTemplate('operations');
+    expect(page.reportSections).toEqual(['overview', 'structure', 'worklist']);
+    page.toggleReportSection('structure', false);
+    await page.exportReport();
+
+    expect(download).toHaveBeenCalledWith(expect.objectContaining({
+      sections: ['overview', 'worklist'], filterLabel: expect.stringContaining('Договор')
+    }));
+  });
+
+  it('saves and reloads a named template for the current user', () => {
+    const storageKey = 'docflow.report-templates.77';
+    localStorage.removeItem(storageKey);
+    const options = [
+      { code: 'overview' }, { code: 'structure' }, { code: 'approvals' }, { code: 'worklist' }
+    ];
+    const page = Object.create(Dashboard.prototype) as Dashboard;
+    Object.assign(page, {
+      authService: { getCurrentUser: () => ({ userId: 77 }) },
+      reportSectionOptions: options, reportSections: ['overview', 'approvals'],
+      reportTemplateName: 'Сводка юриста', savedReportTemplates: []
+    });
+
+    page.saveReportTemplate();
+    const reopened = Object.create(Dashboard.prototype) as Dashboard;
+    Object.assign(reopened, {
+      authService: { getCurrentUser: () => ({ userId: 77 }) },
+      reportSectionOptions: options, savedReportTemplates: []
+    });
+    reopened.loadSavedReportTemplates();
+    reopened.chooseReportTemplate('saved:Сводка юриста');
+
+    expect(reopened.reportSections).toEqual(['overview', 'approvals']);
+    localStorage.removeItem(storageKey);
   });
 });

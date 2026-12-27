@@ -7,6 +7,8 @@ import by.bsuir.docflow.docflow_backend.workflow.dto.ManualReviewResponse;
 import by.bsuir.docflow.docflow_backend.intelligence.model.AiProcessingResult;
 import by.bsuir.docflow.docflow_backend.documents.model.Document;
 import by.bsuir.docflow.docflow_backend.workflow.model.DocumentRoute;
+import by.bsuir.docflow.docflow_backend.workflow.model.ClassificationFeedback;
+import by.bsuir.docflow.docflow_backend.workflow.repository.ClassificationFeedbackRepository;
 import by.bsuir.docflow.docflow_backend.documents.model.enums.DocumentAuditEventType;
 import by.bsuir.docflow.docflow_backend.documents.model.enums.DocumentStatus;
 import by.bsuir.docflow.docflow_backend.documents.model.enums.DocumentType;
@@ -28,6 +30,7 @@ public class DocumentReviewService {
     private final DocumentMetadataExtractionService
             documentMetadataExtractionService;
     private final DocumentAuditService documentAuditService;
+    private final ClassificationFeedbackRepository classificationFeedbackRepository;
 
     public DocumentReviewService(
             DocumentRepository documentRepository,
@@ -35,7 +38,8 @@ public class DocumentReviewService {
             AiProcessingResultRepository aiProcessingResultRepository,
             DocumentMetadataExtractionService
                     documentMetadataExtractionService,
-            DocumentAuditService documentAuditService
+            DocumentAuditService documentAuditService,
+            ClassificationFeedbackRepository classificationFeedbackRepository
     ) {
         this.documentRepository =
                 documentRepository;
@@ -51,13 +55,15 @@ public class DocumentReviewService {
 
         this.documentAuditService =
                 documentAuditService;
+        this.classificationFeedbackRepository = classificationFeedbackRepository;
     }
 
     /** подтверждает или исправляет тип документа после неуверенного AI-анализа. */
     @Transactional
     public ManualReviewResponse review(
             Long documentId,
-            ManualReviewRequest request
+            ManualReviewRequest request,
+            Long reviewerUserId
     ) {
 
         Document document =
@@ -92,9 +98,7 @@ public class DocumentReviewService {
         }
 
         AiProcessingResult latestAiResult =
-                getLatestAiResult(
-                        document.getId()
-                );
+                getLatestAiResult(document);
 
         DocumentType predictedType =
                 latestAiResult == null
@@ -107,6 +111,18 @@ public class DocumentReviewService {
         boolean classificationConfirmed =
                 predictedType != null
                         && predictedType == selectedType;
+
+        ClassificationFeedback feedback = new ClassificationFeedback();
+        feedback.setDocumentId(document.getId());
+        feedback.setSourceFileId(document.getFile() == null ? null : document.getFile().getId());
+        feedback.setAiResultId(latestAiResult == null ? null : latestAiResult.getId());
+        feedback.setPredictedType(predictedType);
+        feedback.setFinalType(selectedType);
+        feedback.setConfidence(latestAiResult == null ? null : latestAiResult.getConfidence());
+        feedback.setModelVersion(latestAiResult == null ? null : latestAiResult.getModelVersion());
+        feedback.setReviewerUserId(reviewerUserId);
+        feedback.setConfirmed(classificationConfirmed);
+        classificationFeedbackRepository.save(feedback);
 
         document.setDocumentType(
                 selectedType
@@ -175,13 +191,13 @@ public class DocumentReviewService {
         );
     }
 
-    private AiProcessingResult getLatestAiResult(
-            Long documentId
-    ) {
-
+    private AiProcessingResult getLatestAiResult(Document document) {
+        Long fileId = document.getFile() == null
+                ? null : document.getFile().getId();
+        if (fileId == null) return null;
         return aiProcessingResultRepository
-                .findFirstByDocumentIdOrderByCreatedAtDesc(
-                        documentId
+                .findFirstByDocumentIdAndSourceFileIdOrderByCreatedAtDescIdDesc(
+                        document.getId(), fileId
                 )
                 .orElse(null);
     }

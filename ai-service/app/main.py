@@ -1,4 +1,7 @@
 import asyncio
+import asyncio
+import hmac
+import os
 from concurrent.futures import ThreadPoolExecutor
 from threading import BoundedSemaphore
 
@@ -13,8 +16,15 @@ from app.services.pdf_text_extractor import PdfTextExtractor
 MAX_FILE_SIZE = 20 * 1024 * 1024
 CONFIDENCE_THRESHOLD = 0.80
 
+
+def verify_internal_token(provided: str | None) -> None:
+    """допускает внутренние запросы только с общим секретом, если он настроен."""
+    expected = os.environ.get("DOCFLOW_AI_INTERNAL_TOKEN", "")
+    if expected and not hmac.compare_digest(provided or "", expected):
+        raise HTTPException(status_code=403, detail="Недоступный внутренний запрос")
+
 # обрабатываем PDF в одном потоке, чтобы OCR не блокировал ответы API.
-# второй одновременный запрос получает отказ, а не ждёт в очереди.
+
 PDF_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="pdf-processing")
 PDF_SLOT = BoundedSemaphore(1)
 
@@ -120,9 +130,11 @@ def classify_text(
 
 @app.post("/analyze-risks-text")
 def analyze_risks_text(
-    request: RiskAnalysisRequest
+    request: RiskAnalysisRequest,
+    x_docflow_token: str | None = Header(default=None, alias="X-DocFlow-Token"),
 ) -> dict:
     """проверяет текст договора на рискованные условия."""
+    verify_internal_token(x_docflow_token)
     try:
         result = contract_risk_analyzer.analyze(
             request.text,
@@ -167,12 +179,14 @@ async def analyze_document(
 @app.post("/internal/analyze")
 async def internal_analyze_document(
     request: Request,
+    x_docflow_token: str | None = Header(default=None, alias="X-DocFlow-Token"),
     x_filename: str | None = Header(
         default=None,
         alias="X-Filename",
     ),
 ) -> dict:
     """принимает PDF от основного сервера в теле внутреннего запроса."""
+    verify_internal_token(x_docflow_token)
     content_type = request.headers.get(
         "content-type",
         "",
@@ -186,7 +200,12 @@ async def internal_analyze_document(
             detail="Ожидается Content-Type application/pdf",
         )
 
-    file_bytes = await request.body()
+    file_bytes = bytearray()
+    async for chunk in request.stream():
+        if len(file_bytes) + len(chunk) > MAX_FILE_SIZE:
+            raise HTTPException(status_code=400, detail="Размер файла превышает 20 МБ")
+        file_bytes.extend(chunk)
+    file_bytes = bytes(file_bytes)
 
     validate_pdf_bytes(file_bytes)
 
@@ -234,6 +253,7 @@ def analyze_pdf_content(
             "reviewRequired": True,
             "modelVersion": None,
             "probabilities": None,
+            "explanation": None,
             "text": "",
             "pageTexts": extraction_result["page_texts"],
         }
@@ -283,6 +303,8 @@ def analyze_pdf_content(
             formatted["modelVersion"],
         "probabilities":
             formatted["probabilities"],
+        "explanation":
+            formatted["explanation"],
         "text":
             extraction_result["text"],
         "pageTexts": extraction_result["page_texts"],
@@ -314,7 +336,8 @@ async def read_and_validate_pdf(
             detail="Недопустимый MIME-тип файла",
         )
 
-    file_bytes = await file.read()
+    # ограничиваем память до проверки размера, даже если клиент прислал большой файл.
+    file_bytes = await file.read(MAX_FILE_SIZE + 1)
 
     validate_pdf_bytes(file_bytes)
 
@@ -383,4 +406,5 @@ def format_classification_result(
             for label, probability
             in result["probabilities"].items()
         },
+        "explanation": result["explanation"],
     }

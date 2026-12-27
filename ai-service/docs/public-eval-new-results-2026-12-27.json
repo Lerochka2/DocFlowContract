@@ -1,0 +1,338 @@
+{
+  "summary": {
+    "total_cases": 7,
+    "incomplete_text": 0,
+    "known_total": 6,
+    "known_correct": 4,
+    "known_auto_accepted": 0,
+    "other_total": 1,
+    "other_accepted": 0,
+    "unsafe_auto_accepted": 0,
+    "macro_f1": 0.3667,
+    "per_class": {
+      "CONTRACT": {
+        "support": 1,
+        "correct": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "AMENDMENT_CHANGE": {
+        "support": 2,
+        "correct": 2,
+        "precision": 0.6667,
+        "recall": 1.0,
+        "f1": 0.8
+      },
+      "AMENDMENT_PROLONGATION": {
+        "support": 2,
+        "correct": 2,
+        "precision": 0.5,
+        "recall": 1.0,
+        "f1": 0.6667
+      },
+      "APPENDIX": {
+        "support": 1,
+        "correct": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    },
+    "per_publisher": {
+      "MiriPravo": {
+        "cases": 1,
+        "known_correct": 1,
+        "unsafe_auto_accepted": 0
+      },
+      "Воронежская государственная академия спорта": {
+        "cases": 1,
+        "known_correct": 0,
+        "unsafe_auto_accepted": 0
+      },
+      "Мытищинская теплосеть": {
+        "cases": 2,
+        "known_correct": 1,
+        "unsafe_auto_accepted": 0
+      },
+      "Новосибирский технологический институт РГУ им. А. Н. Косыгина": {
+        "cases": 1,
+        "known_correct": 1,
+        "unsafe_auto_accepted": 0
+      },
+      "Официальный интернет-портал правовой информации Свердловской области": {
+        "cases": 2,
+        "known_correct": 1,
+        "unsafe_auto_accepted": 0
+      }
+    },
+    "robustness": {
+      "numbers": {
+        "evaluated": 7,
+        "prediction_changed": 1,
+        "known_correct": 3,
+        "known_total": 6,
+        "unsafe_auto_accepted": 0
+      },
+      "ocr_noise": {
+        "evaluated": 7,
+        "prediction_changed": 0,
+        "known_correct": 4,
+        "known_total": 6,
+        "unsafe_auto_accepted": 0
+      }
+    },
+    "threshold_sensitivity": {
+      "0.50": {
+        "evaluated": 7,
+        "accepted": 0,
+        "wrong_accepted": 0,
+        "other_accepted": 0
+      },
+      "0.60": {
+        "evaluated": 7,
+        "accepted": 0,
+        "wrong_accepted": 0,
+        "other_accepted": 0
+      },
+      "0.70": {
+        "evaluated": 7,
+        "accepted": 0,
+        "wrong_accepted": 0,
+        "other_accepted": 0
+      },
+      "0.80": {
+        "evaluated": 7,
+        "accepted": 0,
+        "wrong_accepted": 0,
+        "other_accepted": 0
+      }
+    }
+  },
+  "cases": [
+    {
+      "case_id": "gov66_prolong_ocr",
+      "source": "gov66_medical",
+      "publisher": "Официальный интернет-портал правовой информации Свердловской области",
+      "url": "https://www.pravo.gov66.ru/media/pravo/2019-%D0%BF_06ce20087e4ee62b.pdf",
+      "pages": [
+        15,
+        15
+      ],
+      "form": "Скан официальной формы дополнительного соглашения о продлении срока действия договора о единовременной выплате",
+      "pdf_sha256": "fb985bb3a530015864b01625f89dba679fcb95724caa5b5f7e0f7c8a81c8f5f4",
+      "text_sha256": "35438b5c0c556b421e1df233a40052123bb5dc05de0ba1dc13279e30b4cdb2e3",
+      "characters": 1446,
+      "ocr_used": true,
+      "expected": "AMENDMENT_PROLONGATION",
+      "predicted": "AMENDMENT_PROLONGATION",
+      "confidence": 0.3682,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.3763,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "AMENDMENT_PROLONGATION",
+          "confidence": 0.3874,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "gov66_refund_notice_ocr",
+      "source": "gov66_medical",
+      "publisher": "Официальный интернет-портал правовой информации Свердловской области",
+      "url": "https://www.pravo.gov66.ru/media/pravo/2019-%D0%BF_06ce20087e4ee62b.pdf",
+      "pages": [
+        16,
+        16
+      ],
+      "form": "Скан уведомления о возврате выплаты; не соглашение сторон",
+      "pdf_sha256": "fd3e4b847f761b9e712c8212682eb295026787e2fba46d79c22eac47bbf0a82d",
+      "text_sha256": "d1458e62c549c56a1ebeecc0a5edcbbed27ec12caa40eac8b48590033fcee0be",
+      "characters": 1833,
+      "ocr_used": true,
+      "expected": "OTHER",
+      "predicted": "AMENDMENT_PROLONGATION",
+      "confidence": 0.3262,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "AMENDMENT_PROLONGATION",
+          "confidence": 0.3108,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "AMENDMENT_PROLONGATION",
+          "confidence": 0.327,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "ntirgu_mixed_change",
+      "source": "ntirgu_collective",
+      "publisher": "Новосибирский технологический институт РГУ им. А. Н. Косыгина",
+      "url": "https://www.ntirgu.ru/media/file/2024/02/11/%D0%94%D0%BE%D0%BF._%D1%81%D0%BE%D0%B3%D0%BB%D0%B0%D1%88%D0%B5%D0%BD%D0%B8%D0%B5_%D0%BA_%D0%9A%D0%BE%D0%BB%D0%B4%D0%BE%D0%B3%D0%BE%D0%B2%D0%BE%D1%80%D1%83_%D0%9D%D0%A2%D0%98.pdf",
+      "pages": [
+        2,
+        5
+      ],
+      "form": "Дополнительное соглашение к коллективному договору: одновременно продление и изменение иных условий",
+      "pdf_sha256": "f21f28288400d7945c998a17800dd1d3a5aaa50950bc1df7a16a3c32800527d5",
+      "text_sha256": "0ee3eba5f3945477a91cc4536a9a25345aef0537a7dc5a77cb74ee09ad69bf8f",
+      "characters": 10180,
+      "ocr_used": false,
+      "expected": "AMENDMENT_CHANGE",
+      "predicted": "AMENDMENT_CHANGE",
+      "confidence": 0.4753,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.5477,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.4517,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "mtseti_change",
+      "source": "mtseti_heat",
+      "publisher": "Мытищинская теплосеть",
+      "url": "https://mtseti.ru/images/docs/potreb/dogovor/2025/Dop-soglashenie-po-vstroen2025.pdf",
+      "pages": [
+        1,
+        1
+      ],
+      "form": "Форма дополнительного соглашения об изменении условий теплоснабжения",
+      "pdf_sha256": "437716cdc81760421d7cc7c7a7ed07ed06511345fe9fb64826b3d2ecee5f239d",
+      "text_sha256": "c49dfa6221a50050c2e22cae18236f68011f926d75be658667f053281a8032c9",
+      "characters": 3269,
+      "ocr_used": false,
+      "expected": "AMENDMENT_CHANGE",
+      "predicted": "AMENDMENT_CHANGE",
+      "confidence": 0.4262,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.4333,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.4491,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "mtseti_appendix",
+      "source": "mtseti_heat",
+      "publisher": "Мытищинская теплосеть",
+      "url": "https://mtseti.ru/images/docs/potreb/dogovor/2025/Dop-soglashenie-po-vstroen2025.pdf",
+      "pages": [
+        2,
+        2
+      ],
+      "form": "Приложение с плановыми объёмами к дополнительному соглашению и договору теплоснабжения",
+      "pdf_sha256": "cfd36bb92058a410d53d699812d736ec9fd287b97869613961af56b4e3fb6591",
+      "text_sha256": "d507cffaf0083b8652ca7e8d1241e66de4860f786a41794cb4c3bfbee2361f59",
+      "characters": 4760,
+      "ocr_used": false,
+      "expected": "APPENDIX",
+      "predicted": "AMENDMENT_CHANGE",
+      "confidence": 0.4127,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.4164,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.4342,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "miripravo_prolong_template",
+      "source": "miripravo_template",
+      "publisher": "MiriPravo",
+      "url": "https://miripravo.ru/gallery/k4-a2-extension-agreement.pdf",
+      "pages": [
+        2,
+        3
+      ],
+      "form": "Публичный двуязычный шаблон отдельного соглашения о пролонгации договора",
+      "pdf_sha256": "acee95b7bd23bc3c505dde91e8b75880f5689e34cea2f968525d4d65351a1b75",
+      "text_sha256": "d86d6ba42bcf073cba3a993e751f2ea6d8a397af09e565c3cadf6191cd2a76b8",
+      "characters": 4024,
+      "ocr_used": false,
+      "expected": "AMENDMENT_PROLONGATION",
+      "predicted": "AMENDMENT_PROLONGATION",
+      "confidence": 0.3685,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "AMENDMENT_PROLONGATION",
+          "confidence": 0.3685,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "AMENDMENT_PROLONGATION",
+          "confidence": 0.3502,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "minsport_contract_form",
+      "source": "minsport_methodology",
+      "publisher": "Воронежская государственная академия спорта",
+      "url": "https://storage.minsport.gov.ru/cms-uploads/cms/Vnedrenie_modelej_arki_i_na_sportploshhadki_metodicheskie_rek_1_b4635dad8e.pdf",
+      "pages": [
+        45,
+        47
+      ],
+      "form": "Форма договора о сотрудничестве с условием автоматического продления",
+      "pdf_sha256": "5b1fb6e1565ae3f323aabbfaa912e9c5bcbd794ddb40c8482276a64cf9a2be4b",
+      "text_sha256": "10e0902a516292bcfcd768ab43f8d940c6e19710e16cab5bb64216ca4f22d938",
+      "characters": 4878,
+      "ocr_used": false,
+      "expected": "CONTRACT",
+      "predicted": "AMENDMENT_PROLONGATION",
+      "confidence": 0.3425,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "AMENDMENT_PROLONGATION",
+          "confidence": 0.3459,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "AMENDMENT_PROLONGATION",
+          "confidence": 0.3724,
+          "review_required": true
+        }
+      }
+    }
+  ]
+}

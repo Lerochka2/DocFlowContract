@@ -1,0 +1,43 @@
+:host { display: block; min-width: 0; }
+.explanation { min-width: 0; margin-top: 20px; padding: 20px; border: 1px solid #dbe7f7; border-radius: 16px; background: #f8fbff; color: #233c63; }
+.explanation-heading h3 { margin: 6px 0 10px; color: #0f2e5e; font-size: 1.12em; }
+.explanation-note { margin: 0 0 16px; color: #526b8c; line-height: 1.5; }
+.retry-explanation { padding: 8px 12px; border: 1px solid #377cf0; border-radius: 8px; background: #fff; color: #174e9b; font: inherit; font-weight: 650; cursor: pointer; }
+.retry-explanation:hover { background: #eaf2ff; }
+.probability-list { display: grid; gap: 10px; min-width: 0; padding: 14px; border: 1px solid #e4ebf5; border-radius: 12px; background: #fff; }
+.probability-row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(64px, 2fr) 42px; align-items: center; gap: 10px; min-width: 0; font-size: .88em; }
+.probability-row > span { overflow-wrap: anywhere; }
+.probability-track, .contribution-track { height: 8px; overflow: hidden; border-radius: 999px; background: #e7eef8; }
+.probability-track i, .contribution-track i { display: block; height: 100%; border-radius: inherit; background: #377cf0; }
+.probability-row strong { text-align: right; color: #143d78; }
+.scale-note { margin: 8px 0 0; color: #60728d; font-size: .8em; line-height: 1.4; }
+h4 { margin: 19px 0 10px; color: #174574; font-size: .98em; }
+.evidence-list { display: grid; gap: 9px; min-width: 0; }
+.evidence-row { min-width: 0; border: 1px solid #e0e9f5; border-radius: 11px; background: #fff; }
+.evidence-row summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 12px 14px; list-style: none; cursor: pointer; }
+.evidence-row summary::-webkit-details-marker, .explanation-help summary::-webkit-details-marker { display: none; }
+.evidence-row summary::marker, .explanation-help summary::marker { content: ''; }
+.feature-label { min-width: 0; color: #254d83; font-size: .88em; font-weight: 650; overflow-wrap: anywhere; }
+.evidence-action { flex: none; color: #356bb3; font-size: .78em; text-align: right; }
+.evidence-hide { display: none; }
+.evidence-row[open] .evidence-show { display: none; }
+.evidence-row[open] .evidence-hide { display: inline; }
+.evidence-detail { padding: 0 14px 13px; }
+.source-label { margin: 0 0 5px; color: #60728d; font-size: .78em; }
+.evidence-row blockquote { margin: 0 0 10px; overflow-wrap: anywhere; line-height: 1.45; }
+.evidence-row mark { padding: 1px 3px; border-radius: 3px; background: #dceaff; color: #174e9b; font-weight: 650; }
+.evidence-row small { display: block; margin-top: 5px; color: #60728d; }
+.opposing .contribution-track i { background: #d59042; }
+.opposing mark { background: #fff0d8; color: #885715; }
+.explanation-help { margin-top: 16px; border-top: 1px solid #dbe7f7; padding-top: 12px; color: #526b8c; font-size: .85em; line-height: 1.45; }
+.explanation-help summary { width: fit-content; color: #245c9c; font-weight: 650; cursor: pointer; }
+.explanation-help p { margin: 9px 0 0; }
+.explanation-caution { margin: 15px 0 0; color: #667992; font-size: .82em; line-height: 1.45; }
+summary:focus-visible, .retry-explanation:focus-visible { outline: 3px solid #377cf0; outline-offset: 3px; }
+@media (max-width: 540px) {
+  .explanation { padding: 14px; }
+  .probability-row { grid-template-columns: minmax(0, 1fr) 42px; }
+  .probability-track { grid-column: 1 / -1; grid-row: 2; }
+  .evidence-row summary { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .evidence-action { text-align: left; }
+}

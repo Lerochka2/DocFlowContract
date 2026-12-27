@@ -1,0 +1,51 @@
+# дополнительная локальная конфигурация для демонстрации распределения задач.
+services:
+  ai-replica:
+    image: docflow-contract-ai:latest
+    environment:
+      DOCFLOW_AI_INTERNAL_TOKEN: ${DOCFLOW_AI_INTERNAL_TOKEN:?Use the DocFlow launcher first}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  backend:
+    environment:
+      APP_AI_BASE_URLS: http://ai:8000,http://ai-replica:8000
+    depends_on:
+      ai-replica:
+        condition: service_healthy
+
+  batch-worker:
+    image: docflow-contract-backend:latest
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/docflow_contract
+      SPRING_DATASOURCE_USERNAME: docflow
+      SPRING_DATASOURCE_PASSWORD: ${DOCFLOW_DB_PASSWORD:?Use the DocFlow launcher first}
+      APP_AI_BASE_URLS: http://ai:8000,http://ai-replica:8000
+      APP_AI_INTERNAL_TOKEN: ${DOCFLOW_AI_INTERNAL_TOKEN:?Use the DocFlow launcher first}
+      DOCFLOW_STORAGE_PATH: /app/storage
+      DOCFLOW_JWT_SECRET: ${DOCFLOW_JWT_SECRET:?Use the DocFlow launcher first}
+      DOCFLOW_ADMIN_PASSWORD: ${DOCFLOW_ADMIN_PASSWORD:?Use the DocFlow launcher first}
+      DOCFLOW_OPERATOR_PASSWORD: ${DOCFLOW_OPERATOR_PASSWORD:?Use the DocFlow launcher first}
+      DOCFLOW_LAWYER_PASSWORD: ${DOCFLOW_LAWYER_PASSWORD:?Use the DocFlow launcher first}
+      DOCFLOW_MANAGER_PASSWORD: ${DOCFLOW_MANAGER_PASSWORD:?Use the DocFlow launcher first}
+      DOCFLOW_MAIL_USERNAME: ${DOCFLOW_MAIL_USERNAME:-}
+      DOCFLOW_MAIL_PASSWORD: ${DOCFLOW_MAIL_PASSWORD:-}
+    volumes:
+      - ${DOCFLOW_STORAGE_VOLUME:-./storage}:/app/storage
+    depends_on:
+      backend:
+        condition: service_healthy
+      ai-replica:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 24
+      start_period: 90s
+    restart: unless-stopped

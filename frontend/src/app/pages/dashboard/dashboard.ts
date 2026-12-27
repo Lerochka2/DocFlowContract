@@ -30,6 +30,9 @@ import {
   WorkspaceService
 } from '../../core/workspace/workspace.service';
 import { DashboardReportExporter } from './dashboard-report-exporter';
+import type { DashboardReportSection } from './dashboard-report';
+import { countFilterOptions, DashboardFilterKey, DashboardFilters, filterDashboardDocuments } from './dashboard-filters';
+import { buildDashboardInsights, forecastWeeklyActivity } from './dashboard-insights';
 import { buildWorkQueue, DashboardWorkItem } from './dashboard-work-queue';
 
 /** хранит активность за одну клетку календарного графика. */
@@ -67,7 +70,7 @@ interface ActivityTimeDay {
   selector: 'app-dashboard',
   standalone: true,
   templateUrl: './dashboard.html',
-  styleUrl: './dashboard.scss'
+  styleUrls: ['./dashboard.scss', './dashboard-analytics.scss']
 })
 export class Dashboard implements OnInit {
 
@@ -112,6 +115,15 @@ export class Dashboard implements OnInit {
   };
 
   documents: WorkspaceDocument[] = [];
+  allDocuments: WorkspaceDocument[] = [];
+  filters: DashboardFilters = { type: '', status: '', expirationStatus: '' };
+  private optionCountsCache: {
+    documents: WorkspaceDocument[];
+    key: string;
+    counts: Record<DashboardFilterKey, Record<string, number | undefined>>;
+  } | null = null;
+  private dashboardRequestId = 0;
+  private activityRequestId = 0;
   approvalSteps: ApprovalStep[] = [];
   queueLoading = false;
   queueErrorMessage = '';
@@ -126,6 +138,175 @@ export class Dashboard implements OnInit {
   activityErrorMessage = '';
   reportGenerating = false;
   reportErrorMessage = '';
+  reportTemplate = 'full';
+  reportSections: DashboardReportSection[] = ['overview', 'structure', 'approvals', 'worklist'];
+  reportTemplateName = '';
+  savedReportTemplates: { name: string; sections: DashboardReportSection[] }[] = [];
+  readonly reportSectionOptions: { code: DashboardReportSection; label: string }[] = [
+    { code: 'overview', label: 'Сводка и активность' },
+    { code: 'structure', label: 'Типы и этапы' },
+    { code: 'approvals', label: 'Согласование и риски' },
+    { code: 'worklist', label: 'Документы и выводы' }
+  ];
+
+  chooseReportTemplate(value: string): void {
+    this.reportTemplate = value;
+    const presets: Record<string, DashboardReportSection[]> = {
+      full: ['overview', 'structure', 'approvals', 'worklist'],
+      management: ['overview', 'approvals', 'worklist'],
+      operations: ['overview', 'structure', 'worklist']
+    };
+    const saved = value.startsWith('saved:')
+      ? this.savedReportTemplates.find(template => template.name === value.slice(6))
+      : undefined;
+    const sections = presets[value] ?? saved?.sections;
+    if (sections) this.reportSections = [...sections];
+  }
+
+  toggleReportSection(section: DashboardReportSection, checked: boolean): void {
+    const selected = new Set(this.reportSections);
+    if (checked) selected.add(section); else selected.delete(section);
+    this.reportSections = this.reportSectionOptions.map(option => option.code).filter(code => selected.has(code));
+    this.reportTemplate = 'custom';
+  }
+
+  get reportFilterLabel(): string {
+    const filters = this.filters ?? { type: '', status: '', expirationStatus: '' };
+    const labels = [
+      this.typeOptions.find(option => option.code === filters.type)?.label,
+      filters.status ? this.getStatusLabel(filters.status) : '',
+      this.expirationOptions.find(option => option.code === filters.expirationStatus)?.label
+    ].filter(Boolean);
+    return labels.length ? `Фильтры: ${labels.join(', ')}` : '';
+  }
+
+  private get reportStorageKey(): string {
+    return `docflow.report-templates.${this.authService.getCurrentUser()?.userId ?? 'local'}`;
+  }
+
+  loadSavedReportTemplates(): void {
+    let localTemplates: { name: string; sections: DashboardReportSection[] }[] = [];
+    try {
+      const stored = JSON.parse(localStorage.getItem(this.reportStorageKey) ?? '[]') as unknown;
+      if (Array.isArray(stored)) localTemplates = this.validReportTemplates(stored);
+    } catch {
+      localTemplates = [];
+    }
+    this.savedReportTemplates = localTemplates;
+    this.workspaceService?.getReportTemplates?.().subscribe({
+      next: serverTemplates => {
+        const server = this.validReportTemplates(serverTemplates);
+        const names = new Set(server.map(template => template.name));
+        const onlyLocal = this.savedReportTemplates.filter(template => !names.has(template.name));
+        this.savedReportTemplates = [...server, ...onlyLocal];
+        try {
+          localStorage.setItem(this.reportStorageKey, JSON.stringify(this.savedReportTemplates));
+        } catch {
+          // шаблоны всё равно доступны через сервер.
+        }
+        for (const template of onlyLocal) {
+          this.workspaceService.saveReportTemplate(template).subscribe({ error: () => {} });
+        }
+        this.changeDetectorRef?.markForCheck();
+      },
+      error: () => {}
+    });
+  }
+
+  private validReportTemplates(value: unknown): { name: string; sections: DashboardReportSection[] }[] {
+    if (!Array.isArray(value)) return [];
+    const allowed = new Set(this.reportSectionOptions.map(option => option.code));
+    return value.filter((item): item is { name: string; sections: DashboardReportSection[] } =>
+      !!item && typeof item.name === 'string' && item.name.trim().length > 0 && item.name.length <= 60 &&
+      Array.isArray(item.sections) && item.sections.length > 0 &&
+      item.sections.every((section: unknown) => allowed.has(section as DashboardReportSection))
+    );
+  }
+
+  saveReportTemplate(): void {
+    const name = this.reportTemplateName.trim().slice(0, 60);
+    if (!name || this.reportSections.length === 0) {
+      this.reportErrorMessage = 'Укажите название и выберите хотя бы один раздел.';
+      return;
+    }
+    const other = this.savedReportTemplates.filter(template => template.name !== name);
+    const templates = [...other, { name, sections: [...this.reportSections] }];
+    try {
+      localStorage.setItem(this.reportStorageKey, JSON.stringify(templates));
+    } catch {
+      // сервер остаётся основным местом хранения, даже если браузер запретил localStorage.
+    }
+    this.savedReportTemplates = templates;
+    this.reportTemplate = `saved:${name}`;
+    this.reportTemplateName = '';
+    this.reportErrorMessage = '';
+    this.workspaceService?.saveReportTemplate?.({ name, sections: [...this.reportSections] }).subscribe({
+      error: () => {
+        this.reportErrorMessage = 'Шаблон пока сохранён только в этом браузере. Повторите сохранение позже.';
+        this.changeDetectorRef?.markForCheck();
+      }
+    });
+  }
+
+  readonly typeOptions = [
+    { code: 'CONTRACT', label: 'Договор' },
+    { code: 'APPENDIX', label: 'Приложение' },
+    { code: 'AMENDMENT_CHANGE', label: 'Доп. соглашение: изменение' },
+    { code: 'AMENDMENT_PROLONGATION', label: 'Доп. соглашение: продление' }
+  ];
+
+  get statusOptions(): { code: string; label: string }[] {
+    return [...new Set(this.allDocuments.map(document => document.status).filter((code): code is string => !!code))]
+      .sort().map(code => ({ code, label: this.getStatusLabel(code) }));
+  }
+
+  readonly expirationOptions = [
+    { code: 'ACTIVE', label: 'Действует' },
+    { code: 'EXPIRING_SOON', label: 'Скоро истекает' },
+    { code: 'EXPIRED', label: 'Срок истёк' },
+    { code: 'NOT_SPECIFIED', label: 'Срок не указан' }
+  ];
+
+  get filterOptionCounts(): Record<DashboardFilterKey, Record<string, number | undefined>> {
+    const documents = this.allDocuments ?? [];
+    const filters = this.filters ?? { type: '', status: '', expirationStatus: '' };
+    const key = `${filters.type}|${filters.status}|${filters.expirationStatus}`;
+    if (this.optionCountsCache?.documents === documents && this.optionCountsCache.key === key) {
+      return this.optionCountsCache.counts;
+    }
+    const counts = countFilterOptions(documents, filters);
+    this.optionCountsCache = { documents, key, counts };
+    return counts;
+  }
+
+  get filtersActive(): boolean {
+    return !!(this.filters.type || this.filters.status || this.filters.expirationStatus);
+  }
+
+  get automaticInsights(): string[] {
+    return buildDashboardInsights(this.dashboard);
+  }
+
+  get activityForecast(): ReturnType<typeof forecastWeeklyActivity> {
+    return forecastWeeklyActivity(this.activityLoading ? null : this.activity);
+  }
+
+  setFilter(key: DashboardFilterKey, value: string): void {
+    if (this.filters[key] === value) return;
+    this.filters = { ...this.filters, [key]: value };
+    this.showAllWorkItems = false;
+    this.heatmapTooltip = '';
+    this.loadDashboard();
+    this.loadActivity();
+  }
+
+  resetFilters(): void {
+    if (!this.filtersActive) return;
+    this.filters = { type: '', status: '', expirationStatus: '' };
+    this.showAllWorkItems = false;
+    this.loadDashboard();
+    this.loadActivity();
+  }
 
   constructor(
     private readonly workspaceService: WorkspaceService,
@@ -160,6 +341,7 @@ export class Dashboard implements OnInit {
     return `${this.getActivityCellTooltip(date, count)} · Нагрузка: ${this.getHeatmapLoadLabel(count)}`;
   }
   ngOnInit(): void {
+    this.loadSavedReportTemplates();
     this.loadDashboard();
     this.loadActivity();
   }
@@ -167,6 +349,10 @@ export class Dashboard implements OnInit {
   /** формирует отчёт по загруженным показателям и выбранному периоду активности. */
   async exportReport(): Promise<void> {
     if (this.loading || this.reportGenerating) return;
+    if (this.reportSections.length === 0) {
+      this.reportErrorMessage = 'Выберите хотя бы один раздел отчёта.';
+      return;
+    }
     this.reportGenerating = true;
     this.reportErrorMessage = '';
     this.changeDetectorRef.markForCheck();
@@ -179,7 +365,9 @@ export class Dashboard implements OnInit {
         activityDays: this.selectedActivityDays,
         role: user?.role ?? '',
         userName: user?.fullName ?? 'Пользователь',
-        createdAt: new Date()
+        createdAt: new Date(),
+        sections: this.reportSections,
+        filterLabel: this.reportFilterLabel
       });
     } catch {
       this.reportErrorMessage = 'Не удалось сформировать PDF-отчёт. Повторите попытку.';
@@ -192,6 +380,9 @@ export class Dashboard implements OnInit {
   /** загружает основные показатели дашборда. */
   loadDashboard(): void {
 
+    const requestId = this.dashboardRequestId = (this.dashboardRequestId ?? 0) + 1;
+    const filters: DashboardFilters = this.filters ? { ...this.filters } : { type: '', status: '', expirationStatus: '' };
+
     this.loading = true;
     this.errorMessage = '';
 
@@ -199,13 +390,15 @@ export class Dashboard implements OnInit {
 
     forkJoin({
       dashboard:
-        this.workspaceService.getDashboard(),
+        this.workspaceService.getDashboard(filters.type, filters.status, filters.expirationStatus),
 
       documents:
         this.workspaceService.getDocuments()
     })
       .pipe(
         finalize(() => {
+
+          if (requestId !== this.dashboardRequestId) return;
 
           this.loading = false;
 
@@ -216,11 +409,13 @@ export class Dashboard implements OnInit {
 
         next: response => {
 
+          if (requestId !== this.dashboardRequestId) return;
+
           this.dashboard =
             response.dashboard;
 
-          this.documents =
-            response.documents;
+          this.allDocuments = response.documents;
+          this.documents = filterDashboardDocuments(response.documents, filters);
 
           if (this.isSpecialistView) {
             this.loadMyQueue();
@@ -234,6 +429,8 @@ export class Dashboard implements OnInit {
         error: (
           error: HttpErrorResponse
         ) => {
+
+          if (requestId !== this.dashboardRequestId) return;
 
           if (error.status === 401) {
 
@@ -266,15 +463,22 @@ export class Dashboard implements OnInit {
   /** получает данные активности для графиков. */
   loadActivity(): void {
 
+    const requestId = this.activityRequestId = (this.activityRequestId ?? 0) + 1;
+    const filters: DashboardFilters = this.filters ? { ...this.filters } : { type: '', status: '', expirationStatus: '' };
+    const days = this.selectedActivityDays;
+
     this.activityLoading = true;
     this.activityErrorMessage = '';
+    this.activity = null;
 
     this.workspaceService
       .getActivity(
-        this.selectedActivityDays
+        days, filters.type, filters.status, filters.expirationStatus
       )
       .pipe(
         finalize(() => {
+
+          if (requestId !== this.activityRequestId) return;
 
           this.activityLoading = false;
 
@@ -286,6 +490,8 @@ export class Dashboard implements OnInit {
 
         next: activity => {
 
+          if (requestId !== this.activityRequestId) return;
+
           this.activity =
             activity;
 
@@ -294,6 +500,8 @@ export class Dashboard implements OnInit {
         },
 
         error: () => {
+
+          if (requestId !== this.activityRequestId) return;
 
           this.activityErrorMessage =
             'Не удалось загрузить активность обработки документов.';
@@ -779,8 +987,9 @@ export class Dashboard implements OnInit {
   }
 
   get specialistActionableCount(): number {
+    const visibleIds = new Set(this.documents.map(document => document.documentId));
     return this.approvalSteps.filter(
-      step => step.status === 'PENDING' || step.status === 'IN_PROGRESS'
+      step => visibleIds.has(step.documentId) && (step.status === 'PENDING' || step.status === 'IN_PROGRESS')
     ).length;
   }
   get workItems(): DashboardWorkItem[] {

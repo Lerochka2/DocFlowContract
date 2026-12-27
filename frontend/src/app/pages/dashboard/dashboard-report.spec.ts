@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WorkspaceDashboard, WorkspaceDocument } from '../../core/workspace/workspace.service';
-import { buildDashboardReportData } from './dashboard-report';
+import { buildDashboardReportData, createDashboardReport, PdfConstructor } from './dashboard-report';
 
 const dashboard = {
   totalDocuments: 7,
@@ -70,4 +70,41 @@ describe('dashboard PDF data', () => {
     expect(report.activityBars).toEqual([]);
   });
 
+});
+
+describe('dashboard PDF sections', () => {
+  it('renders only selected sections and numbers the resulting pages', () => {
+    const labels: string[] = [];
+    let extraPages = 0;
+    class FakePdf {
+      addPage() { extraPages++; }
+      addFileToVFS() {}
+      addFont() {}
+      setFont() {}
+      setFontSize() {}
+      setTextColor() {}
+      setFillColor() {}
+      setDrawColor() {}
+      setLineWidth() {}
+      roundedRect() {}
+      rect() {}
+      line() {}
+      text(value: string | string[]) { labels.push(Array.isArray(value) ? value.join(' ') : value); }
+      splitTextToSize(value: string) { return [value]; }
+      getTextWidth(value: string) { return value.length; }
+      output() { return new Blob(['pdf']); }
+    }
+    createDashboardReport({
+      dashboard, documents, role: 'ADMIN', userName: 'Администратор',
+      activityDays: 90, createdAt: new Date('2026-12-14T10:00:00'), activity: null,
+      sections: ['overview', 'worklist']
+    }, FakePdf as unknown as PdfConstructor, { regular: '', bold: '' });
+
+    expect(extraPages).toBe(1);
+    expect(labels).toContain('Сводка по документам');
+    expect(labels).toContain('Документы в работе');
+    expect(labels).not.toContain('Типы и этапы');
+    expect(labels).toContain('2 / 2');
+    expect(labels).toContain('АВТОМАТИЧЕСКИЕ ВЫВОДЫ');
+  });
 });

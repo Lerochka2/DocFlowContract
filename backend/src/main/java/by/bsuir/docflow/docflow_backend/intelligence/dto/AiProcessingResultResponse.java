@@ -16,6 +16,7 @@ public record AiProcessingResultResponse(
         String modelVersion,
         String processingStatus,
         String probabilities,
+        String explanation,
         String recognizedText,
         LocalDateTime processedAt,
         LocalDateTime createdAt

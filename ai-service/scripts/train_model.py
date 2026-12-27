@@ -1,4 +1,6 @@
 import csv
+import hashlib
+import json
 from collections import Counter, defaultdict
 from pathlib import Path
 import random
@@ -20,7 +22,9 @@ from sklearn.pipeline import Pipeline
 from app.services.document_classifier import CONFIDENCE_THRESHOLD
 
 
-RANDOM_STATE = 42
+CONFIG_PATH = Path(__file__).resolve().parents[1] / "config" / "training.json"
+TRAINING_CONFIG = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+RANDOM_STATE = int(TRAINING_CONFIG["random_state"])
 
 DATASET_PATH = Path("data") / "documents_dataset.csv"
 MODEL_PATH = Path("models") / "document_classifier.joblib"
@@ -90,23 +94,25 @@ def split_by_family(labels: list[str], families: list[str]) -> tuple[list[int], 
 
 def build_pipeline() -> Pipeline:
     """собирает цепочку из TF-IDF и логистической регрессии."""
+    tfidf = TRAINING_CONFIG["tfidf"]
+    regression = TRAINING_CONFIG["logistic_regression"]
     return Pipeline(
         [
             (
                 "tfidf",
                 TfidfVectorizer(
-                    lowercase=True,
-                    ngram_range=(1, 2),
-                    min_df=2,
-                    max_features=30000,
-                    sublinear_tf=True,
+                    lowercase=tfidf["lowercase"],
+                    ngram_range=tuple(tfidf["ngram_range"]),
+                    min_df=tfidf["min_df"],
+                    max_features=tfidf["max_features"],
+                    sublinear_tf=tfidf["sublinear_tf"],
                 ),
             ),
             (
                 "classifier",
                 LogisticRegression(
-                    max_iter=2000,
-                    class_weight="balanced",
+                    max_iter=regression["max_iter"],
+                    class_weight=regression["class_weight"],
                     random_state=RANDOM_STATE,
                 ),
             ),
@@ -287,6 +293,17 @@ def main() -> None:
     # после оценки обучаем сохраняемую модель на всех доступных примерах.
     model.fit(texts, labels)
     joblib.dump(model, MODEL_PATH)
+    metadata = {
+        "model_version": TRAINING_CONFIG["model_version"],
+        "dataset_sha256": hashlib.sha256(DATASET_PATH.read_bytes()).hexdigest(),
+        "model_sha256": hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest(),
+        "training_config_sha256": hashlib.sha256(CONFIG_PATH.read_bytes()).hexdigest(),
+        "samples": len(texts),
+        "random_state": RANDOM_STATE,
+    }
+    MODEL_PATH.with_suffix(".metadata.json").write_text(
+        json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
 
     print()
     print(

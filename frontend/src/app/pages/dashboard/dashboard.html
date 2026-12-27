@@ -29,10 +29,106 @@
           <p class="report-error" role="alert">{{ reportErrorMessage }}</p>
         }
       </div>
-      <button class="report-button" type="button" (click)="exportReport()" [disabled]="reportGenerating || activityLoading">
+      <button class="report-button" type="button" (click)="exportReport()" [disabled]="reportGenerating || activityLoading || reportSections.length === 0">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg>
         {{ reportGenerating ? 'Готовим PDF...' : 'Скачать PDF-отчёт' }}
       </button>
+    </section>
+
+    <section class="panel dashboard-filters df-card" aria-label="Фильтры аналитики">
+      <div class="dashboard-filters-heading">
+        <div>
+          <h2 class="df-card-title">Фильтры аналитики</h2>
+          <p>Тип, статус и срок действуют совместно для всех показателей, графиков и PDF-отчёта.</p>
+        </div>
+        @if (filtersActive) {
+          <button type="button" class="details-button" (click)="resetFilters()">Сбросить фильтры</button>
+        }
+      </div>
+      <div class="dashboard-filter-fields">
+        <label>Тип документа
+          <select [value]="filters.type" (change)="setFilter('type', $any($event.target).value)">
+            <option value="">Все типы</option>
+            @for (option of typeOptions; track option.code) {
+              <option [value]="option.code" [disabled]="(filterOptionCounts.type[option.code] ?? 0) === 0 && filters.type !== option.code">
+                {{ option.label }} ({{ filterOptionCounts.type[option.code] ?? 0 }})
+              </option>
+            }
+          </select>
+        </label>
+        <label>Статус обработки
+          <select [value]="filters.status" (change)="setFilter('status', $any($event.target).value)">
+            <option value="">Все статусы</option>
+            @for (option of statusOptions; track option.code) {
+              <option [value]="option.code" [disabled]="(filterOptionCounts.status[option.code] ?? 0) === 0 && filters.status !== option.code">
+                {{ option.label }} ({{ filterOptionCounts.status[option.code] ?? 0 }})
+              </option>
+            }
+          </select>
+        </label>
+        <label>Срок действия
+          <select [value]="filters.expirationStatus" (change)="setFilter('expirationStatus', $any($event.target).value)">
+            <option value="">Любой срок</option>
+            @for (option of expirationOptions; track option.code) {
+              <option [value]="option.code" [disabled]="(filterOptionCounts.expirationStatus[option.code] ?? 0) === 0 && filters.expirationStatus !== option.code">
+                {{ option.label }} ({{ filterOptionCounts.expirationStatus[option.code] ?? 0 }})
+              </option>
+            }
+          </select>
+        </label>
+      </div>
+      <p class="dashboard-filter-count">В выбранной области: {{ dashboard.totalDocuments }} из {{ allDocuments.length }} доступных документов.</p>
+    </section>
+
+    <section class="panel report-builder df-card" aria-label="Конструктор PDF-отчёта">
+      <div class="report-builder-heading">
+        <div>
+          <h2 class="df-card-title">Конструктор PDF-отчёта</h2>
+          <p>Выберите шаблон и разделы. Отчёт учтёт фильтры и период активности. Свои шаблоны сохраняются для вашей учётной записи.</p>
+        </div>
+        <label>Шаблон
+          <select [value]="reportTemplate" (change)="chooseReportTemplate($any($event.target).value)">
+            <option value="full">Полный отчёт</option>
+            <option value="management">Для руководителя</option>
+            <option value="operations">Обработка документов</option>
+            <option value="custom">Мой набор разделов</option>
+            @for (template of savedReportTemplates; track template.name) {
+              <option [value]="'saved:' + template.name">{{ template.name }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      <div class="report-builder-sections" role="group" aria-label="Разделы PDF-отчёта">
+        @for (option of reportSectionOptions; track option.code) {
+          <label>
+            <input type="checkbox" [checked]="reportSections.includes(option.code)" (change)="toggleReportSection(option.code, $any($event.target).checked)" />
+            <span>{{ option.label }}</span>
+          </label>
+        }
+      </div>
+      <div class="report-builder-save">
+        <label>Сохранить свой шаблон
+          <input type="text" maxlength="60" placeholder="Название шаблона" [value]="reportTemplateName" (input)="reportTemplateName = $any($event.target).value" />
+        </label>
+        <button type="button" class="details-button" (click)="saveReportTemplate()" [disabled]="reportSections.length === 0">Сохранить</button>
+        <span>{{ reportSections.length }} из {{ reportSectionOptions.length }} разделов выбрано</span>
+      </div>
+    </section>
+
+    <section class="panel dashboard-insights df-card" aria-label="Автоматические выводы">
+      <h2 class="df-card-title">Автоматические выводы</h2>
+      <p>Выводы рассчитаны по выбранной области документов.</p>
+      <ul>
+        @for (insight of automaticInsights; track insight) {
+          <li>{{ insight }}</li>
+        }
+      </ul>
+      @if (activityForecast; as forecast) {
+        <div class="dashboard-forecast">
+          <strong>Оценка нагрузки на следующие 7 дней: {{ forecast.expected }}</strong>
+          <span>Наблюдавшийся диапазон: {{ forecast.low }}–{{ forecast.high }}. Метод: среднее четырёх недель за последние 28 дней по сумме дневной активности. Это статистическая оценка, не AI-прогноз.</span>
+        </div>
+      }
     </section>
 
     <section class="panel work-queue df-card" aria-label="Документы, требующие действия">

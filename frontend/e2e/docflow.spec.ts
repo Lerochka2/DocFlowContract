@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 const fixture = resolve('e2e/fixtures/ambiguous-note.pdf');
 const riskPageFixture = resolve('e2e/fixtures/risk-page-contract.pdf');
@@ -25,14 +26,18 @@ async function useIsolatedApi(context: BrowserContext): Promise<void> {
       return;
     }
     const target = route.request().url().replace(apiOrigin, testApiOrigin);
-    const response = await route.fetch({
-      url: target,
-      headers: { ...route.request().headers(), origin: 'http://localhost:4200' },
-    });
-    await route.fulfill({
-      response,
-      headers: { ...response.headers(), 'access-control-allow-origin': testWebOrigin },
-    });
+    try {
+      const response = await route.fetch({
+        url: target,
+        headers: { ...route.request().headers(), origin: 'http://localhost:4200' },
+      });
+      await route.fulfill({
+        response,
+        headers: { ...response.headers(), 'access-control-allow-origin': testWebOrigin },
+      });
+    } catch {
+      await route.abort('failed');
+    }
   });
 }
 
@@ -44,8 +49,226 @@ async function signIn(page: Page, login: string, password: string): Promise<void
   await expect(page).toHaveURL(/\/home$/);
 }
 
+function controlTestAi(action: 'stop' | 'start'): void {
+  const command = action === 'start'
+    ? ['up', '--detach', '--wait', '--wait-timeout', '120', 'ai']
+    : ['stop', 'ai'];
+  const result = spawnSync('docker', ['compose', '-f', '../docker/compose.e2e.yaml',
+    '--env-file', '../.env.docker', ...command], { cwd: resolve('.'), encoding: 'utf8' });
+  if (result.status !== 0) throw new Error(`Не удалось ${action} тестовый AI: ${result.stderr}`);
+}
+
+function restartTestBackend(): void {
+  const result = spawnSync('docker', ['compose', '-f', '../docker/compose.e2e.yaml',
+    '--env-file', '../.env.docker', 'restart', 'backend'], { cwd: resolve('.'), encoding: 'utf8' });
+  if (result.status !== 0) throw new Error(`Не удалось перезапустить тестовый сервер: ${result.stderr}`);
+}
+
 test.beforeEach(async ({ context }) => {
   await useIsolatedApi(context);
+});
+
+test('пакет PDF обрабатывается, а классификация объясняется фрагментами текста', async ({ page }) => {
+  const operatorPassword = process.env.DOCFLOW_OPERATOR_PASSWORD;
+  if (!operatorPassword) throw new Error('Тестовый пароль оператора не загружен из .env.docker');
+
+  await signIn(page, 'operator', operatorPassword);
+  await page.goto('/documents');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Загрузить документ' }).click();
+  await (await chooser).setFiles([
+    { name: 'batch-ambiguous-note.pdf', mimeType: 'application/pdf',
+      buffer: Buffer.concat([readFileSync(fixture), Buffer.from('\n% batch-ambiguous\n')]) },
+    { name: 'batch-risk-page-contract.pdf', mimeType: 'application/pdf',
+      buffer: Buffer.concat([readFileSync(riskPageFixture), Buffer.from('\n% batch-risk\n')]) },
+  ]);
+
+  const batch = page.getByRole('region', { name: 'Результаты пакетной загрузки' });
+  await expect(batch).toBeVisible();
+  const batchNumber = await batch.locator('h2').textContent();
+  await page.reload();
+  await expect(batch).toBeVisible();
+  await expect(batch.locator('h2')).toHaveText(batchNumber ?? '');
+  await expect(batch.getByText('2 / 2')).toBeVisible({ timeout: 90_000 });
+  const rows = batch.locator('.batch-row');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText('batch-ambiguous-note.pdf');
+  await expect(rows.nth(1)).toContainText('batch-risk-page-contract.pdf');
+  await expect(rows.nth(0)).toContainText('Анализ завершён');
+  await expect(rows.nth(1)).toContainText('Анализ завершён');
+
+  for (const width of [375, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(batch).toBeVisible();
+    const fits = await batch.evaluate(element => element.scrollWidth <= element.clientWidth + 1);
+    expect(fits, `Пакет не должен выходить за карточку при ширине ${width}px`).toBe(true);
+  }
+
+  await rows.nth(0).getByRole('button', { name: 'Открыть' }).click();
+  const explanation = page.getByRole('region', { name: 'Объяснение решения классификатора' });
+  await expect(explanation.getByText('Что повлияло на прогноз')).toBeVisible();
+  await explanation.locator('.evidence-row summary').first().click();
+  await expect(explanation.locator('mark').first()).toBeVisible();
+  await expect(explanation.locator('.probability-row')).toHaveCount(4);
+});
+
+test('пакет сохраняет результат каждого файла при повреждённом PDF и повторной отправке', async ({ page }) => {
+  test.setTimeout(180_000);
+  const operatorPassword = process.env.DOCFLOW_OPERATOR_PASSWORD;
+  if (!operatorPassword) throw new Error('Тестовый пароль оператора не загружен из .env.docker');
+
+  await signIn(page, 'operator', operatorPassword);
+  await page.goto('/documents');
+  const validPdfs = Array.from({ length: 8 }, (_, index) => ({
+    name: `batch-valid-${index + 1}.pdf`,
+    mimeType: 'application/pdf',
+    buffer: Buffer.concat([readFileSync(fixture), Buffer.from(`\n% batch-invalid-duplicate-${index}\n`)]),
+  }));
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Загрузить документ' }).click();
+  await (await chooser).setFiles([
+    ...validPdfs,
+    { name: 'batch-corrupted.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a PDF') },
+    { name: 'batch-valid-repeat.pdf', mimeType: 'application/pdf', buffer: validPdfs[0]!.buffer },
+  ]);
+
+  const batch = page.getByRole('region', { name: 'Результаты пакетной загрузки' });
+  await expect(batch).toBeVisible();
+  await expect(batch.getByText('10 / 10')).toBeVisible({ timeout: 150_000 });
+  const rows = batch.locator('.batch-row');
+  await expect(rows).toHaveCount(10);
+  for (let index = 0; index < 8; index++) {
+    await expect(rows.nth(index)).toContainText('Анализ завершён');
+  }
+  await expect(rows.nth(8)).toContainText('Файл не прошёл проверку PDF');
+  await expect(rows.nth(9)).toContainText('Документ уже существует');
+  await expect(rows.nth(8).getByRole('button', { name: 'Открыть' })).toHaveCount(0);
+
+  await page.reload();
+  await expect(batch.getByText('10 / 10')).toBeVisible();
+  await expect(rows.nth(8)).toContainText('Файл не прошёл проверку PDF');
+  await expect(rows.nth(9)).toContainText('Документ уже существует');
+});
+
+test('пакет ждёт AI при сбое и завершает обработку после восстановления', async ({ page }) => {
+  test.skip(process.env.DOCFLOW_E2E_SCALE === '1', 'При масштабировании проверяется переход на резервный AI.');
+  test.setTimeout(150_000);
+  const operatorPassword = process.env.DOCFLOW_OPERATOR_PASSWORD;
+  if (!operatorPassword) throw new Error('Тестовый пароль оператора не загружен из .env.docker');
+  await signIn(page, 'operator', operatorPassword);
+  await page.goto('/documents');
+
+  controlTestAi('stop');
+  try {
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Загрузить документ' }).click();
+    await (await chooser).setFiles([
+      { name: 'retry-ambiguous.pdf', mimeType: 'application/pdf',
+        buffer: Buffer.concat([readFileSync(fixture), Buffer.from('\n% retry-ambiguous\n')]) },
+      { name: 'retry-risk.pdf', mimeType: 'application/pdf',
+        buffer: Buffer.concat([readFileSync(riskPageFixture), Buffer.from('\n% retry-risk\n')]) },
+    ]);
+    const batch = page.getByRole('region', { name: 'Результаты пакетной загрузки' });
+    await expect(batch).toBeVisible();
+    await expect(batch.getByText('retry-ambiguous.pdf')).toBeVisible();
+    const batchNumber = await batch.locator('h2').textContent();
+    await expect(batch.getByText('AI временно недоступен; повторим анализ').first()).toBeVisible({ timeout: 35_000 });
+    await page.reload();
+    await expect(batch).toBeVisible();
+    restartTestBackend();
+    await expect(batch.locator('h2')).toHaveText(batchNumber ?? '');
+  } finally {
+    controlTestAi('start');
+  }
+
+  const batch = page.getByRole('region', { name: 'Результаты пакетной загрузки' });
+  await expect(batch.getByText('2 / 2')).toBeVisible({ timeout: 90_000 });
+  await expect(batch.getByText('Анализ завершён')).toHaveCount(2);
+});
+
+test('резервный AI обрабатывает пакет при отказе основного', async ({ page }) => {
+  test.skip(process.env.DOCFLOW_E2E_SCALE !== '1', 'Требуется тестовый запуск с AI-репликой.');
+  test.setTimeout(150_000);
+  const operatorPassword = process.env.DOCFLOW_OPERATOR_PASSWORD;
+  if (!operatorPassword) throw new Error('Тестовый пароль оператора не загружен из .env.docker');
+  await signIn(page, 'operator', operatorPassword);
+  await page.goto('/documents');
+
+  controlTestAi('stop');
+  try {
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Загрузить документ' }).click();
+    await (await chooser).setFiles([
+      { name: 'replica-ambiguous.pdf', mimeType: 'application/pdf',
+        buffer: Buffer.concat([readFileSync(fixture), Buffer.from('\n% replica-ambiguous\n')]) },
+      { name: 'replica-risk.pdf', mimeType: 'application/pdf',
+        buffer: Buffer.concat([readFileSync(riskPageFixture), Buffer.from('\n% replica-risk\n')]) },
+    ]);
+    const batch = page.getByRole('region', { name: 'Результаты пакетной загрузки' });
+    await expect(batch.getByText('2 / 2')).toBeVisible({ timeout: 90_000 });
+    await expect(batch.getByText('Анализ завершён')).toHaveCount(2);
+  } finally {
+    controlTestAi('start');
+  }
+});
+
+test('шаблон PDF-отчёта доступен после входа из нового браузера', async ({ browser, page }) => {
+  const operatorPassword = process.env.DOCFLOW_OPERATOR_PASSWORD;
+  const managerPassword = process.env.DOCFLOW_MANAGER_PASSWORD;
+  if (!operatorPassword || !managerPassword) throw new Error('Тестовые пароли не загружены из .env.docker');
+
+  await signIn(page, 'operator', operatorPassword);
+  await page.goto('/dashboard');
+  const builder = page.getByRole('region', { name: 'Конструктор PDF-отчёта' });
+  await expect(builder).toBeVisible();
+  await builder.getByPlaceholder('Название шаблона').fill('Отчёт для проверки сохранения');
+  const saved = page.waitForResponse(response =>
+    response.url().endsWith('/api/workspace/report-templates') &&
+    response.request().method() === 'POST',
+  );
+  await builder.getByRole('button', { name: 'Сохранить' }).click();
+  expect((await saved).ok()).toBeTruthy();
+
+  const freshContext = await browser.newContext();
+  try {
+    await useIsolatedApi(freshContext);
+    const freshPage = await freshContext.newPage();
+    await signIn(freshPage, 'operator', operatorPassword);
+    await freshPage.goto('/dashboard');
+    const freshBuilder = freshPage.getByRole('region', { name: 'Конструктор PDF-отчёта' });
+    await expect(freshBuilder.getByRole('option', { name: 'Отчёт для проверки сохранения' })).toBeAttached();
+
+    const exportButton = freshPage.getByRole('button', { name: 'Скачать PDF-отчёт' });
+    await expect(exportButton).toBeEnabled();
+    const downloadStarted = freshPage.waitForEvent('download');
+    await exportButton.click();
+    const download = await downloadStarted;
+    expect(download.suggestedFilename()).toMatch(/\.pdf$/i);
+    const filePath = await download.path();
+    if (!filePath) throw new Error('Не удалось прочитать сформированный PDF-отчёт');
+    const pdf = readFileSync(filePath);
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(pdf.length).toBeGreaterThan(5_000);
+  } finally {
+    await freshContext.close();
+  }
+
+  const managerContext = await browser.newContext();
+  try {
+    await useIsolatedApi(managerContext);
+    const managerPage = await managerContext.newPage();
+    await signIn(managerPage, 'manager', managerPassword);
+    const loaded = managerPage.waitForResponse(response =>
+      response.url().endsWith('/api/workspace/report-templates') &&
+      response.request().method() === 'GET',
+    );
+    await managerPage.goto('/dashboard');
+    expect((await loaded).ok()).toBeTruthy();
+    const managerBuilder = managerPage.getByRole('region', { name: 'Конструктор PDF-отчёта' });
+    await expect(managerBuilder.getByRole('option', { name: 'Отчёт для проверки сохранения' })).toHaveCount(0);
+  } finally {
+    await managerContext.close();
+  }
 });
 
 test('гость не может открыть документы без входа', async ({ page }) => {

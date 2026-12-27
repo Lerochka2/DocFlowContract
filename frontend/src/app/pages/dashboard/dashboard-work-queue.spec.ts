@@ -33,6 +33,16 @@ describe('dashboard work queue', () => {
     expect(items[1]).toMatchObject({ actionLabel: 'Взять в работу', urgency: 'normal' });
   });
 
+  it('limits specialist steps to documents in the selected dashboard scope', () => {
+    const items = buildWorkQueue(
+      [document(1, 'VERIFIED')],
+      [step(1, 'PENDING', '2026-12-24T10:00:00'), step(2, 'PENDING', '2026-12-24T10:00:00')],
+      'LAWYER', new Date('2026-12-20T10:00:00')
+    );
+
+    expect(items.map(item => item.documentId)).toEqual([1]);
+  });
+
   it('shows operator actions without completed or specialist-only documents', () => {
     const items = buildWorkQueue(
       [document(1, 'SENT_TO_SED'), document(2, 'VERIFIED'),

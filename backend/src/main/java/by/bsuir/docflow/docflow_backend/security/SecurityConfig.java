@@ -121,6 +121,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/public/access-requests").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/support", "/api/public/access-requests/options").permitAll()
                         .requestMatchers("/api/admin/access-requests", "/api/admin/access-requests/**").hasRole("ADMIN")
+                        .requestMatchers("/api/admin/processing-health").hasRole("ADMIN")
 
                         .dispatcherTypeMatchers(
                                 DispatcherType.ERROR
@@ -173,6 +174,14 @@ public class SecurityConfig {
                         /*
                          * Upload documents
                          */
+                        .requestMatchers(
+                                "/api/document-batches",
+                                "/api/document-batches/**"
+                        )
+                        .hasAnyRole(
+                                "ADMIN",
+                                "DOCUMENT_OPERATOR"
+                        )
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/documents/upload"
@@ -408,11 +417,21 @@ public class SecurityConfig {
                                 "CONTRACT_MANAGER"
                         )
 
+                        /* Шаблоны отчётов доступны только их владельцу. */
+                        .requestMatchers("/api/workspace/report-templates")
+                        .hasAnyRole(
+                                "ADMIN",
+                                "DOCUMENT_OPERATOR",
+                                "LAWYER",
+                                "CONTRACT_MANAGER"
+                        )
+
                         /*
                          * Read-only document APIs.
                          * Object-level filtering/access is checked
                          * in service layer.
                          */
+
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/documents",

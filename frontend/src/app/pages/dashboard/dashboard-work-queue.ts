@@ -33,7 +33,7 @@ export function buildWorkQueue(
   if (role === 'LAWYER' || role === 'CONTRACT_MANAGER') {
     const byId = new Map(documents.map(document => [document.documentId, document]));
     return approvalSteps
-      .filter(step => step.status === 'PENDING' || step.status === 'IN_PROGRESS')
+      .filter(step => byId.has(step.documentId) && (step.status === 'PENDING' || step.status === 'IN_PROGRESS'))
       .map(step => {
         const document = byId.get(step.documentId);
         return {

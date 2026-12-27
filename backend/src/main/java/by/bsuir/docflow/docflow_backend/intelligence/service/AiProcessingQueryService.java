@@ -43,12 +43,16 @@ public class AiProcessingQueryService {
                         documentId
                 );
 
+        Long currentFileId = currentFileId(documentId);
+
         return aiProcessingResultRepository
                 .findByDocumentIdOrderByCreatedAtDesc(
                         documentId
                 )
                 .stream()
-                .map(this::toResponse)
+                .map(result -> toResponse(result,
+                        currentFileId != null
+                                && currentFileId.equals(result.getSourceFileId())))
                 .toList();
     }
 
@@ -62,9 +66,7 @@ public class AiProcessingQueryService {
                         documentId
                 );
 
-        var document = documentRepository.findById(documentId).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND, "Документ не найден"));
-        Long fileId = document.getFile() == null ? null : document.getFile().getId();
+        Long fileId = currentFileId(documentId);
         if (fileId == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,
                     "У документа отсутствует текущий файл");
@@ -85,12 +87,20 @@ public class AiProcessingQueryService {
                         );
 
         return toResponse(
-                result
+                result,
+                true
         );
     }
 
+    private Long currentFileId(Long documentId) {
+        var document = documentRepository.findById(documentId).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Документ не найден"));
+        return document.getFile() == null ? null : document.getFile().getId();
+    }
+
     private AiProcessingResultResponse toResponse(
-            AiProcessingResult result
+            AiProcessingResult result,
+            boolean includeExplanation
     ) {
 
         return new AiProcessingResultResponse(
@@ -115,6 +125,7 @@ public class AiProcessingQueryService {
                         ? null
                         : result.getProcessingStatus().name(),
                 result.getProbabilities(),
+                includeExplanation ? result.getExplanation() : null,
                 result.getRecognizedText(),
                 result.getProcessedAt(),
                 result.getCreatedAt()

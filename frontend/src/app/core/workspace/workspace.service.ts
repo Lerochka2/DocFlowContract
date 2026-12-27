@@ -99,6 +99,31 @@ export interface WorkspaceDocument {
   updatedAt: string | null;
 }
 
+/** сохраняемый сервером итог файла внутри пакета. */
+export interface WorkspaceDocumentBatchItem {
+  id: number;
+  name: string;
+  documentId: number | null;
+  status: 'QUEUED' | 'PROCESSING' | 'RETRY_WAIT' | 'READY' | 'REVIEW' | 'DUPLICATE' | 'INVALID' | 'FAILED';
+  attempts: number;
+  message: string | null;
+}
+
+/** пакет остаётся доступным после повторного входа в систему. */
+export interface WorkspaceDocumentBatch {
+  id: number;
+  createdAt: string;
+  completed: number;
+  total: number;
+  items: WorkspaceDocumentBatchItem[];
+}
+
+/** личный шаблон разделов PDF-отчёта. */
+export interface WorkspaceReportTemplate {
+  name: string;
+  sections: string[];
+}
+
 /** содержит краткий итог AI-анализа документа. */
 export interface DocumentAiSummary {
   resultId: number;
@@ -392,6 +417,13 @@ export interface AiProcessingResponse {
   recognizedText: string | null;
 }
 
+/** содержит сохранённые вероятности и объяснение последнего анализа текущего PDF. */
+export interface AiClassificationResult {
+  predictedType: string | null;
+  probabilities: string | null;
+  explanation: string | null;
+}
+
 /** обменивается с сервером данными о документах, AI-анализе и рабочих разделах. */
 @Injectable({
   providedIn: 'root'
@@ -404,28 +436,52 @@ export class WorkspaceService {
   private readonly documentsApiUrl =
     'http://localhost:8080/api/documents';
 
+  private readonly documentBatchesApiUrl =
+    'http://localhost:8080/api/document-batches';
+
   constructor(
     private readonly http: HttpClient
   ) {
   }
 
-  getDashboard(): Observable<WorkspaceDashboard> {
+  getDashboard(type?: string, status?: string, expirationStatus?: string): Observable<WorkspaceDashboard> {
+
+    let params = new HttpParams();
+    if (type) params = params.set('type', type);
+    if (status) params = params.set('status', status);
+    if (expirationStatus) params = params.set('expirationStatus', expirationStatus);
 
     return this.http.get<WorkspaceDashboard>(
-      `${this.workspaceApiUrl}/dashboard`
+      `${this.workspaceApiUrl}/dashboard`, { params }
     );
   }
 
+  /** загружает сохранённые на сервере шаблоны текущего пользователя. */
+  getReportTemplates(): Observable<WorkspaceReportTemplate[]> {
+    return this.http.get<WorkspaceReportTemplate[]>(`${this.workspaceApiUrl}/report-templates`);
+  }
+
+  /** сохраняет личный шаблон, доступный после входа с другого устройства. */
+  saveReportTemplate(template: WorkspaceReportTemplate): Observable<WorkspaceReportTemplate> {
+    return this.http.post<WorkspaceReportTemplate>(`${this.workspaceApiUrl}/report-templates`, template);
+  }
+
   getActivity(
-    days: 30 | 90 | 365 = 90
+    days: 30 | 90 | 365 = 90,
+    type?: string,
+    status?: string,
+    expirationStatus?: string
   ): Observable<WorkspaceActivity> {
 
-    const params =
+    let params =
       new HttpParams()
         .set(
           'days',
           days.toString()
         );
+    if (type) params = params.set('type', type);
+    if (status) params = params.set('status', status);
+    if (expirationStatus) params = params.set('expirationStatus', expirationStatus);
 
     return this.http.get<WorkspaceActivity>(
       `${this.workspaceApiUrl}/activity`,
@@ -684,6 +740,26 @@ export class WorkspaceService {
     );
   }
 
+  /** передаёт несколько PDF серверу для фоновой обработки. */
+  createDocumentBatch(files: File[]): Observable<WorkspaceDocumentBatch> {
+    const body = new FormData();
+    for (const file of files) body.append('files', file);
+    return this.http.post<WorkspaceDocumentBatch>(this.documentBatchesApiUrl, body);
+  }
+
+  getRecentDocumentBatches(): Observable<WorkspaceDocumentBatch[]> {
+    return this.http.get<WorkspaceDocumentBatch[]>(this.documentBatchesApiUrl);
+  }
+
+  getDocumentBatch(id: number): Observable<WorkspaceDocumentBatch> {
+    return this.http.get<WorkspaceDocumentBatch>(`${this.documentBatchesApiUrl}/${id}`);
+  }
+
+  retryDocumentBatchItem(batchId: number, itemId: number): Observable<WorkspaceDocumentBatch> {
+    return this.http.post<WorkspaceDocumentBatch>(
+      `${this.documentBatchesApiUrl}/${batchId}/items/${itemId}/retry`, null);
+  }
+
   getLatestContractRiskAnalysis(
     documentId: number
   ): Observable<AiRiskAnalysis | null> {
@@ -711,6 +787,12 @@ export class WorkspaceService {
     return this.http.post<AiProcessingResponse>(
       `${this.documentsApiUrl}/${documentId}/analyze`,
       null
+    );
+  }
+
+  getLatestAiResult(documentId: number): Observable<AiClassificationResult> {
+    return this.http.get<AiClassificationResult>(
+      `${this.documentsApiUrl}/${documentId}/ai-results/latest`
     );
   }
 

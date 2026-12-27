@@ -81,6 +81,7 @@ import {
 import {
   DocumentLifecycleTimelineComponent
 } from './document-lifecycle-timeline/document-lifecycle-timeline';
+import { ClassificationExplanationComponent } from './classification-explanation/classification-explanation';
 /** собирает карточку документа, его реквизиты, связи, версии и действия пользователя. */
 @Component({
   selector: 'app-document-details',
@@ -91,10 +92,11 @@ import {
     ContractExpirationCardComponent,
     ContractRiskAnalysisComponent,
     DocumentLifecycleTimelineComponent,
-    DocumentVersionComparisonComponent
+    DocumentVersionComparisonComponent,
+    ClassificationExplanationComponent
   ],
   templateUrl: './document-details.html',
-  styleUrl: './document-details.scss'
+  styleUrls: ['./document-details.scss', './document-details-workflows.scss']
 })
 export class DocumentDetails implements OnInit, OnDestroy {
   readonly uiPreferences = injectPreferences(UiPreferencesService);
@@ -861,12 +863,12 @@ export class DocumentDetails implements OnInit, OnDestroy {
           ) {
 
             this.reviewSuccessMessage =
-              'Тип документа подтверждён. Договор проверен и маршрутизирован.';
+              'Тип документа подтверждён. Договор проверен и маршрутизирован. Ваше решение сохранено для анализа качества AI.';
 
           } else {
 
             this.reviewSuccessMessage =
-              'Тип документа подтверждён. Теперь необходимо выбрать основной договор.';
+              'Тип документа подтверждён. Теперь необходимо выбрать основной договор. Ваше решение сохранено для анализа качества AI.';
           }
 
           this.refreshDocumentSummary();
