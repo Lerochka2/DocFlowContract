@@ -1,5 +1,7 @@
 from pathlib import Path
 import re
+import hashlib
+import json
 
 import joblib
 
@@ -16,17 +18,39 @@ MODEL_VERSION = "tfidf-logreg-v4"
 CONFIDENCE_THRESHOLD = 0.80
 
 
+def resolve_model_location(models_dir: Path | None = None) -> tuple[Path, str]:
+    """читает активную версию и проверяет артефакт до его загрузки."""
+    models_dir = models_dir or MODEL_PATH.parent
+    manifest = models_dir / "active-model.json"
+    if not manifest.exists():
+        return models_dir / MODEL_PATH.name, MODEL_VERSION
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    version = data.get("model_version", "")
+    relative = data.get("model_path", "")
+    if (not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}", version)
+            or relative != f"releases/{version}.joblib"):
+        raise ValueError("Некорректный путь или версия активной модели")
+    path = models_dir / "releases" / f"{version}.joblib"
+    if not path.is_file():
+        raise ValueError("Артефакт активной модели не найден")
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if digest != data.get("model_sha256"):
+        raise ValueError("Контрольная сумма активной модели не совпадает")
+    return path, version
+
+
 class DocumentClassifier:
     """загружает обученную TF-IDF-модель и определяет тип документа с вероятностями."""
 
     def __init__(self) -> None:
         """загружает сохранённую модель классификации из каталога models."""
-        if not MODEL_PATH.exists():
+        model_path, self.model_version = resolve_model_location()
+        if not model_path.exists():
             raise RuntimeError(
-                f"Модель не найдена: {MODEL_PATH}"
+                f"Модель не найдена: {model_path}"
             )
 
-        self.model = joblib.load(MODEL_PATH)
+        self.model = joblib.load(model_path)
 
     def classify(self, text: str) -> dict:
         """получает вероятности типов от модели и отмечает неуверенный прогноз."""
@@ -62,7 +86,7 @@ class DocumentClassifier:
             "confidence": confidence,
             "review_required":
                 confidence < CONFIDENCE_THRESHOLD,
-            "model_version": MODEL_VERSION,
+            "model_version": self.model_version,
             "probabilities": class_probabilities,
             "explanation": self._explain(
                 cleaned_text, predicted_type, class_probabilities

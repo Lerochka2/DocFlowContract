@@ -18,6 +18,9 @@ public enum NotificationType {
     CONTRACT_EXPIRING,
     CONTRACT_EXPIRED,
 
+    OBLIGATION_DUE_SOON,
+    OBLIGATION_OVERDUE,
+
     READY_FOR_SED,
     SED_ERROR,
 

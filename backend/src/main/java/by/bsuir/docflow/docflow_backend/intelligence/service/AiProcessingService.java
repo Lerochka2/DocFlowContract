@@ -2,6 +2,7 @@ package by.bsuir.docflow.docflow_backend.intelligence.service;
 
 import by.bsuir.docflow.docflow_backend.documents.service.DocumentAuditService;
 import by.bsuir.docflow.docflow_backend.documents.service.DocumentMetadataExtractionService;
+import by.bsuir.docflow.docflow_backend.documents.service.DocumentPageTextService;
 import by.bsuir.docflow.docflow_backend.workflow.service.DocumentRoutingService;
 import by.bsuir.docflow.docflow_backend.client.AiClient;
 import by.bsuir.docflow.docflow_backend.intelligence.dto.AiAnalyzeResponse;
@@ -43,6 +44,7 @@ public class AiProcessingService {
     private final DocumentMetadataExtractionService
             documentMetadataExtractionService;
     private final DocumentAuditService documentAuditService;
+    private final DocumentPageTextService documentPageTextService;
     private final TransactionTemplate requiresNewTransactionTemplate;
 
     public AiProcessingService(
@@ -53,6 +55,7 @@ public class AiProcessingService {
             DocumentMetadataExtractionService
                     documentMetadataExtractionService,
             DocumentAuditService documentAuditService,
+            DocumentPageTextService documentPageTextService,
             PlatformTransactionManager transactionManager
     ) {
         this.documentRepository =
@@ -72,6 +75,8 @@ public class AiProcessingService {
 
         this.documentAuditService =
                 documentAuditService;
+
+        this.documentPageTextService = documentPageTextService;
 
         this.requiresNewTransactionTemplate =
                 new TransactionTemplate(
@@ -268,6 +273,9 @@ public class AiProcessingService {
         AiProcessingResult savedResult =
                 aiProcessingResultRepository
                         .save(result);
+
+        // сохраняем страницу и версию PDF вместе с результатом анализа.
+        documentPageTextService.replacePages(document, aiResponse.getPageTexts());
 
         // при неполном OCR или низкой уверенности документ направляется на ручную проверку.
         if (requiresOcr) {

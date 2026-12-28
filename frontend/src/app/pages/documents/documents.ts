@@ -200,19 +200,18 @@ export class Documents implements OnInit, OnDestroy {
   }
 
   openDocument(
-    documentId: number
+    documentId: number,
+    pageNumber?: number | null
   ): void {
 
     if (this.deleting) {
       return;
     }
 
-    void this.router.navigate(
-      [
-        '/documents',
-        documentId
-      ]
-    );
+    const route = ['/documents', documentId];
+    void (pageNumber
+      ? this.router.navigate(route, { queryParams: { page: pageNumber } })
+      : this.router.navigate(route));
   }
 
   isDocumentSelected(

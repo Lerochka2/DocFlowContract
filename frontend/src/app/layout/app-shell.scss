@@ -1701,6 +1701,24 @@
   color: #7c88a2;
   font-size: 17px;
 }
+.result-page {
+  display: inline-block;
+  margin-top: 8px;
+  color: #3971c5;
+  font-size: 14px;
+  font-weight: 700;
+}
+.result-excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 3px;
+  color: #495a76;
+  font-size: 15px;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
 .result-arrow {
   color: #7c97ba;
   font-size: 20px;

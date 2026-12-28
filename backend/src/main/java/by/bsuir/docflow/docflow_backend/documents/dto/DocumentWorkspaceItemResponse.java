@@ -21,6 +21,8 @@ public record DocumentWorkspaceItemResponse(
         Long daysUntilExpiration,
 
         LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+        Integer matchPageNumber,
+        String matchExcerpt
 ) {
 }

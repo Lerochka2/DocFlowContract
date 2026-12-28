@@ -97,6 +97,8 @@ export interface WorkspaceDocument {
 
   createdAt: string | null;
   updatedAt: string | null;
+  matchPageNumber?: number | null;
+  matchExcerpt?: string | null;
 }
 
 /** сохраняемый сервером итог файла внутри пакета. */

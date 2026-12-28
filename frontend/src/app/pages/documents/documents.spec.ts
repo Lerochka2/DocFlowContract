@@ -3,6 +3,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { Documents } from './documents';
 
 describe('Document list filters', () => {
+  it('opens the matching PDF page from a content-search result', () => {
+    const navigate = vi.fn();
+    const documents = Object.create(Documents.prototype) as Documents;
+    Object.assign(documents, { deleting: false, router: { navigate } });
+
+    documents.openDocument(42, 2);
+
+    expect(navigate).toHaveBeenCalledWith(['/documents', 42], { queryParams: { page: 2 } });
+  });
+
   it('clears all filters and previous selection before showing the full list', () => {
     const getDocuments = vi.fn(() => of([{
       documentId: 42,

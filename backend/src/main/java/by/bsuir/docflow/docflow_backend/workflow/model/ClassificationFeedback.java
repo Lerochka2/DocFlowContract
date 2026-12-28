@@ -50,6 +50,7 @@ public class ClassificationFeedback {
         if (createdAt == null) createdAt = LocalDateTime.now();
     }
 
+    public Long getId() { return id; }
     public Long getDocumentId() { return documentId; }
     public void setDocumentId(Long documentId) { this.documentId = documentId; }
     public Long getSourceFileId() { return sourceFileId; }

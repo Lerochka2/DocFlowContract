@@ -122,6 +122,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/public/support", "/api/public/access-requests/options").permitAll()
                         .requestMatchers("/api/admin/access-requests", "/api/admin/access-requests/**").hasRole("ADMIN")
                         .requestMatchers("/api/admin/processing-health").hasRole("ADMIN")
+                        .requestMatchers("/api/admin/classifier-feedback", "/api/admin/classifier-feedback/**").hasRole("ADMIN")
+                        .requestMatchers("/api/admin/document-page-index/**").hasRole("ADMIN")
 
                         .dispatcherTypeMatchers(
                                 DispatcherType.ERROR
@@ -419,6 +421,20 @@ public class SecurityConfig {
 
                         /* Шаблоны отчётов доступны только их владельцу. */
                         .requestMatchers("/api/workspace/report-templates")
+                        .hasAnyRole(
+                                "ADMIN",
+                                "DOCUMENT_OPERATOR",
+                                "LAWYER",
+                                "CONTRACT_MANAGER"
+                        )
+
+                        /* решения по срокам договора; доступ к самому документу проверяет сервис. */
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/documents/*/obligations/*/confirm",
+                                "/api/documents/*/obligations/*/reject",
+                                "/api/documents/*/obligations/*/complete"
+                        )
                         .hasAnyRole(
                                 "ADMIN",
                                 "DOCUMENT_OPERATOR",

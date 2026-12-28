@@ -49,6 +49,8 @@ Desktop.ini
 *.bak
 *.bak*
 /backend/comparison.json
+/ai-service/models/releases/
+/ai-service/models/active-model.json
 
 # Generated reports and local test results
 /output/

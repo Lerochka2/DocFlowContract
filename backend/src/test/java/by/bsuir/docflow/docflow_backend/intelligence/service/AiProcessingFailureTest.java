@@ -2,6 +2,7 @@ package by.bsuir.docflow.docflow_backend.intelligence.service;
 
 import by.bsuir.docflow.docflow_backend.documents.service.DocumentAuditService;
 import by.bsuir.docflow.docflow_backend.documents.service.DocumentMetadataExtractionService;
+import by.bsuir.docflow.docflow_backend.documents.service.DocumentPageTextService;
 import by.bsuir.docflow.docflow_backend.intelligence.service.AiProcessingService;
 import by.bsuir.docflow.docflow_backend.workflow.service.DocumentRoutingService;
 import by.bsuir.docflow.docflow_backend.client.AiClient;
@@ -38,7 +39,7 @@ class AiProcessingFailureTest {
         when(transactions.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
         AiProcessingService service = new AiProcessingService(documents, results, client,
                 mock(DocumentRoutingService.class), mock(DocumentMetadataExtractionService.class),
-                audit, transactions);
+                audit, mock(DocumentPageTextService.class), transactions);
         Document document = new Document();
         ReflectionTestUtils.setField(document, "id", 63L);
         document.setStatus(DocumentStatus.UPLOADED);

@@ -29,7 +29,8 @@ import {
 } from '@angular/platform-browser';
 
 import {
-  finalize
+  finalize,
+  Subscription
 } from 'rxjs';
 
 import {
@@ -82,6 +83,7 @@ import {
   DocumentLifecycleTimelineComponent
 } from './document-lifecycle-timeline/document-lifecycle-timeline';
 import { ClassificationExplanationComponent } from './classification-explanation/classification-explanation';
+import { ContractObligationsComponent } from './contract-obligations/contract-obligations';
 /** собирает карточку документа, его реквизиты, связи, версии и действия пользователя. */
 @Component({
   selector: 'app-document-details',
@@ -93,7 +95,8 @@ import { ClassificationExplanationComponent } from './classification-explanation
     ContractRiskAnalysisComponent,
     DocumentLifecycleTimelineComponent,
     DocumentVersionComparisonComponent,
-    ClassificationExplanationComponent
+    ClassificationExplanationComponent,
+    ContractObligationsComponent
   ],
   templateUrl: './document-details.html',
   styleUrls: ['./document-details.scss', './document-details-workflows.scss']
@@ -192,6 +195,7 @@ export class DocumentDetails implements OnInit, OnDestroy {
   previewResourceUrl: SafeResourceUrl | null = null;
   previewMimeType = '';
   requestedRiskPage: number | null = null;
+  private pageRouteSubscription?: Subscription;
 
   @ViewChild('pdfPreviewPanel')
   previewPanel?: ElementRef<HTMLElement>;
@@ -259,11 +263,31 @@ export class DocumentDetails implements OnInit, OnDestroy {
     this.documentId =
       parsedId;
 
+    this.applyRequestedPage(this.route.snapshot.queryParamMap.get('page'));
+    this.pageRouteSubscription = this.route.queryParamMap?.subscribe(params => {
+      this.applyRequestedPage(params.get('page'));
+    });
+
     this.loadDocument();
   }
 
   ngOnDestroy(): void {
+    this.pageRouteSubscription?.unsubscribe();
     this.releasePreviewUrl();
+  }
+
+  private applyRequestedPage(rawPage: string | null): void {
+    const page = Number(rawPage);
+    if (!rawPage || !Number.isInteger(page) || page < 1) {
+      if (this.requestedRiskPage !== null && this.previewObjectUrl && this.isPdfPreview) {
+        this.navigatePdfPreviewTo(1);
+      }
+      this.requestedRiskPage = null;
+      return;
+    }
+    if (this.requestedRiskPage === page) return;
+    this.requestedRiskPage = page;
+    if (this.document) this.openRiskPage(page);
   }
 
   /** загружает карточку документа и связанные с ней данные. */
@@ -415,6 +439,7 @@ export class DocumentDetails implements OnInit, OnDestroy {
 
             if (this.requestedRiskPage) {
               this.navigatePdfPreviewTo(this.requestedRiskPage);
+              this.previewPanel?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }
 
           } else {

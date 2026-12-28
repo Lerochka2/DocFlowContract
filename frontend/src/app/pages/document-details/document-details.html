@@ -914,6 +914,15 @@
 
       
 
+      @if (document.documentType === 'CONTRACT' || document.documentType === 'AMENDMENT_CHANGE' || document.documentType === 'AMENDMENT_PROLONGATION') {
+        <app-contract-obligations
+          [documentId]="document.documentId"
+          [currentFileId]="document.fileId"
+          [canReview]="isAdminUser || isOperatorUser || isSpecialistUser"
+          (pageRequested)="openRiskPage($event)"
+        ></app-contract-obligations>
+      }
+
       @if (
         document.documentType === 'CONTRACT'
       ) {

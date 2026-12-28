@@ -6,6 +6,8 @@ import { spawnSync } from 'node:child_process';
 const fixture = resolve('e2e/fixtures/ambiguous-note.pdf');
 const riskPageFixture = resolve('e2e/fixtures/risk-page-contract.pdf');
 const revisedRiskFixture = resolve('e2e/fixtures/risk-page-contract-v2.pdf');
+const contentSearchFixture = resolve('e2e/fixtures/content-search-two-pages.pdf');
+const obligationFixture = resolve('e2e/fixtures/obligation-contract.pdf');
 const scannedContractFixture = resolve('../ai-service/examples/ocr-scan-contract.pdf');
 const apiOrigin = 'http://localhost:8080';
 const testApiOrigin = 'http://127.0.0.1:8081';
@@ -66,6 +68,84 @@ function restartTestBackend(): void {
 
 test.beforeEach(async ({ context }) => {
   await useIsolatedApi(context);
+});
+
+test('поиск находит фразу на второй странице PDF и не раскрывает документ другой роли', async ({ browser, page }) => {
+  test.setTimeout(120_000);
+  const operatorPassword = process.env.DOCFLOW_OPERATOR_PASSWORD;
+  const lawyerPassword = process.env.DOCFLOW_LAWYER_PASSWORD;
+  if (!operatorPassword || !lawyerPassword) throw new Error('Тестовые пароли не загружены');
+
+  await signIn(page, 'operator', operatorPassword);
+  await page.goto('/documents');
+  const analyzed = page.waitForResponse(response =>
+    /\/api\/documents\/\d+\/analyze$/.test(response.url()) && response.request().method() === 'POST');
+  const uploaded = page.waitForResponse(response =>
+    response.url().endsWith('/api/documents/upload') && response.request().method() === 'POST');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Загрузить документ' }).click();
+  await (await chooser).setFiles({ name: 'content-search-two-pages.pdf', mimeType: 'application/pdf',
+    buffer: Buffer.concat([readFileSync(contentSearchFixture), Buffer.from(`\n% search-${Date.now()}\n`)]) });
+  const { documentId } = await (await uploaded).json();
+  expect((await analyzed).ok()).toBeTruthy();
+
+  const search = page.getByRole('textbox', { name: 'Поиск документов' });
+  await search.fill('Промежуточное исполнение');
+  const match = page.locator('.search-result').filter({ hasText: 'content-search-two-pages.pdf' });
+  await expect(match).toContainText('Страница 2 в PDF');
+  await expect(match).toContainText('Промежуточное исполнение');
+  await page.setViewportSize({ width: 375, height: 800 });
+  const fits = await page.locator('.search-dropdown').evaluate(element =>
+    element.scrollWidth <= element.clientWidth + 1);
+  expect(fits).toBe(true);
+  await match.click();
+  await expect(page).toHaveURL(new RegExp(`/documents/${documentId}\\?page=2$`));
+  await expect(page.locator('iframe.pdf-preview')).toHaveAttribute('src', /#page=2$/);
+
+  const lawyerContext = await browser.newContext();
+  try {
+    await useIsolatedApi(lawyerContext);
+    const lawyerPage = await lawyerContext.newPage();
+    await signIn(lawyerPage, 'lawyer', lawyerPassword);
+    await lawyerPage.getByRole('textbox', { name: 'Поиск документов' })
+      .fill('Промежуточное исполнение');
+    await expect(lawyerPage.locator('.search-dropdown')).toContainText('Ничего не найдено');
+  } finally {
+    await lawyerContext.close();
+  }
+});
+
+test('специалист подтверждает срок из PDF и отмечает задачу исполненной', async ({ page }) => {
+  test.setTimeout(120_000);
+  const operatorPassword = process.env.DOCFLOW_OPERATOR_PASSWORD;
+  if (!operatorPassword) throw new Error('Тестовый пароль не загружен');
+  await signIn(page, 'operator', operatorPassword);
+  await page.goto('/documents');
+  const analyzed = page.waitForResponse(response =>
+    /\/api\/documents\/\d+\/analyze$/.test(response.url()) && response.request().method() === 'POST');
+  const uploaded = page.waitForResponse(response =>
+    response.url().endsWith('/api/documents/upload') && response.request().method() === 'POST');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Загрузить документ' }).click();
+  await (await chooser).setFiles({ name: 'obligation-contract.pdf', mimeType: 'application/pdf',
+    buffer: Buffer.concat([readFileSync(obligationFixture), Buffer.from(`\n% obligations-${Date.now()}\n`)]) });
+  const { documentId } = await (await uploaded).json();
+  expect((await analyzed).ok()).toBeTruthy();
+  await page.goto(`/documents/${documentId}`);
+  await page.getByRole('combobox', { name: 'Подтверждённый тип документа' }).selectOption('CONTRACT');
+  page.once('dialog', dialog => dialog.accept());
+  const reviewed = page.waitForResponse(response =>
+    response.url().endsWith(`/api/documents/${documentId}/review`) && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Подтвердить тип документа' }).click();
+  expect((await reviewed).ok()).toBeTruthy();
+  const card = page.locator('app-contract-obligations');
+  await expect(card).toBeVisible();
+  const payment = card.locator('.obligation-item').filter({ hasText: '15.03.2027' });
+  await expect(payment).toContainText('стр. 1');
+  await payment.getByRole('button', { name: 'Подтвердить' }).click();
+  await expect(payment).toContainText('Задача');
+  await payment.getByRole('button', { name: 'Отметить исполненным' }).click();
+  await expect(payment).toContainText('Исполнено');
 });
 
 test('пакет PDF обрабатывается, а классификация объясняется фрагментами текста', async ({ page }) => {

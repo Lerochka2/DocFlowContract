@@ -192,7 +192,9 @@ function text(pdf: PdfDocument, value: string, x: number, y: number, size = 9, c
   pdf.text(value, x, y);
 }
 
-function cut(pdf: PdfDocument, value: string, width: number): string {
+function cut(pdf: PdfDocument, value: string, width: number, size = 8): string {
+  pdf.setFont('DejaVu', 'normal');
+  pdf.setFontSize(size);
   if (pdf.getTextWidth(value) <= width) return value;
   let result = value;
   while (result.length > 1 && pdf.getTextWidth(`${result}…`) > width) result = result.slice(0, -1);
@@ -207,18 +209,24 @@ function rule(pdf: PdfDocument, y: number): void {
 
 function page(pdf: PdfDocument, number: number, totalPages: number, title: string, subtitle: string): void {
   if (number > 1) pdf.addPage();
+  fill(pdf, PALE);
+  pdf.rect(0, 0, 210, 54, 'F');
   fill(pdf, NAVY);
-  pdf.rect(0, 0, 210, 8, 'F');
-  text(pdf, 'DocFlow', LEFT, 20, 14, NAVY, true);
-  pdf.setFont('DejaVu', 'bold');
-  pdf.setFontSize(7.5);
-  ink(pdf, BLUE);
-  pdf.text('АНАЛИТИЧЕСКИЙ ОТЧЁТ', RIGHT, 19.5, { align: 'right' });
-  rule(pdf, 26);
-  text(pdf, title, LEFT, 42, 19, NAVY, true);
-  text(pdf, subtitle, LEFT, 50, 8.5, MUTED);
+  pdf.rect(0, 0, 4, 54, 'F');
+  fill(pdf, BLUE);
+  pdf.rect(LEFT, 12, 9, 1.1, 'F');
+  const shortTitle: Record<string, string> = {
+    'Сводка по документам': 'СВОДКА',
+    'Типы и этапы': 'СТРУКТУРА',
+    'Согласование и риски': 'РЕШЕНИЯ',
+    'Документы в работе': 'РАБОТА'
+  };
+  text(pdf, `${String(number).padStart(2, '0')} / ${shortTitle[title] ?? 'ОТЧЁТ'}`, LEFT, 20, 8, BLUE, true);
+  text(pdf, 'DocFlow', RIGHT - 25, 20, 11, NAVY, true);
+  text(pdf, title, LEFT, 36, 19, NAVY, true);
+  text(pdf, subtitle, LEFT, 46, 8.2, MUTED);
   rule(pdf, 278);
-  text(pdf, 'Данные DocFlow на момент выгрузки · AI-оценка не является юридическим заключением', LEFT, 285, 6.5, MUTED);
+  text(pdf, 'DocFlow  /  Данные на момент выгрузки  /  AI-оценка не является юридическим заключением', LEFT, 285, 7, MUTED);
   pdf.setFont('DejaVu', 'bold');
   pdf.setFontSize(7);
   ink(pdf, BLUE);
@@ -226,33 +234,49 @@ function page(pdf: PdfDocument, number: number, totalPages: number, title: strin
 }
 
 function section(pdf: PdfDocument, label: string, y: number): void {
-  text(pdf, label.toUpperCase(), LEFT, y, 10, BLUE, true);
+  fill(pdf, BLUE);
+  pdf.roundedRect(LEFT, y - 4.3, 1.4, 5.2, 0.7, 0.7, 'F');
+  text(pdf, label.toUpperCase(), LEFT + 4, y, 9.4, NAVY, true);
 }
 
 function metric(pdf: PdfDocument, x: number, y: number, width: number, label: string, value: string, note: string, accent: Color = BLUE): void {
-  fill(pdf, PALE);
-  pdf.roundedRect(x, y, width, 30, 2.5, 2.5, 'F');
+  const featured = accent === BLUE;
+  fill(pdf, featured ? NAVY : WHITE);
+  pdf.roundedRect(x, y, width, 30, 3, 3, 'F');
+  if (!featured) {
+    stroke(pdf, BORDER);
+    pdf.setLineWidth(0.3);
+    pdf.roundedRect(x, y, width, 30, 3, 3, 'S');
+  }
   fill(pdf, accent);
-  pdf.rect(x, y, 1.5, 30, 'F');
-  text(pdf, label, x + 6, y + 8, 7.4, MUTED);
-  text(pdf, value, x + 6, y + 19, 16, NAVY, true);
-  text(pdf, note, x + 6, y + 26, 6.4, MUTED);
+  pdf.rect(x + 5, y + 5, 10, 1, 'F');
+  text(pdf, cut(pdf, label, width - 10, 7.2), x + 5, y + 12, 7.2, featured ? LIGHT_BLUE : MUTED);
+  text(pdf, value, x + 5, y + 23, 17, featured ? WHITE : NAVY, true);
+  pdf.setFont('DejaVu', 'normal');
+  pdf.setFontSize(7);
+  ink(pdf, featured ? LIGHT_BLUE : MUTED);
+  pdf.text(note, x + width - 5, y + 24, { align: 'right' });
 }
 
 function bar(pdf: PdfDocument, x: number, y: number, width: number, row: ReportRow, max: number, labelWidth = 75): void {
-  text(pdf, row.label, x, y, 8.3, NAVY);
+  fill(pdf, row.color);
+  pdf.roundedRect(x, y - 3, 2, 2, 1, 1, 'F');
+  text(pdf, cut(pdf, row.label, labelWidth - 8, 8.2), x + 5, y, 8.2, NAVY);
   pdf.setFont('DejaVu', 'bold');
-  pdf.setFontSize(8.3);
+  pdf.setFontSize(8.1);
   ink(pdf, NAVY);
   pdf.text(`${row.count}  ·  ${row.percent}%`, x + width, y, { align: 'right' });
   const barX = x + labelWidth;
   const barWidth = width - labelWidth;
   fill(pdf, LIGHT_BLUE);
-  pdf.roundedRect(barX, y + 3, barWidth, 3.8, 1.9, 1.9, 'F');
+  pdf.roundedRect(barX, y + 3, barWidth, 2.8, 1.4, 1.4, 'F');
   if (row.count > 0 && max > 0) {
     fill(pdf, row.color);
-    pdf.roundedRect(barX, y + 3, Math.max(1.5, barWidth * Math.min(row.count / max, 1)), 3.8, 1.9, 1.9, 'F');
+    pdf.roundedRect(barX, y + 3, Math.max(1.5, barWidth * Math.min(row.count / max, 1)), 2.8, 1.4, 1.4, 'F');
   }
+  stroke(pdf, BORDER);
+  pdf.setLineWidth(0.18);
+  pdf.line(x, y + 8, x + width, y + 8);
 }
 
 function note(pdf: PdfDocument, message: string, x: number, y: number, width: number): void {
@@ -267,8 +291,8 @@ function note(pdf: PdfDocument, message: string, x: number, y: number, width: nu
 function drawOverview(pdf: PdfDocument, input: DashboardReportInput, report: DashboardReportData, number: number, total: number): void {
   page(pdf, number, total, 'Сводка по документам', 'Показатели, сроки и динамика работы с документами');
   const date = input.createdAt.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  text(pdf, `Подготовлен: ${input.userName || 'Пользователь'}  ·  ${date}`, LEFT, 60, 8, MUTED);
-  text(pdf, cut(pdf, `Область данных: ${report.scopeLabel}`, WIDTH), LEFT, 66, 8, MUTED);
+  text(pdf, cut(pdf, `Подготовлен: ${input.userName || 'Пользователь'}  ·  ${date}`, WIDTH, 8), LEFT, 60, 8, MUTED);
+  text(pdf, cut(pdf, `Область данных: ${report.scopeLabel}`, WIDTH, 8), LEFT, 66, 8, MUTED);
   section(pdf, 'Текущий срез', 80);
   const gap = 4;
   const cardWidth = (WIDTH - gap * 2) / 3;
@@ -288,26 +312,32 @@ function drawOverview(pdf: PdfDocument, input: DashboardReportInput, report: Das
     text(pdf, 'Остальная часть отчёта построена по загруженной сводке.', LEFT + 8, 214, 8, MUTED);
     return;
   }
-  text(pdf, `${report.activityTotal}`, LEFT + 8, 197, 17, NAVY, true);
-  text(pdf, 'документов за выбранный период', LEFT + 29, 196.5, 8, MUTED);
+  fill(pdf, NAVY);
+  pdf.roundedRect(LEFT, 181, 43, 78, 3, 3, 'F');
+  text(pdf, `${report.activityTotal}`, LEFT + 8, 204, 21, WHITE, true);
+  text(pdf, 'документов', LEFT + 8, 214, 8, LIGHT_BLUE);
+  text(pdf, 'за период', LEFT + 8, 220, 8, LIGHT_BLUE);
   if (input.activity) {
-    text(pdf, `Сегодня: ${input.activity.today}  ·  за 7 дней: ${input.activity.last7Days}  ·  за 30 дней: ${input.activity.last30Days}`, LEFT + 8, 203, 7, MUTED);
+    text(pdf, `Сегодня: ${input.activity.today}  ·  7 дней: ${input.activity.last7Days}  ·  30 дней: ${input.activity.last30Days}`, LEFT + 51, 195, 7, MUTED);
   }
   const bars = report.activityBars;
   const max = Math.max(1, ...bars.map(item => item.count));
-  const chartX = LEFT + 10;
+  const chartX = LEFT + 51;
   const chartY = 244;
-  const chartWidth = WIDTH - 20;
+  const chartWidth = WIDTH - 59;
   const cell = chartWidth / Math.max(bars.length, 1);
+  stroke(pdf, BORDER);
+  pdf.setLineWidth(0.2);
+  [208, 220, 232, 244].forEach(gridY => pdf.line(chartX, gridY, chartX + chartWidth, gridY));
   bars.forEach((item, index) => {
     const height = item.count === 0 ? 0 : Math.max(1.5, item.count / max * 39);
-    fill(pdf, item.count ? BLUE : LIGHT_BLUE);
+    fill(pdf, item.count ? (index % 3 === 0 ? NAVY : BLUE) : LIGHT_BLUE);
     pdf.roundedRect(chartX + index * cell + 1, chartY - height, Math.max(3, cell - 3), Math.max(0.8, height), 1, 1, 'F');
     if (index % Math.max(1, Math.ceil(bars.length / 6)) === 0) {
       text(pdf, item.label, chartX + index * cell, 252, 6.5, MUTED);
     }
   });
-  if (bars.length === 0) text(pdf, 'За период активность не зафиксирована.', LEFT + 8, 220, 9, MUTED);
+  if (bars.length === 0) text(pdf, 'За период активность не зафиксирована.', LEFT + 51, 220, 9, MUTED);
   const forecast = forecastWeeklyActivity(input.activity?.days === input.activityDays ? input.activity : null);
   if (forecast) {
     note(pdf, `Оценка на 7 дней: ${forecast.expected} (наблюдавшийся диапазон ${forecast.low}–${forecast.high}). Метод: среднее четырёх недель за последние 28 дней.`, LEFT, 260, WIDTH);
@@ -319,7 +349,8 @@ function drawStructure(pdf: PdfDocument, input: DashboardReportInput, report: Da
   section(pdf, 'Типы документов', 65);
   text(pdf, `Классифицировано: ${report.classifiedCount} из ${input.dashboard.totalDocuments}`, LEFT, 72, 8, MUTED);
   report.classCounts.forEach((row, index) => bar(pdf, LEFT, 84 + index * 17, WIDTH, row, report.classifiedCount, 91));
-  text(pdf, `Без определённого типа: ${report.unclassifiedCount}. Доли рассчитаны среди классифицированных документов.`, LEFT, 176, 7.3, MUTED);
+  text(pdf, `Без определённого типа: ${report.unclassifiedCount}. Доли рассчитаны среди классифицированных документов.`, LEFT,
+    84 + report.classCounts.length * 17 + 8, 7.3, MUTED);
   section(pdf, 'Этапы обработки', 191);
   report.stageRows.forEach((row, index) => bar(pdf, LEFT, 202 + index * 12.5, WIDTH, row, input.dashboard.totalDocuments, 91));
   note(pdf, 'Этапы показывают текущие количества, а не накопленную конверсию: один документ не проходит все строки одновременно.', LEFT, 258, WIDTH);
@@ -352,8 +383,8 @@ function documentType(type: string | null): string {
   switch (type) {
     case 'CONTRACT': return 'Договор';
     case 'APPENDIX': return 'Приложение';
-    case 'AMENDMENT_CHANGE': return 'Доп. соглашение: изменение';
-    case 'AMENDMENT_PROLONGATION': return 'Доп. соглашение: продление';
+    case 'AMENDMENT_CHANGE': return 'Доп. соглашение · изм.';
+    case 'AMENDMENT_PROLONGATION': return 'Доп. соглашение · продл.';
     default: return 'Не определён';
   }
 }
@@ -390,10 +421,10 @@ function drawWorklist(pdf: PdfDocument, input: DashboardReportInput, report: Das
   input.documents.slice(0, 6).forEach((document, index) => {
     const y = 172 + index * 14;
     if (index % 2 === 0) { fill(pdf, PALE); pdf.rect(LEFT, y - 7.5, WIDTH, 13, 'F'); }
-    text(pdf, cut(pdf, document.originalName || `Документ #${document.documentId}`, 83), LEFT + 4, y, 7.4, NAVY);
-    text(pdf, cut(pdf, `${document.documentNumber ? `№ ${document.documentNumber}` : `ID ${document.documentId}`} · ${shortDate(document.documentDate)}`, 83), LEFT + 4, y + 4.2, 6.1, MUTED);
-    text(pdf, cut(pdf, documentType(document.documentType), 37), LEFT + 92, y, 7, MUTED);
-    text(pdf, cut(pdf, status(document.status), 35), LEFT + 133, y, 7, MUTED);
+    text(pdf, cut(pdf, document.originalName || `Документ #${document.documentId}`, 83, 7.4), LEFT + 4, y, 7.4, NAVY);
+    text(pdf, cut(pdf, `${document.documentNumber ? `№ ${document.documentNumber}` : `ID ${document.documentId}`} · ${shortDate(document.documentDate)}`, 83, 6.8), LEFT + 4, y + 4.2, 6.8, MUTED);
+    text(pdf, cut(pdf, documentType(document.documentType), 37, 7), LEFT + 92, y, 7, MUTED);
+    text(pdf, cut(pdf, status(document.status), 35, 7), LEFT + 133, y, 7, MUTED);
   });
   if (input.documents.length === 0) text(pdf, 'Доступных документов пока нет.', LEFT + 4, 174, 8, MUTED);
   const insights = buildDashboardInsights(input.dashboard);

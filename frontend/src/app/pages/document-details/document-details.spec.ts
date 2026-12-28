@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DocumentDetails } from './document-details';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 
 describe('Document decision validation', () => {
   it('does not reject a document without an explanation', () => {
@@ -154,6 +154,44 @@ describe('Correction version confirmation', () => {
 });
 
 describe('Risk page navigation', () => {
+  it('selects a valid PDF page from a search result URL', () => {
+    const details = Object.create(DocumentDetails.prototype) as DocumentDetails;
+    Object.assign(details, {
+      route: { snapshot: {
+        paramMap: { get: () => '42' },
+        queryParamMap: { get: () => '3' }
+      } },
+      loadDocument: vi.fn()
+    });
+
+    details.ngOnInit();
+
+    expect(details.requestedRiskPage).toBe(3);
+    expect(details.loadDocument).toHaveBeenCalledOnce();
+  });
+
+  it('opens a new match page when the same document route is reused', () => {
+    const details = Object.create(DocumentDetails.prototype) as DocumentDetails;
+    const routePages = new Subject<{ get: (name: string) => string | null }>();
+    const openRiskPage = vi.fn();
+    Object.assign(details, {
+      route: { snapshot: {
+        paramMap: { get: () => '42' },
+        queryParamMap: { get: () => '2' }
+      }, queryParamMap: routePages.asObservable() },
+      document: { documentId: 42 },
+      openRiskPage,
+      loadDocument: vi.fn()
+    });
+
+    details.ngOnInit();
+    routePages.next({ get: () => '3' });
+
+    expect(openRiskPage).toHaveBeenCalledWith(2);
+    expect(openRiskPage).toHaveBeenCalledWith(3);
+    expect(details.requestedRiskPage).toBe(3);
+  });
+
   it('opens the source page in the embedded PDF and scrolls to preview', () => {
     const details = Object.create(DocumentDetails.prototype) as DocumentDetails;
     const bypassSecurityTrustResourceUrl = vi.fn((url: string) => url);

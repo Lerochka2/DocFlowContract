@@ -1,0 +1,72 @@
+<article class="obligations-card panel df-card">
+  <div class="obligations-heading">
+    <div>
+      <span class="section-eyebrow df-section-label">КОНТРОЛЬ ИСПОЛНЕНИЯ</span>
+      <h2>Сроки и обязательства</h2>
+      <p>Фрагменты PDF — предложения для проверки. Задачи появляются только после подтверждения специалистом.</p>
+    </div>
+    <button type="button" class="refresh-button" [disabled]="loading" (click)="load()">Обновить</button>
+  </div>
+
+  @if (errorMessage) { <p class="obligation-message error" role="alert">{{ errorMessage }}</p> }
+  @if (successMessage) { <p class="obligation-message success" role="status">{{ successMessage }}</p> }
+
+  @if (loading && obligations.length === 0) {
+    <p class="empty-obligations">Проверяем текст документа...</p>
+  } @else if (obligations.length === 0) {
+    <p class="empty-obligations">Явных календарных сроков пока не найдено. После анализа PDF или привязки соглашения нажмите «Обновить».</p>
+  } @else {
+    <div class="obligations-list">
+      @for (item of obligations; track item.id) {
+        <div class="obligation-item" [class.outdated]="!item.currentFile">
+          <div class="obligation-topline">
+            <strong>{{ label(item.kind) }}</strong>
+            <span class="obligation-badge" [class.proposed]="item.status === 'PROPOSED'"
+                  [class.confirmed]="item.status === 'CONFIRMED'">
+              @switch (item.status) {
+                @case ('PROPOSED') { На проверке }
+                @case ('CONFIRMED') { {{ item.completedAt ? 'Исполнено' : 'Задача' }} }
+                @case ('REJECTED') { Отклонено }
+                @case ('SUPERSEDED') { Заменено соглашением }
+              }
+            </span>
+          </div>
+          <p class="obligation-date">{{ item.dueDate || 'Дата требует уточнения' }}</p>
+          <p class="obligation-excerpt">{{ item.excerpt }}</p>
+          <button type="button" class="source-link" [disabled]="!item.currentFile" (click)="openSource(item)">
+            {{ item.sourceDocumentId === documentId ? 'Открыть PDF' : 'Открыть связанный документ' }} · стр. {{ item.pageNumber }}
+          </button>
+          @if (!item.currentFile) {
+            <p class="obligation-note">Источник относится к прежней версии PDF. Дата сохранена для истории и не создаёт напоминаний.</p>
+          }
+          @if (item.status === 'PROPOSED' && item.currentFile && canReview) {
+            <div class="obligation-actions">
+              <label>
+                Проверенная дата
+                <input type="date" [(ngModel)]="editedDates[item.id]" [name]="'obligation-date-' + item.id" />
+              </label>
+              @if (item.sourceDocumentId !== item.contractDocumentId && replacementOptions(item).length > 0) {
+                <label>
+                  Заменить прежнюю задачу
+                  <select [(ngModel)]="supersedesIds[item.id]" [name]="'obligation-supersedes-' + item.id">
+                    <option [ngValue]="null">Не заменять</option>
+                    @for (previous of replacementOptions(item); track previous.id) {
+                      <option [ngValue]="previous.id">{{ previous.dueDate }} · {{ label(previous.kind) }} · №{{ previous.id }}</option>
+                    }
+                  </select>
+                </label>
+              }
+              <div class="obligation-buttons">
+                <button type="button" class="confirm-button" [disabled]="savingId !== null" (click)="confirm(item.id)">Подтвердить</button>
+                <button type="button" class="reject-button" [disabled]="savingId !== null" (click)="reject(item)">Отклонить</button>
+              </div>
+            </div>
+          }
+          @if (item.status === 'CONFIRMED' && item.currentFile && !item.completedAt && canReview) {
+            <button type="button" class="complete-button" [disabled]="savingId !== null" (click)="complete(item)">Отметить исполненным</button>
+          }
+        </div>
+      }
+    </div>
+  }
+</article>

@@ -2,6 +2,7 @@ package by.bsuir.docflow.docflow_backend.documents.service;
 
 import by.bsuir.docflow.docflow_backend.documents.dto.DocumentWorkspaceItemResponse;
 import by.bsuir.docflow.docflow_backend.documents.model.Document;
+import by.bsuir.docflow.docflow_backend.documents.model.DocumentPageText;
 import by.bsuir.docflow.docflow_backend.documents.model.enums.ContractExpirationStatus;
 import by.bsuir.docflow.docflow_backend.documents.model.enums.DocumentStatus;
 import by.bsuir.docflow.docflow_backend.documents.model.enums.DocumentType;
@@ -14,6 +15,10 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /** ищет и фильтрует документы для рабочего списка пользователя. */
 @Service
@@ -22,11 +27,13 @@ public class DocumentWorkspaceService {
     private final DocumentRepository documentRepository;
     private final DocumentAccessService documentAccessService;
     private final ContractExpirationService contractExpirationService;
+    private final DocumentPageTextService documentPageTextService;
 
     public DocumentWorkspaceService(
             DocumentRepository documentRepository,
             DocumentAccessService documentAccessService,
-            ContractExpirationService contractExpirationService
+            ContractExpirationService contractExpirationService,
+            DocumentPageTextService documentPageTextService
     ) {
         this.documentRepository =
                 documentRepository;
@@ -36,6 +43,8 @@ public class DocumentWorkspaceService {
 
         this.contractExpirationService =
                 contractExpirationService;
+
+        this.documentPageTextService = documentPageTextService;
     }
 
     @Transactional(readOnly = true)
@@ -73,7 +82,7 @@ public class DocumentWorkspaceService {
                                 documentRepository.findAll()
                         );
 
-        return accessibleDocuments
+        List<Document> filteredDocuments = accessibleDocuments
                 .stream()
                 .filter(
                         document ->
@@ -95,13 +104,14 @@ public class DocumentWorkspaceService {
                                                 .status()
                                         == parsedExpirationStatus
                 )
-                .filter(
-                        document ->
-                                matchesQuery(
-                                        document,
-                                        normalizedQuery
-                                )
-                )
+                .toList();
+
+        // передаём в поиск по PDF только документы, разрешённые текущей роли.
+        Map<Long, DocumentPageText> pageMatches = findPageMatches(filteredDocuments, normalizedQuery);
+
+        return filteredDocuments.stream()
+                .filter(document -> matchesQuery(document, normalizedQuery)
+                        || pageMatches.containsKey(document.getId()))
                 .sorted(
                         Comparator
                                 .comparing(
@@ -112,10 +122,31 @@ public class DocumentWorkspaceService {
                                 )
                                 .reversed()
                 )
-                .map(
-                        this::toResponse
-                )
+                .map(document -> toResponse(document, pageMatches.get(document.getId()), normalizedQuery))
                 .toList();
+    }
+
+    private Map<Long, DocumentPageText> findPageMatches(List<Document> documents, String query) {
+        // короткий/очень длинный ввод по-прежнему ищется по реквизитам без дорогого чтения PDF.
+        if (query == null || query.length() < 2 || query.length() > 120 || documents.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> ids = documents.stream().map(Document::getId).filter(Objects::nonNull).toList();
+        if (ids.isEmpty()) return Map.of();
+        Map<Long, Document> byId = documents.stream()
+                .filter(document -> document.getId() != null)
+                .collect(Collectors.toMap(Document::getId, Function.identity()));
+        return documentPageTextService.findFirstMatchesForCurrentFiles(ids, query).stream()
+                .filter(page -> page.getDocument() != null)
+                .filter(page -> page.getText() != null
+                        && page.getText().toLowerCase(Locale.ROOT).contains(query))
+                .filter(page -> {
+                    Document current = byId.get(page.getDocument().getId());
+                    return current != null && current.getFile() != null
+                            && Objects.equals(page.getSourceFileId(), current.getFile().getId());
+                })
+                .collect(Collectors.toMap(page -> page.getDocument().getId(), Function.identity(),
+                        (first, ignored) -> first));
     }
 
     private boolean matchesQuery(
@@ -285,7 +316,9 @@ public class DocumentWorkspaceService {
     }
 
     private DocumentWorkspaceItemResponse toResponse(
-            Document document
+            Document document,
+            DocumentPageText matchingPage,
+            String query
     ) {
 
         ContractExpirationService.ExpirationInfo expirationInfo =
@@ -329,7 +362,19 @@ public class DocumentWorkspaceService {
                 expirationInfo.daysUntilExpiration(),
 
                 document.getCreatedAt(),
-                document.getUpdatedAt()
+                document.getUpdatedAt(),
+                matchingPage == null ? null : matchingPage.getPageNumber(),
+                matchingPage == null ? null : buildExcerpt(matchingPage.getText(), query)
         );
+    }
+
+    private String buildExcerpt(String text, String query) {
+        if (text == null || query == null) return null;
+        int match = text.toLowerCase(Locale.ROOT).indexOf(query);
+        if (match < 0) return null;
+        int start = Math.max(0, match - 75);
+        int end = Math.min(text.length(), match + query.length() + 100);
+        String excerpt = text.substring(start, end).replaceAll("\\s+", " ").trim();
+        return (start > 0 ? "…" : "") + excerpt + (end < text.length() ? "…" : "");
     }
 }

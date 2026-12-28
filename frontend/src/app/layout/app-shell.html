@@ -283,7 +283,7 @@
             type="text"
             autocomplete="off"
             [(ngModel)]="searchQuery"
-            placeholder="Найти документ, номер или предмет..." aria-label="Поиск документов" [attr.aria-expanded]="searchOpen" aria-controls="docflow-search-results"
+            placeholder="Найти документ, номер или текст в PDF..." aria-label="Поиск документов" [attr.aria-expanded]="searchOpen" aria-controls="docflow-search-results"
             (input)="onSearchInput()"
             (focus)="onSearchFocus()"
             (keydown.enter)="onSearchEnter()"
@@ -398,7 +398,7 @@
 
                   <span>
                     Попробуйте другой номер, название
-                    или предмет документа.
+                    или фразу из PDF.
                   </span>
 
                 </div>
@@ -483,6 +483,11 @@
                           {{ document.subject }}
                         </span>
 
+                      }
+
+                      @if (document.matchPageNumber && document.matchExcerpt) {
+                        <span class="result-page">Страница {{ document.matchPageNumber }} в PDF</span>
+                        <span class="result-excerpt">{{ document.matchExcerpt }}</span>
                       }
 
                     </span>

@@ -107,4 +107,38 @@ describe('dashboard PDF sections', () => {
     expect(labels).toContain('2 / 2');
     expect(labels).toContain('АВТОМАТИЧЕСКИЕ ВЫВОДЫ');
   });
+
+  it('keeps long report metadata inside the page and labels each section', () => {
+    const drawn: Array<{ value: string; x: number; y: number }> = [];
+    class BoundsPdf {
+      addPage() {}
+      addFileToVFS() {}
+      addFont() {}
+      setFont() {}
+      setFontSize() {}
+      setTextColor() {}
+      setFillColor() {}
+      setDrawColor() {}
+      setLineWidth() {}
+      roundedRect() {}
+      rect() {}
+      line() {}
+      text(value: string | string[], x: number, y: number) {
+        for (const line of Array.isArray(value) ? value : [value]) drawn.push({ value: line, x, y });
+      }
+      splitTextToSize(value: string) { return [value]; }
+      getTextWidth(value: string) { return value.length; }
+      output() { return new Blob(['pdf']); }
+    }
+    createDashboardReport({
+      dashboard, documents, role: 'ADMIN', userName: 'Очень длинное имя специалиста '.repeat(12),
+      activityDays: 30, createdAt: new Date('2026-12-14T10:00:00'), activity: null,
+      sections: ['overview', 'structure']
+    }, BoundsPdf as unknown as PdfConstructor, { regular: '', bold: '' });
+
+    expect(drawn.some(item => item.value === '01 / СВОДКА')).toBe(true);
+    expect(drawn.some(item => item.value === '02 / СТРУКТУРА')).toBe(true);
+    expect(drawn.filter(item => item.value.startsWith('Подготовлен:')).every(item => item.value.length <= 174)).toBe(true);
+    expect(drawn.every(item => item.y >= 0 && item.y <= 297)).toBe(true);
+  });
 });

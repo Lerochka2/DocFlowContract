@@ -1,0 +1,32 @@
+:host { display: block; min-width: 0; }
+.obligations-card { padding: 24px; }
+.obligations-heading { display: flex; justify-content: space-between; gap: 18px; align-items: start; }
+.obligations-heading h2 { margin: 7px 0 6px; color: #0b2854; font-size: 23px; }
+.obligations-heading p { margin: 0; color: #5a6f91; line-height: 1.5; }
+.refresh-button, .source-link, .reject-button, .complete-button {
+  border: 1px solid #c8d8ed; background: #fff; color: #1e64b8; border-radius: 10px;
+  padding: 9px 12px; font: inherit; font-weight: 650; cursor: pointer;
+}
+.source-link { padding: 0; border: 0; margin-top: 9px; text-align: left; }
+.obligations-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr)); gap: 14px; margin-top: 22px; }
+.obligation-item { min-width: 0; border: 1px solid #d9e4f2; border-left: 3px solid #4b8be5; border-radius: 13px; padding: 17px; background: #fbfdff; }
+.obligation-item.outdated { opacity: .7; border-left-color: #93a3b8; }
+.obligation-topline { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #16365e; }
+.obligation-badge { padding: 5px 9px; border-radius: 100px; background: #edf2f8; color: #5c6b80; font-size: 12px; white-space: nowrap; }
+.obligation-badge.proposed { background: #fff0d9; color: #8d5405; }
+.obligation-badge.confirmed { background: #e5f5ed; color: #187450; }
+.obligation-date { margin: 12px 0 7px; color: #0b2854; font-size: 19px; font-weight: 750; }
+.obligation-excerpt { margin: 0; color: #415775; line-height: 1.5; overflow-wrap: anywhere; }
+.obligation-note { color: #66758a; line-height: 1.4; font-size: 13px; }
+.obligation-actions { display: grid; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #e2eaf5; }
+.obligation-actions label { display: grid; gap: 5px; color: #36516f; font-size: 13px; font-weight: 650; }
+.obligation-actions input, .obligation-actions select { width: 100%; min-width: 0; min-height: 41px; padding: 7px 10px; border: 1px solid #c9d9ec; border-radius: 9px; background: white; color: #173656; font: inherit; }
+.obligation-buttons { display: flex; flex-wrap: wrap; gap: 9px; }
+.confirm-button { min-height: 40px; border: 0; border-radius: 9px; padding: 8px 15px; background: #2e79df; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+.complete-button { margin-top: 16px; }
+.obligation-message { padding: 10px 12px; border-radius: 9px; margin: 14px 0 0; }
+.obligation-message.error { background: #fff0ef; color: #a43636; }
+.obligation-message.success { background: #eaf8f0; color: #146344; }
+.empty-obligations { color: #627694; line-height: 1.5; margin: 20px 0 0; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 620px) { .obligations-card { padding: 17px; } .obligations-heading { flex-direction: column; } .refresh-button { align-self: start; } }

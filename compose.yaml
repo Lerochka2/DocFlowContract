@@ -30,6 +30,8 @@ services:
         https_proxy: ${DOCFLOW_BUILD_PROXY:-}
     environment:
       DOCFLOW_AI_INTERNAL_TOKEN: ${DOCFLOW_AI_INTERNAL_TOKEN:?Use the DocFlow launcher to create .env.docker}
+    volumes:
+      - ./ai-service/models:/app/models:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
       interval: 10s

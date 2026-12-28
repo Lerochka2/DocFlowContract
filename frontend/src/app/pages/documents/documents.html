@@ -111,9 +111,9 @@
         <input
           type="text"
           name="query"
-          aria-label="Название, номер или предмет документа"
+          aria-label="Название, номер или текст PDF"
           [(ngModel)]="query"
-          placeholder="Название, номер или предмет документа"
+          placeholder="Название, номер или текст PDF"
         />
       </div>
       <select name="type" aria-label="Тип документа" [(ngModel)]="selectedType">
@@ -231,8 +231,8 @@
               [class.selected]="isDocumentSelected(document.documentId)"
               role="button"
               tabindex="0"
-              (click)="openDocument(document.documentId)"
-              (keydown.enter)="openDocument(document.documentId)"
+              (click)="openDocument(document.documentId, document.matchPageNumber)"
+              (keydown.enter)="openDocument(document.documentId, document.matchPageNumber)"
             >
               @if (canManageDocuments) {
                 <span class="checkbox-cell" (click)="$event.stopPropagation()">
@@ -269,6 +269,10 @@
                     <span class="subject df-muted-text">
                       {{ document.subject }}
                     </span>
+                  }
+                  @if (document.matchPageNumber && document.matchExcerpt) {
+                    <span class="content-match-page">Страница {{ document.matchPageNumber }} в PDF</span>
+                    <span class="content-match-excerpt">{{ document.matchExcerpt }}</span>
                   }
                 </div>
               </div>

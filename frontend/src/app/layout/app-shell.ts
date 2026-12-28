@@ -281,12 +281,10 @@ export class AppShell
 
     this.searchOpen = false;
 
-    void this.router.navigate(
-      [
-        '/documents',
-        document.documentId
-      ]
-    );
+    const route = ['/documents', document.documentId];
+    void (document.matchPageNumber
+      ? this.router.navigate(route, { queryParams: { page: document.matchPageNumber } })
+      : this.router.navigate(route));
   }
 
   onSearchEnter(): void {
@@ -603,11 +601,13 @@ export class AppShell
       case 'AI_REVIEW_REQUIRED':
       case 'CONTRACT_EXPIRING':
       case 'APPROVAL_DUE_SOON':
+      case 'OBLIGATION_DUE_SOON':
         return 'review';
 
       case 'DOCUMENT_REJECTED':
       case 'CONTRACT_EXPIRED':
       case 'APPROVAL_OVERDUE':
+      case 'OBLIGATION_OVERDUE':
       case 'SED_ERROR':
       case 'PROCESSING_ERROR':
       default:
@@ -641,10 +641,12 @@ export class AppShell
 
       case 'CONTRACT_EXPIRING':
       case 'APPROVAL_DUE_SOON':
+      case 'OBLIGATION_DUE_SOON':
         return '⌛';
 
       case 'CONTRACT_EXPIRED':
       case 'APPROVAL_OVERDUE':
+      case 'OBLIGATION_OVERDUE':
         return '!';
 
       case 'READY_FOR_SED':
