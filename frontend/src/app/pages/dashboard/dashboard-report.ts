@@ -458,7 +458,7 @@ export function createDashboardReport(input: DashboardReportInput, PdfClass: Pdf
 
 let pdfConstructorPromise: Promise<PdfConstructor> | null = null;
 
-function loadPdfConstructor(): Promise<PdfConstructor> {
+export function loadPdfConstructor(): Promise<PdfConstructor> {
   const host = window as Window & { jspdf?: { jsPDF: PdfConstructor } };
   if (host.jspdf?.jsPDF) return Promise.resolve(host.jspdf.jsPDF);
   if (!pdfConstructorPromise) {
@@ -476,7 +476,7 @@ function loadPdfConstructor(): Promise<PdfConstructor> {
   return pdfConstructorPromise;
 }
 
-async function loadFont(fileName: string): Promise<string> {
+export async function loadFont(fileName: string): Promise<string> {
   const response = await fetch(new URL(`assets/report/${fileName}`, document.baseURI));
   if (!response.ok) throw new Error(`Не удалось загрузить шрифт отчёта: ${fileName}`);
   const bytes = new Uint8Array(await response.arrayBuffer());

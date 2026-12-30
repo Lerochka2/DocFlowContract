@@ -25,6 +25,9 @@ public enum DocumentAuditEventType {
     RESUBMITTED_FOR_REVIEW,
 
     COMMENT_ADDED,
+    CHANGE_PROPOSED,
+    CHANGE_ACCEPTED,
+    CHANGE_REJECTED,
 
     PREPARED_FOR_SED,
     SENT_TO_SED,

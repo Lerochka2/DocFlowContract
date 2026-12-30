@@ -8,6 +8,7 @@ import by.bsuir.docflow.docflow_backend.documents.model.Document;
 import by.bsuir.docflow.docflow_backend.documents.model.StoredFile;
 import by.bsuir.docflow.docflow_backend.accounts.repository.AppUserRepository;
 import by.bsuir.docflow.docflow_backend.documents.repository.DocumentRepository;
+import by.bsuir.docflow.docflow_backend.documents.repository.DocumentVersionRepository;
 import by.bsuir.docflow.docflow_backend.documents.repository.StoredFileRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,7 +33,7 @@ class DocumentUploadFormatTest {
 
     @BeforeEach
     void setUp() {
-        service = new DocumentService(files, documents, users,
+        service = new DocumentService(files, documents, mock(DocumentVersionRepository.class), users,
                 mock(DocumentAccessService.class), mock(DocumentAuditService.class), "storage");
     }
 

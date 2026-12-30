@@ -124,8 +124,9 @@ public class DocumentVersionService {
 
         requireVersionUploadPermission();
 
-        Document document =
-                getDocument(documentId);
+        Document document = documentRepository.findByIdForUpdate(documentId)
+                .orElseThrow(() -> new DocumentNotFoundException(
+                        "Документ с ID " + documentId + " не найден"));
 
         documentAccessService.requireAccess(
                 document

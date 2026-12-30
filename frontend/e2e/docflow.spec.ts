@@ -443,6 +443,65 @@ test('оператор загружает PDF, проверяет AI, менед
   }
 });
 
+test('оператор предлагает правку PDF, администратор принимает её и скачивает реестр', async ({ browser, page }) => {
+  const operatorPassword = process.env.DOCFLOW_OPERATOR_PASSWORD;
+  const adminPassword = process.env.DOCFLOW_ADMIN_PASSWORD;
+  if (!operatorPassword || !adminPassword) throw new Error('Тестовые пароли не загружены');
+  await signIn(page, 'operator', operatorPassword);
+  await page.goto('/documents');
+  const uploaded = page.waitForResponse(response =>
+    response.url().endsWith('/api/documents/upload') && response.request().method() === 'POST');
+  const analyzed = page.waitForResponse(response =>
+    /\/api\/documents\/\d+\/analyze$/.test(response.url()) && response.request().method() === 'POST');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Загрузить документ' }).click();
+  await (await chooser).setFiles({
+    name: 'change-proposal-contract.pdf', mimeType: 'application/pdf',
+    buffer: Buffer.concat([readFileSync(contentSearchFixture), Buffer.from(`\n% change-${Date.now()}\n`)])
+  });
+  const { documentId } = await (await uploaded).json();
+  expect((await analyzed).ok()).toBeTruthy();
+  await page.goto(`/documents/${documentId}`);
+  const changes = page.locator('app-document-change-proposals');
+  await expect(changes.getByRole('button', { name: 'Предложить правку' })).toBeEnabled();
+  await changes.getByLabel('Страница PDF').fill('2');
+  await changes.getByLabel('Как написано сейчас').fill('Промежуточное исполнение');
+  await changes.getByLabel('Предлагаемая формулировка').fill('Промежуточное исполнение по согласованному графику');
+  await changes.getByLabel('Почему нужна правка').fill('Уточнение порядка исполнения');
+  const created = page.waitForResponse(response =>
+    response.url().endsWith(`/api/documents/${documentId}/change-proposals`)
+      && response.request().method() === 'POST');
+  await changes.getByRole('button', { name: 'Предложить правку' }).click();
+  expect((await created).status()).toBe(201);
+  await expect(changes.getByText('На рассмотрении')).toBeVisible();
+  await changes.getByRole('button', { name: /Версия 1, страница 2/ }).click();
+  await expect(page.locator('iframe.pdf-preview')).toHaveAttribute('src', /#page=2$/);
+  await page.setViewportSize({ width: 375, height: 800 });
+  expect(await changes.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+
+  const adminContext = await browser.newContext();
+  try {
+    await useIsolatedApi(adminContext);
+    const adminPage = await adminContext.newPage();
+    await signIn(adminPage, 'admin', adminPassword);
+    await adminPage.goto(`/documents/${documentId}`);
+    const adminChanges = adminPage.locator('app-document-change-proposals');
+    await expect(adminChanges.getByText('На рассмотрении')).toBeVisible();
+    await adminChanges.getByLabel('Комментарий к решению').fill('Согласовано');
+    const decided = adminPage.waitForResponse(response =>
+      /\/api\/documents\/\d+\/change-proposals\/\d+\/decision$/.test(response.url())
+        && response.request().method() === 'POST');
+    await adminChanges.getByRole('button', { name: 'Принять', exact: true }).click();
+    expect((await decided).ok()).toBeTruthy();
+    await expect(adminChanges.getByText('Принята', { exact: true })).toBeVisible();
+    const download = adminPage.waitForEvent('download');
+    await adminChanges.getByRole('button', { name: 'Скачать реестр PDF' }).click();
+    expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
+  } finally {
+    await adminContext.close();
+  }
+});
+
 test('оператор сравнивает PDF-версии, а старый риск не попадает в новую', async ({ browser, page }) => {
   const operatorPassword = process.env.DOCFLOW_OPERATOR_PASSWORD;
   if (!operatorPassword) throw new Error('Тестовый пароль оператора не загружен из .env.docker');

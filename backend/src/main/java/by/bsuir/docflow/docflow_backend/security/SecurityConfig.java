@@ -320,6 +320,11 @@ public class SecurityConfig {
                                 "CONTRACT_MANAGER"
                         )
 
+                        .requestMatchers(HttpMethod.POST, "/api/documents/*/change-proposals/*/decision")
+                        .hasAnyRole("ADMIN", "LAWYER", "CONTRACT_MANAGER")
+                        .requestMatchers(HttpMethod.POST, "/api/documents/*/change-proposals")
+                        .hasAnyRole("ADMIN", "DOCUMENT_OPERATOR", "LAWYER", "CONTRACT_MANAGER")
+
                         /*
                          * Document comments.
                          * Object-level access is checked in service layer.

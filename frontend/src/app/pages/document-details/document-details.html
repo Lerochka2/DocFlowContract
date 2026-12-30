@@ -1428,6 +1428,17 @@
     </article>
 
 
+    <app-document-change-proposals
+      [documentId]="document.documentId"
+      [versions]="documentVersions"
+      [currentFileId]="document.fileId"
+      [canPropose]="isAdminUser || isOperatorUser || isSpecialistUser"
+      [canDecide]="isAdminUser || isSpecialistUser"
+      (pageRequested)="openChangeProposalPage($event)"
+      (changed)="loadDocumentAudit()"
+    ></app-document-change-proposals>
+
+
     <section class="workflow-section">
 
       <div class="workflow-section-heading">

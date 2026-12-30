@@ -84,6 +84,7 @@ import {
 } from './document-lifecycle-timeline/document-lifecycle-timeline';
 import { ClassificationExplanationComponent } from './classification-explanation/classification-explanation';
 import { ContractObligationsComponent } from './contract-obligations/contract-obligations';
+import { DocumentChangeProposalsComponent } from './document-change-proposals/document-change-proposals';
 /** собирает карточку документа, его реквизиты, связи, версии и действия пользователя. */
 @Component({
   selector: 'app-document-details',
@@ -96,7 +97,8 @@ import { ContractObligationsComponent } from './contract-obligations/contract-ob
     DocumentLifecycleTimelineComponent,
     DocumentVersionComparisonComponent,
     ClassificationExplanationComponent,
-    ContractObligationsComponent
+    ContractObligationsComponent,
+    DocumentChangeProposalsComponent
   ],
   templateUrl: './document-details.html',
   styleUrls: ['./document-details.scss', './document-details-workflows.scss']
@@ -1815,7 +1817,8 @@ export class DocumentDetails implements OnInit, OnDestroy {
 
 
   openDocumentVersion(
-    version: DocumentVersion
+    version: DocumentVersion,
+    pageNumber?: number
   ): void {
 
     if (this.documentId === null) {
@@ -1840,7 +1843,7 @@ export class DocumentDetails implements OnInit, OnDestroy {
 
           const openedWindow =
             window.open(
-              url,
+              pageNumber ? `${url}#page=${pageNumber}` : url,
               '_blank'
             );
 
@@ -1883,6 +1886,17 @@ export class DocumentDetails implements OnInit, OnDestroy {
             .markForCheck();
         }
       });
+  }
+
+  /** открывает страницу той PDF-версии, к которой относится предложение. */
+  openChangeProposalPage(reference: { versionId: number; pageNumber: number }): void {
+    const version = this.documentVersions.find(item => item.versionId === reference.versionId);
+    if (!version) {
+      this.versionErrorMessage = 'Версия PDF для этой правки не найдена.';
+      return;
+    }
+    if (version.currentVersion) this.openRiskPage(reference.pageNumber);
+    else this.openDocumentVersion(version, reference.pageNumber);
   }
 
 

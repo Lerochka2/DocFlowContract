@@ -5,12 +5,14 @@ import by.bsuir.docflow.docflow_backend.documents.dto.document.DocumentSummaryRe
 import by.bsuir.docflow.docflow_backend.documents.dto.document.DocumentUploadResponse;
 import by.bsuir.docflow.docflow_backend.accounts.model.AppUser;
 import by.bsuir.docflow.docflow_backend.documents.model.Document;
+import by.bsuir.docflow.docflow_backend.documents.model.DocumentVersion;
 import by.bsuir.docflow.docflow_backend.documents.model.StoredFile;
 import by.bsuir.docflow.docflow_backend.documents.model.enums.DocumentAuditEventType;
 import by.bsuir.docflow.docflow_backend.documents.model.enums.DocumentStatus;
 import by.bsuir.docflow.docflow_backend.exception.DocumentNotFoundException;
 import by.bsuir.docflow.docflow_backend.accounts.repository.AppUserRepository;
 import by.bsuir.docflow.docflow_backend.documents.repository.DocumentRepository;
+import by.bsuir.docflow.docflow_backend.documents.repository.DocumentVersionRepository;
 import by.bsuir.docflow.docflow_backend.documents.repository.StoredFileRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
@@ -46,6 +48,7 @@ public class DocumentService {
 
     private final StoredFileRepository storedFileRepository;
     private final DocumentRepository documentRepository;
+    private final DocumentVersionRepository documentVersionRepository;
     private final AppUserRepository userRepository;
     private final DocumentAccessService documentAccessService;
     private final DocumentAuditService documentAuditService;
@@ -54,6 +57,7 @@ public class DocumentService {
     public DocumentService(
             StoredFileRepository storedFileRepository,
             DocumentRepository documentRepository,
+            DocumentVersionRepository documentVersionRepository,
             AppUserRepository userRepository,
             DocumentAccessService documentAccessService,
             DocumentAuditService documentAuditService,
@@ -64,6 +68,8 @@ public class DocumentService {
 
         this.documentRepository =
                 documentRepository;
+
+        this.documentVersionRepository = documentVersionRepository;
 
         this.userRepository =
                 userRepository;
@@ -278,6 +284,14 @@ public class DocumentService {
                             .save(
                                     document
                             );
+
+            DocumentVersion initialVersion = new DocumentVersion();
+            initialVersion.setDocument(document);
+            initialVersion.setFile(storedFile);
+            initialVersion.setVersionNumber(1);
+            initialVersion.setCreatedBy(user);
+            initialVersion.setChangeNote("Исходная версия");
+            documentVersionRepository.save(initialVersion);
 
             documentAuditService.recordUserEvent(
                     document,

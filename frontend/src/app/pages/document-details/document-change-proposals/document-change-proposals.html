@@ -1,0 +1,90 @@
+<section class="changes df-card" aria-label="Предложения по правкам PDF">
+  <div class="changes-header">
+    <div>
+      <span class="df-section-label">СОГЛАСОВАНИЕ ТЕКСТА</span>
+      <h2 class="df-card-title">Правки документа</h2>
+      <p>Предложения привязаны к странице и версии PDF. Исходный файл остаётся в истории.</p>
+    </div>
+    @if (items.length) {
+      <button type="button" class="export-button" [disabled]="exporting" (click)="exportPdf()">
+        {{ exporting ? 'Формируем PDF…' : 'Скачать реестр PDF' }}
+      </button>
+    }
+  </div>
+
+  @if (canPropose) {
+    <div class="compose">
+      <div class="compose-heading">
+        <strong>Предложить изменение</strong>
+        <span>К текущей версии {{ currentVersion ? 'v' + currentVersion.versionNumber : 'PDF' }}</span>
+      </div>
+      <label>Страница PDF
+        <input type="number" min="1" max="1000" step="1" [(ngModel)]="pageNumber" [disabled]="saving">
+      </label>
+      <div class="wording-grid">
+        <label>Как написано сейчас
+          <textarea rows="4" maxlength="2000" [(ngModel)]="originalText" [disabled]="saving"
+                    placeholder="Скопируйте фрагмент из PDF"></textarea>
+        </label>
+        <label>Предлагаемая формулировка
+          <textarea rows="4" maxlength="4000" [(ngModel)]="proposedText" [disabled]="saving"
+                    placeholder="Напишите новую редакцию"></textarea>
+        </label>
+      </div>
+      <label>Почему нужна правка
+        <textarea rows="2" maxlength="1000" [(ngModel)]="reason" [disabled]="saving"
+                  placeholder="Коротко поясните изменение"></textarea>
+      </label>
+      <button type="button" class="submit-button" [disabled]="saving || !currentVersion"
+              (click)="submit()">{{ saving ? 'Сохраняем…' : 'Предложить правку' }}</button>
+    </div>
+  }
+
+  @if (errorMessage) { <p class="message error" role="alert">{{ errorMessage }}</p> }
+  @if (successMessage) { <p class="message success" role="status">{{ successMessage }}</p> }
+
+  <div class="changes-list">
+    <h3>История предложений <span>{{ items.length }}</span></h3>
+    @if (loading) { <p class="empty">Загружаем правки…</p> }
+    @else if (!items.length) { <p class="empty">Пока нет предложенных правок.</p> }
+    @for (item of items; track item.id) {
+      <article class="change-item" [class.accepted]="item.status === 'ACCEPTED'"
+               [class.rejected]="item.status === 'REJECTED'">
+        <div class="item-head">
+          <div>
+            <strong>Правка № {{ item.id }}</strong>
+            <button type="button" class="page-link" (click)="openPage(item)">
+              Версия {{ item.versionNumber }}, страница {{ item.pageNumber }} ↗
+            </button>
+          </div>
+          <span class="status" [class.accepted]="item.status === 'ACCEPTED'"
+                [class.rejected]="item.status === 'REJECTED'">{{ statusLabel(item.status) }}</span>
+        </div>
+        <div class="item-wording">
+          <div><small>БЫЛО</small><p>{{ item.originalText }}</p></div>
+          <div><small>ПРЕДЛОЖЕНО</small><p>{{ item.proposedText }}</p></div>
+        </div>
+        <p class="item-reason"><strong>Причина:</strong> {{ item.reason }}</p>
+        <p class="item-author">{{ item.authorFullName }} · {{ item.createdAt | date:'dd.MM.yyyy, HH:mm' }}</p>
+        @if (item.status === 'PENDING' && canDecide) {
+          <div class="decision">
+            <label>Комментарий к решению
+              <textarea rows="2" maxlength="1000" [(ngModel)]="decisionComments[item.id]"
+                        [disabled]="savingDecisionId !== null" placeholder="При отказе причина обязательна"></textarea>
+            </label>
+            <div class="decision-actions">
+              <button type="button" [disabled]="savingDecisionId !== null"
+                      (click)="review(item.id, 'ACCEPTED')">Принять</button>
+              <button type="button" [disabled]="savingDecisionId !== null"
+                      (click)="review(item.id, 'REJECTED')">Отклонить</button>
+            </div>
+          </div>
+        } @else if (item.status !== 'PENDING') {
+          <p class="reviewed">Решение: {{ item.reviewerFullName || 'Специалист' }}
+            @if (item.reviewComment) { · {{ item.reviewComment }} }
+          </p>
+        }
+      </article>
+    }
+  </div>
+</section>

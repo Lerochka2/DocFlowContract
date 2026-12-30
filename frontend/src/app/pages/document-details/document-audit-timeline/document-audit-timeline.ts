@@ -86,6 +86,15 @@ export class DocumentAuditTimelineComponent {
       case 'COMMENT_ADDED':
         return 'Комментарий добавлен';
 
+      case 'CHANGE_PROPOSED':
+        return 'Правка предложена';
+
+      case 'CHANGE_ACCEPTED':
+        return 'Правка принята';
+
+      case 'CHANGE_REJECTED':
+        return 'Правка отклонена';
+
       case 'PREPARED_FOR_SED':
         return 'Подготовлен к СЭД';
 
@@ -119,6 +128,7 @@ export class DocumentAuditTimelineComponent {
         return 'ai';
 
       case 'CLASSIFICATION_CONFIRMED':
+      case 'CHANGE_ACCEPTED':
       case 'DOCUMENT_LINKED':
       case 'SPECIALIST_APPROVED':
       case 'PREPARED_FOR_SED':
@@ -132,6 +142,7 @@ export class DocumentAuditTimelineComponent {
 
       case 'AI_ANALYSIS_FAILED':
       case 'REJECTED':
+      case 'CHANGE_REJECTED':
       case 'SED_SEND_FAILED':
         return 'danger';
 
@@ -163,7 +174,11 @@ export class DocumentAuditTimelineComponent {
         return '↔';
 
       case 'METADATA_UPDATED':
+      case 'CHANGE_PROPOSED':
         return '✎';
+
+      case 'CHANGE_ACCEPTED':
+        return '✓';
 
       case 'DOCUMENT_LINKED':
         return '↗';
@@ -175,6 +190,7 @@ export class DocumentAuditTimelineComponent {
         return '↻';
 
       case 'REJECTED':
+      case 'CHANGE_REJECTED':
       case 'AI_ANALYSIS_FAILED':
       case 'SED_SEND_FAILED':
         return '×';
