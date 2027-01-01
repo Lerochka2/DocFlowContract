@@ -622,7 +622,7 @@
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
-  width: 390px;
+  width: min(390px, calc(100vw - 24px));
   overflow: hidden;
   border: 1px solid #dfe5ee;
   border-radius: 13px;
@@ -689,6 +689,22 @@
 .notification-list {
   max-height: 430px;
   overflow-y: auto;
+}
+
+.notifications-load-more {
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-top: 1px solid #e6eaf1;
+  background: #fff;
+  color: #315cb0;
+  cursor: pointer;
+}
+
+.notifications-load-more:focus-visible,
+.notification-item:focus-visible {
+  outline: 2px solid #315cb0;
+  outline-offset: -2px;
 }
 
 .notification-item {

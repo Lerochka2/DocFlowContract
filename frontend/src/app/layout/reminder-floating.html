@@ -31,8 +31,9 @@
             </p>
 
             <span>
-              {{ formatDate(reminder.createdAt) }}
+              @if (reminder.dueDate) { Срок: {{ reminder.dueDate }} } @else { {{ formatDate(reminder.createdAt) }} }
             </span>
+            @if (reminder.assignee) { <span>Ответственный: {{ reminder.assignee }}</span> }
           </div>
         </article>
       }

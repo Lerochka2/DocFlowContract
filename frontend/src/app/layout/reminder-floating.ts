@@ -88,7 +88,7 @@ export class ReminderFloatingComponent
     return (
       this.isHome()
       &&
-      this.reminders.length > 0
+      this.activeReminders.length > 0
     );
   }
 
@@ -96,7 +96,7 @@ export class ReminderFloatingComponent
   get visibleReminders():
     UserReminder[] {
 
-    return this.reminders.slice(
+    return this.activeReminders.slice(
       0,
       3
     );
@@ -107,8 +107,12 @@ export class ReminderFloatingComponent
 
     return Math.max(
       0,
-      this.reminders.length - 3
+      this.activeReminders.length - 3
     );
+  }
+
+  private get activeReminders(): UserReminder[] {
+    return this.reminders.filter(reminder => !reminder.completed);
   }
 
 

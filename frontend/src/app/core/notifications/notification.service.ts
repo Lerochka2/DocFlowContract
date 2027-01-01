@@ -26,7 +26,9 @@ export type NotificationType =
   | 'OBLIGATION_OVERDUE'
   | 'READY_FOR_SED'
   | 'SED_ERROR'
-  | 'PROCESSING_ERROR';
+  | 'PROCESSING_ERROR'
+  | 'DOCUMENT_COMMENT_MENTION'
+  | 'DOCUMENT_COMMENT_REPLY';
 
 /** описывает уведомление пользователя. */
 export interface UserNotification {
@@ -46,6 +48,14 @@ export interface NotificationUnreadCount {
   unreadCount: number;
 }
 
+export interface NotificationPage {
+  content: UserNotification[];
+  number: number;
+  size: number;
+  totalElements: number;
+  last: boolean;
+}
+
 /** получает уведомления и передаёт на сервер отметки о прочтении. */
 @Injectable({
   providedIn: 'root'
@@ -61,11 +71,12 @@ export class NotificationService {
   }
 
   /** загружает уведомления текущего пользователя. */
-  getNotifications():
-    Observable<UserNotification[]> {
+  getNotifications(page = 0, size = 20):
+    Observable<NotificationPage> {
 
-    return this.http.get<UserNotification[]>(
-      this.apiUrl
+    return this.http.get<NotificationPage>(
+      this.apiUrl,
+      { params: { page, size } }
     );
   }
 

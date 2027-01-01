@@ -1,6 +1,7 @@
 package by.bsuir.docflow.docflow_backend.documents.service;
 
 import by.bsuir.docflow.docflow_backend.documents.model.Document;
+import by.bsuir.docflow.docflow_backend.accounts.model.AppUser;
 import by.bsuir.docflow.docflow_backend.workflow.model.enums.RoutingTarget;
 import by.bsuir.docflow.docflow_backend.exception.DocumentNotFoundException;
 import by.bsuir.docflow.docflow_backend.documents.repository.DocumentRepository;
@@ -65,6 +66,21 @@ public class DocumentAccessService {
                 document,
                 requiredTarget
         );
+    }
+
+    public boolean canAccess(Document document, AppUser user) {
+        if (document == null || document.getId() == null || user == null
+                || !Boolean.TRUE.equals(user.getEnabled()) || user.getRole() == null) {
+            return false;
+        }
+        String role = user.getRole().getCode();
+        if ("ADMIN".equals(role) || "DOCUMENT_OPERATOR".equals(role)) return true;
+        RoutingTarget target = switch (role) {
+            case "LAWYER" -> RoutingTarget.LAWYER;
+            case "CONTRACT_MANAGER" -> RoutingTarget.CONTRACT_MANAGER;
+            default -> null;
+        };
+        return target != null && hasRoutingTarget(document, target);
     }
 
     public void requireAccess(

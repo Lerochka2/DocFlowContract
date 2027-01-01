@@ -36,6 +36,7 @@ import {
   WorkspaceDocument,
   WorkspaceDocumentBatch,
   WorkspaceDocumentBatchItem,
+  DocumentSavedView,
   WorkspaceService
 } from '../../core/workspace/workspace.service';
 
@@ -79,6 +80,14 @@ export class Documents implements OnInit, OnDestroy {
   selectedType = '';
   selectedStatus = '';
   selectedExpirationStatus = '';
+  page = 0;
+  readonly pageSize = 25;
+  totalDocuments = 0;
+  savedViews: DocumentSavedView[] = [];
+  selectedSavedViewId: number | null = null;
+  savedViewName = '';
+  viewMessage = '';
+  private searchRequestId = 0;
 
   loading = true;
   uploading = false;
@@ -104,6 +113,7 @@ export class Documents implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadDocuments();
+    this.loadSavedViews();
     if (this.canManageDocuments) this.restoreRecentBatch();
   }
 
@@ -137,25 +147,40 @@ export class Documents implements OnInit, OnDestroy {
       : 'Мои документы';
   }
 
+  get pageCount(): number {
+    return Math.ceil(this.totalDocuments / this.pageSize);
+  }
+
+  applyFilters(): void {
+    this.page = 0;
+    this.loadDocuments();
+  }
+
   /** обновляет список документов с учётом выбранных фильтров. */
   loadDocuments(): void {
 
+    const requestId = this.searchRequestId = (this.searchRequestId ?? 0) + 1;
     this.loading = true;
     this.errorMessage = '';
 
     this.workspaceService
-      .getDocuments(
+      .getDocumentPage(
         this.query,
         this.selectedType,
         this.selectedStatus,
-        this.selectedExpirationStatus
+        this.selectedExpirationStatus,
+        this.page,
+        this.pageSize
       )
       .subscribe({
 
-        next: documents => {
+        next: result => {
+          if (requestId !== this.searchRequestId) return;
 
           this.documents =
-            documents;
+            result.items;
+          this.totalDocuments = result.total;
+          this.page = result.page;
 
           this.selectedDocumentIds
             .clear();
@@ -169,6 +194,7 @@ export class Documents implements OnInit, OnDestroy {
         error: (
           error: HttpErrorResponse
         ) => {
+          if (requestId !== this.searchRequestId) return;
 
           this.loading = false;
 
@@ -195,8 +221,78 @@ export class Documents implements OnInit, OnDestroy {
     this.selectedType = '';
     this.selectedStatus = '';
     this.selectedExpirationStatus = '';
+    this.selectedSavedViewId = null;
+    this.page = 0;
 
     this.loadDocuments();
+  }
+
+  previousPage(): void {
+    if (this.page <= 0 || this.loading) return;
+    this.page--;
+    this.loadDocuments();
+  }
+
+  nextPage(): void {
+    if (this.loading || (this.page + 1) * this.pageSize >= this.totalDocuments) return;
+    this.page++;
+    this.loadDocuments();
+  }
+
+  loadSavedViews(): void {
+    this.workspaceService.getDocumentSavedViews().subscribe({
+      next: views => { this.savedViews = views; this.changeDetectorRef.markForCheck(); },
+      error: () => { this.viewMessage = 'Не удалось загрузить сохранённые фильтры.';
+        this.changeDetectorRef.markForCheck(); }
+    });
+  }
+
+  applySavedView(): void {
+    const view = this.savedViews.find(item => item.id === this.selectedSavedViewId);
+    if (!view) return;
+    this.query = view.query ?? '';
+    this.selectedType = view.type ?? '';
+    this.selectedStatus = view.status ?? '';
+    this.selectedExpirationStatus = view.expirationStatus ?? '';
+    this.applyFilters();
+  }
+
+  saveCurrentView(): void {
+    const name = this.savedViewName.trim();
+    if (!name || name.length > 80) {
+      this.viewMessage = 'Введите название до 80 символов.';
+      return;
+    }
+    this.workspaceService.saveDocumentView({
+      name, query: this.query.trim() || null, type: this.selectedType || null,
+      status: this.selectedStatus || null,
+      expirationStatus: this.selectedExpirationStatus || null
+    }).subscribe({
+      next: view => {
+        this.savedViews = [...this.savedViews, view].sort((a, b) => a.name.localeCompare(b.name));
+        this.selectedSavedViewId = view.id;
+        this.savedViewName = '';
+        this.viewMessage = 'Фильтр сохранён.';
+        this.changeDetectorRef.markForCheck();
+      },
+      error: () => { this.viewMessage = 'Не удалось сохранить фильтр.';
+        this.changeDetectorRef.markForCheck(); }
+    });
+  }
+
+  deleteSelectedView(): void {
+    if (this.selectedSavedViewId == null) return;
+    const id = this.selectedSavedViewId;
+    this.workspaceService.deleteDocumentView(id).subscribe({
+      next: () => {
+        this.savedViews = this.savedViews.filter(view => view.id !== id);
+        this.selectedSavedViewId = null;
+        this.viewMessage = 'Фильтр удалён.';
+        this.changeDetectorRef.markForCheck();
+      },
+      error: () => { this.viewMessage = 'Не удалось удалить фильтр.';
+        this.changeDetectorRef.markForCheck(); }
+    });
   }
 
   openDocument(

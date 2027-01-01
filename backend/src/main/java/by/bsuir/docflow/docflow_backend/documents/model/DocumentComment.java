@@ -36,6 +36,13 @@ public class DocumentComment {
     )
     private String comment;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_comment_id")
+    private DocumentComment parentComment;
+
+    @Column(name = "page_number")
+    private Integer pageNumber;
+
     @Column(
             name = "created_at",
             nullable = false
@@ -84,6 +91,11 @@ public class DocumentComment {
     public String getComment() {
         return comment;
     }
+
+    public DocumentComment getParentComment() { return parentComment; }
+    public void setParentComment(DocumentComment parentComment) { this.parentComment = parentComment; }
+    public Integer getPageNumber() { return pageNumber; }
+    public void setPageNumber(Integer pageNumber) { this.pageNumber = pageNumber; }
 
     public void setComment(
             String comment

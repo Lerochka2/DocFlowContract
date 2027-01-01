@@ -12,6 +12,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 /** хранит личное напоминание пользователя. */
 @Entity
@@ -44,6 +45,15 @@ public class UserReminder {
             nullable = false
     )
     private LocalDateTime createdAt;
+
+    @Column(name = "due_date")
+    private LocalDate dueDate;
+
+    @Column(name = "assignee", length = 255)
+    private String assignee;
+
+    @Column(name = "completed", nullable = false)
+    private boolean completed;
 
 
     public UserReminder() {
@@ -94,4 +104,11 @@ public class UserReminder {
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
+
+    public LocalDate getDueDate() { return dueDate; }
+    public void setDueDate(LocalDate dueDate) { this.dueDate = dueDate; }
+    public String getAssignee() { return assignee; }
+    public void setAssignee(String assignee) { this.assignee = assignee; }
+    public boolean isCompleted() { return completed; }
+    public void setCompleted(boolean completed) { this.completed = completed; }
 }

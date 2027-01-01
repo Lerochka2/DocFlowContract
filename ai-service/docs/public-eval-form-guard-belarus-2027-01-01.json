@@ -1,0 +1,404 @@
+{
+  "summary": {
+    "total_cases": 9,
+    "incomplete_text": 0,
+    "known_total": 7,
+    "known_correct": 7,
+    "known_false_other": 0,
+    "known_auto_accepted": 0,
+    "other_total": 2,
+    "other_detected": 2,
+    "other_accepted": 0,
+    "unsafe_auto_accepted": 0,
+    "macro_f1": 0.75,
+    "per_class": {
+      "CONTRACT": {
+        "support": 3,
+        "correct": 3,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "AMENDMENT_CHANGE": {
+        "support": 2,
+        "correct": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "AMENDMENT_PROLONGATION": {
+        "support": 0,
+        "correct": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "APPENDIX": {
+        "support": 2,
+        "correct": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    },
+    "per_publisher": {
+      "Бытовка-Минск": {
+        "cases": 1,
+        "known_correct": 1,
+        "unsafe_auto_accepted": 0
+      },
+      "ИнвестТБ": {
+        "cases": 2,
+        "known_correct": 1,
+        "unsafe_auto_accepted": 0
+      },
+      "ООО «АнексТур Бай»": {
+        "cases": 1,
+        "known_correct": 0,
+        "unsafe_auto_accepted": 0
+      },
+      "ООО «Арлес»": {
+        "cases": 1,
+        "known_correct": 1,
+        "unsafe_auto_accepted": 0
+      },
+      "ООО «Деловые системы связи» / Agrobelarus": {
+        "cases": 4,
+        "known_correct": 4,
+        "unsafe_auto_accepted": 0
+      }
+    },
+    "robustness": {
+      "numbers": {
+        "evaluated": 9,
+        "prediction_changed": 0,
+        "known_correct": 7,
+        "known_total": 7,
+        "unsafe_auto_accepted": 0
+      },
+      "ocr_noise": {
+        "evaluated": 9,
+        "prediction_changed": 0,
+        "known_correct": 7,
+        "known_total": 7,
+        "unsafe_auto_accepted": 0
+      }
+    },
+    "threshold_sensitivity": {
+      "0.50": {
+        "evaluated": 7,
+        "accepted": 2,
+        "wrong_accepted": 0,
+        "other_accepted": 0
+      },
+      "0.60": {
+        "evaluated": 7,
+        "accepted": 2,
+        "wrong_accepted": 0,
+        "other_accepted": 0
+      },
+      "0.70": {
+        "evaluated": 7,
+        "accepted": 1,
+        "wrong_accepted": 0,
+        "other_accepted": 0
+      },
+      "0.80": {
+        "evaluated": 7,
+        "accepted": 0,
+        "wrong_accepted": 0,
+        "other_accepted": 0
+      }
+    }
+  },
+  "cases": [
+    {
+      "case_id": "by_agro_contract",
+      "source": "agrobelarus",
+      "publisher": "ООО «Деловые системы связи» / Agrobelarus",
+      "url": "https://agrobelarus.by/public-contract/dogovor.pdf",
+      "pages": [
+        1,
+        10
+      ],
+      "form": "публичный договор возмездного оказания услуг",
+      "pdf_sha256": "8647a849da08fdaea3e68435c0ed28ffbd4a86e7770ae60d01adfb7690a0b8e7",
+      "text_sha256": "8930b75497f5697ab6b33f04ee05840a3e6f29d2f73c870bcee2c3c76efc5475",
+      "characters": 30073,
+      "ocr_used": false,
+      "expected": "CONTRACT",
+      "predicted": "CONTRACT",
+      "confidence": 0.4634,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "CONTRACT",
+          "confidence": 0.5032,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "CONTRACT",
+          "confidence": 0.4541,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "by_agro_appendix",
+      "source": "agrobelarus",
+      "publisher": "ООО «Деловые системы связи» / Agrobelarus",
+      "url": "https://agrobelarus.by/public-contract/dogovor.pdf",
+      "pages": [
+        11,
+        12
+      ],
+      "form": "правила тарифного плана как приложение к договору",
+      "pdf_sha256": "1b6e4c05e661c8c1c10c0d8547cd7767855da297fef5465f01ded88416b95d46",
+      "text_sha256": "f66e8abd4762f175a6f73afc24fa5ae5319801a02625b63a017051b64e4bf7d0",
+      "characters": 2579,
+      "ocr_used": false,
+      "expected": "APPENDIX",
+      "predicted": "APPENDIX",
+      "confidence": 0.363,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "APPENDIX",
+          "confidence": 0.3724,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "APPENDIX",
+          "confidence": 0.3842,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "by_agro_change_2023",
+      "source": "agrobelarus",
+      "publisher": "ООО «Деловые системы связи» / Agrobelarus",
+      "url": "https://agrobelarus.by/public-contract/dogovor.pdf",
+      "pages": [
+        13,
+        13
+      ],
+      "form": "соглашение об изменении реквизитов 2023 года",
+      "pdf_sha256": "74a99401fe1ab256c26eb85b10ade4f2b71e2454145c8458a505ec71c928e348",
+      "text_sha256": "3a25c4f5169affc79e0bd929c1204965af78a47471af7f983524c944b80ed0be",
+      "characters": 1460,
+      "ocr_used": false,
+      "expected": "AMENDMENT_CHANGE",
+      "predicted": "AMENDMENT_CHANGE",
+      "confidence": 0.4488,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.5088,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.4062,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "by_agro_change_2025",
+      "source": "agrobelarus",
+      "publisher": "ООО «Деловые системы связи» / Agrobelarus",
+      "url": "https://agrobelarus.by/public-contract/dogovor.pdf",
+      "pages": [
+        14,
+        14
+      ],
+      "form": "соглашение об изменении реквизитов 2025 года",
+      "pdf_sha256": "95c7ff124e266e1123144cdb509da83503802e5db14a9a83abf2483c1261cba3",
+      "text_sha256": "b9e88d6cfb95129ab87094fef5ff3d172690d423da5193504a12273325ed6dae",
+      "characters": 1515,
+      "ocr_used": false,
+      "expected": "AMENDMENT_CHANGE",
+      "predicted": "AMENDMENT_CHANGE",
+      "confidence": 0.4149,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.4883,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "AMENDMENT_CHANGE",
+          "confidence": 0.3917,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "by_arles_contract",
+      "source": "arles",
+      "publisher": "ООО «Арлес»",
+      "url": "https://arles.by/sites/default/files/razovaja-tp.pdf",
+      "pages": [
+        1,
+        7
+      ],
+      "form": "публичная оферта технической поддержки",
+      "pdf_sha256": "f54b01575d25867f1eebab7419291c2b16627096673be4a75658279bdc341ea7",
+      "text_sha256": "298d0579480a45c82ec7a71c5088e7ca3eeaa7938d71d2e2ea11acb65498e052",
+      "characters": 13746,
+      "ocr_used": false,
+      "expected": "CONTRACT",
+      "predicted": "CONTRACT",
+      "confidence": 0.6476,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "CONTRACT",
+          "confidence": 0.6716,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "CONTRACT",
+          "confidence": 0.6084,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "by_bytovka_appendix",
+      "source": "bytovka_spec",
+      "publisher": "Бытовка-Минск",
+      "url": "https://bytovka-minsk.by/docs/specifikaciya.pdf",
+      "pages": [
+        1,
+        1
+      ],
+      "form": "отдельная спецификация поставки",
+      "pdf_sha256": "71b4a91cf6f97cc66a4326f84008bf7516831a170b398cf4a421f080aa82dfac",
+      "text_sha256": "33974ee07db1fe5878655957b62f94fa4c2f06a38bd1a1f6787e635ba665b42f",
+      "characters": 1827,
+      "ocr_used": false,
+      "expected": "APPENDIX",
+      "predicted": "APPENDIX",
+      "confidence": 0.4352,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "APPENDIX",
+          "confidence": 0.4516,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "APPENDIX",
+          "confidence": 0.4579,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "by_invest_contract",
+      "source": "investtb",
+      "publisher": "ИнвестТБ",
+      "url": "https://investtb.by/public/uploads/article/%D0%9F%D1%83%D0%B1%D0%BB%D0%B8%D1%87%D0%BD%D1%8B%D0%B9%20%D0%B4%D0%BE%D0%B3%D0%BE%D0%B2%D0%BE%D1%80%20%D0%B2%D0%BE%D0%B7%D0%BC%D0%B5%D0%B7%D0%B4%D0%BD%D0%BE%D0%B3%D0%BE%20%D0%BE%D0%BA%D0%B0%D0%B7%D0%B0%D0%BD%D0%B8%D1%8F%20%D1%83%D1%81%D0%BB%D1%83%D0%B3.pdf",
+      "pages": [
+        1,
+        3
+      ],
+      "form": "публичный договор оказания услуг",
+      "pdf_sha256": "7295428d62c081e4e48f89dc4a8d78326a285f129460b501102d28a0a35d0f09",
+      "text_sha256": "9e410d7ceb39ddad175a5d8721a5613fdaa22dae67346b0e4829e99a73d107b0",
+      "characters": 9316,
+      "ocr_used": false,
+      "expected": "CONTRACT",
+      "predicted": "CONTRACT",
+      "confidence": 0.717,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "CONTRACT",
+          "confidence": 0.7428,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "CONTRACT",
+          "confidence": 0.7048,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "by_invest_act",
+      "source": "investtb",
+      "publisher": "ИнвестТБ",
+      "url": "https://investtb.by/public/uploads/article/%D0%9F%D1%83%D0%B1%D0%BB%D0%B8%D1%87%D0%BD%D1%8B%D0%B9%20%D0%B4%D0%BE%D0%B3%D0%BE%D0%B2%D0%BE%D1%80%20%D0%B2%D0%BE%D0%B7%D0%BC%D0%B5%D0%B7%D0%B4%D0%BD%D0%BE%D0%B3%D0%BE%20%D0%BE%D0%BA%D0%B0%D0%B7%D0%B0%D0%BD%D0%B8%D1%8F%20%D1%83%D1%81%D0%BB%D1%83%D0%B3.pdf",
+      "pages": [
+        4,
+        4
+      ],
+      "form": "акт сдачи-приемки, озаглавленный приложением",
+      "pdf_sha256": "8acc68706c48f2fd23cff8b24ee19b5efd0169c307f998ce71bc4b69d90f4d42",
+      "text_sha256": "4961980b9cd017b1813bfd0eb7ab5852d7f36820bfbc372f135a5f2c2ab918d4",
+      "characters": 1781,
+      "ocr_used": false,
+      "expected": "OTHER",
+      "predicted": "OTHER",
+      "confidence": null,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "OTHER",
+          "confidence": null,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "OTHER",
+          "confidence": null,
+          "review_required": true
+        }
+      }
+    },
+    {
+      "case_id": "by_anex_order_ocr",
+      "source": "anextour",
+      "publisher": "ООО «АнексТур Бай»",
+      "url": "https://files1.anextour.by/user-files/elfinder/anexby/b2b/docs/dogovor-porucheniya-by.pdf",
+      "pages": [
+        1,
+        1
+      ],
+      "form": "скан приказа об утверждении новой редакции договора",
+      "pdf_sha256": "74131480e383f9c56fc067d31270f4dd985c0ac898c9bce4c41ddf012798b7fb",
+      "text_sha256": "5345c4769a283e0de04d7a925b891d42a8808e213881db00287d2a485c6f4f54",
+      "characters": 1140,
+      "ocr_used": true,
+      "expected": "OTHER",
+      "predicted": "OTHER",
+      "confidence": null,
+      "review_required": true,
+      "status": "ok",
+      "robustness": {
+        "numbers": {
+          "predicted": "OTHER",
+          "confidence": null,
+          "review_required": true
+        },
+        "ocr_noise": {
+          "predicted": "OTHER",
+          "confidence": null,
+          "review_required": true
+        }
+      }
+    }
+  ]
+}

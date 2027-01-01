@@ -9,18 +9,28 @@ interface Evidence {
   after: string;
 }
 
-export interface ClassificationExplanation {
+export interface ModelClassificationExplanation {
   method: 'tfidf_logreg_margin';
   compared_with: string;
   supporting: Evidence[];
   opposing: Evidence[];
 }
 
+export interface FormGuardExplanation {
+  method: 'document_form_guard';
+  form: string;
+  matched_heading: string;
+  base_prediction: string;
+}
+
+export type ClassificationExplanation = ModelClassificationExplanation | FormGuardExplanation;
+
 const TYPE_LABELS: Record<string, string> = {
   CONTRACT: 'Договор',
   AMENDMENT_CHANGE: 'Соглашение об изменении',
   AMENDMENT_PROLONGATION: 'Соглашение о продлении',
-  APPENDIX: 'Приложение'
+  APPENDIX: 'Приложение',
+  OTHER: 'Неподдерживаемый тип'
 };
 
 /** проверяет сохранённые признаки перед показом в карточке документа. */
@@ -30,6 +40,11 @@ export function parseClassificationExplanation(raw: string | null): Classificati
     const value: unknown = JSON.parse(raw);
     if (typeof value !== 'object' || value === null) return null;
     const data = value as Record<string, unknown>;
+    if (data['method'] === 'document_form_guard') {
+      if (typeof data['form'] !== 'string' || typeof data['matched_heading'] !== 'string'
+        || typeof data['base_prediction'] !== 'string') return null;
+      return data as unknown as FormGuardExplanation;
+    }
     if (data['method'] !== 'tfidf_logreg_margin'
       || typeof data['compared_with'] !== 'string'
       || !Array.isArray(data['supporting'])
@@ -115,9 +130,11 @@ export class ClassificationExplanationComponent implements OnChanges {
   typeLabel(code: string): string { return TYPE_LABELS[code] ?? code; }
 
   contributionWidth(item: Evidence): number {
+    const modelExplanation = this.explanation?.method === 'tfidf_logreg_margin'
+      ? this.explanation : null;
     const values = [
-      ...(this.explanation?.supporting ?? []),
-      ...(this.explanation?.opposing ?? [])
+      ...(modelExplanation?.supporting ?? []),
+      ...(modelExplanation?.opposing ?? [])
     ].map(evidence => Math.abs(evidence.contribution));
     const maximum = Math.max(...values, 0);
     return maximum ? Math.max(8, Math.round(Math.abs(item.contribution) / maximum * 100)) : 0;

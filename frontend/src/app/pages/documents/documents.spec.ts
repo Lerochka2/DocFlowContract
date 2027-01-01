@@ -13,31 +13,88 @@ describe('Document list filters', () => {
     expect(navigate).toHaveBeenCalledWith(['/documents', 42], { queryParams: { page: 2 } });
   });
 
-  it('clears all filters and previous selection before showing the full list', () => {
-    const getDocuments = vi.fn(() => of([{
+  it('clears filters, selection and page before showing the first result page', () => {
+    const getDocumentPage = vi.fn(() => of({ items: [{
       documentId: 42,
       originalName: 'Договор.pdf',
       documentType: 'CONTRACT',
       status: 'VERIFIED'
-    }]));
+    }], total: 1, page: 0, size: 25 }));
     const documents = Object.create(Documents.prototype) as Documents;
     Object.assign(documents, {
-      workspaceService: { getDocuments },
+      workspaceService: { getDocumentPage },
       changeDetectorRef: { markForCheck: vi.fn() },
       query: 'старый запрос',
       selectedType: 'APPENDIX',
       selectedStatus: 'REVIEW_REQUIRED',
       selectedExpirationStatus: 'EXPIRED',
+      page: 3,
+      pageSize: 25,
       selectedDocumentIds: new Set([7]),
       documents: []
     });
 
     documents.resetFilters();
 
-    expect(getDocuments).toHaveBeenCalledWith('', '', '', '');
+    expect(getDocumentPage).toHaveBeenCalledWith('', '', '', '', 0, 25);
     expect(documents.documents.map(item => item.documentId)).toEqual([42]);
+    expect(documents.totalDocuments).toBe(1);
+    expect(documents.page).toBe(0);
     expect(documents.selectedDocumentIds.size).toBe(0);
     expect(documents.loading).toBe(false);
+  });
+
+  it('requests the next page while retaining active filters', () => {
+    const getDocumentPage = vi.fn(() => of({ items: [], total: 51, page: 1, size: 25 }));
+    const documents = Object.create(Documents.prototype) as Documents;
+    Object.assign(documents, {
+      workspaceService: { getDocumentPage }, changeDetectorRef: { markForCheck: vi.fn() },
+      query: 'поставка', selectedType: 'CONTRACT', selectedStatus: '',
+      selectedExpirationStatus: 'ACTIVE', selectedDocumentIds: new Set(),
+      page: 0, pageSize: 25, totalDocuments: 51
+    });
+
+    documents.nextPage();
+
+    expect(getDocumentPage).toHaveBeenCalledWith('поставка', 'CONTRACT', '', 'ACTIVE', 1, 25);
+    expect(documents.page).toBe(1);
+  });
+
+  it('keeps the latest search when an older response arrives afterward', () => {
+    const oldResponse = new Subject<any>();
+    const newResponse = new Subject<any>();
+    const getDocumentPage = vi.fn()
+      .mockReturnValueOnce(oldResponse.asObservable())
+      .mockReturnValueOnce(newResponse.asObservable());
+    const documents = Object.create(Documents.prototype) as Documents;
+    Object.assign(documents, {
+      workspaceService: { getDocumentPage }, changeDetectorRef: { markForCheck: vi.fn() },
+      query: 'старый', selectedType: '', selectedStatus: '', selectedExpirationStatus: '',
+      selectedDocumentIds: new Set(), page: 0, pageSize: 25, documents: []
+    });
+
+    documents.loadDocuments();
+    documents.query = 'новый';
+    documents.loadDocuments();
+    newResponse.next({ items: [{ documentId: 2 }], total: 1, page: 0, size: 25 });
+    oldResponse.next({ items: [{ documentId: 1 }], total: 1, page: 0, size: 25 });
+
+    expect(documents.documents.map(item => item.documentId)).toEqual([2]);
+  });
+
+  it('applies a saved filter on the first page', () => {
+    const getDocumentPage = vi.fn(() => of({ items: [], total: 0, page: 0, size: 25 }));
+    const documents = Object.create(Documents.prototype) as Documents;
+    Object.assign(documents, {
+      workspaceService: { getDocumentPage }, changeDetectorRef: { markForCheck: vi.fn() },
+      savedViews: [{ id: 8, name: 'Договоры', query: 'поставка', type: 'CONTRACT',
+        status: null, expirationStatus: 'ACTIVE' }],
+      selectedSavedViewId: 8, selectedDocumentIds: new Set(), page: 4, pageSize: 25
+    });
+
+    documents.applySavedView();
+
+    expect(getDocumentPage).toHaveBeenCalledWith('поставка', 'CONTRACT', '', 'ACTIVE', 0, 25);
   });
 });
 
@@ -77,7 +134,10 @@ describe('Document batch selection', () => {
       items: [{ id: 1, name: 'first.pdf', documentId: 1, status: 'READY', attempts: 1, message: 'Анализ завершён' }] };
     const documents = Object.create(Documents.prototype) as Documents;
     Object.assign(documents, {
-      workspaceService: { getRecentDocumentBatches: vi.fn(() => of([batch])) },
+      workspaceService: {
+        getRecentDocumentBatches: vi.fn(() => of([batch])),
+        getDocumentSavedViews: vi.fn(() => of([]))
+      },
       authService: { getCurrentUser: () => ({ role: 'DOCUMENT_OPERATOR' }) },
       changeDetectorRef: { markForCheck: vi.fn() },
       startBatchPolling: vi.fn(), loadDocuments: vi.fn(), batch: null

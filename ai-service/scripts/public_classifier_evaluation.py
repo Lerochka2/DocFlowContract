@@ -188,7 +188,8 @@ def evaluate_cases(cases: list[dict]) -> list[dict]:
                 altered = classifier.classify(perturb_text(extracted["text"], kind, case["id"]))
                 robustness[kind] = {
                     "predicted": altered["document_type"],
-                    "confidence": round(altered["confidence"], 4),
+                    "confidence": round(altered["confidence"], 4)
+                    if altered["confidence"] is not None else None,
                     "review_required": altered["review_required"],
                 }
         rows.append({
@@ -201,7 +202,8 @@ def evaluate_cases(cases: list[dict]) -> list[dict]:
             "ocr_used": extracted["ocr_used"],
             "expected": case["label"],
             "predicted": result["document_type"] if result else None,
-            "confidence": round(result["confidence"], 4) if result else None,
+            "confidence": round(result["confidence"], 4)
+            if result and result["confidence"] is not None else None,
             "review_required": result["review_required"] if result else True,
             "status": "incomplete_text" if incomplete else "ok",
             "robustness": robustness,
@@ -258,7 +260,8 @@ def summarize(rows: list[dict]) -> dict:
     sensitivity = {}
     scored = [row for row in valid if row.get("confidence") is not None]
     for threshold in (0.50, 0.60, 0.70, 0.80):
-        accepted = [row for row in scored if row["confidence"] >= threshold]
+        accepted = [row for row in scored if row["predicted"] != "OTHER"
+                    and row["confidence"] >= threshold]
         sensitivity[f"{threshold:.2f}"] = {
             "evaluated": len(scored), "accepted": len(accepted),
             "wrong_accepted": sum(row["predicted"] != row["expected"]
@@ -270,8 +273,10 @@ def summarize(rows: list[dict]) -> dict:
         "incomplete_text": len(rows) - len(valid),
         "known_total": len(known),
         "known_correct": sum(row["expected"] == row["predicted"] for row in known),
+        "known_false_other": sum(row["predicted"] == "OTHER" for row in known),
         "known_auto_accepted": sum(not row["review_required"] for row in known),
         "other_total": len(other),
+        "other_detected": sum(row["predicted"] == "OTHER" for row in other),
         "other_accepted": sum(not row["review_required"] for row in other),
         "unsafe_auto_accepted": sum(
             not row["review_required"] and row["expected"] != row["predicted"]

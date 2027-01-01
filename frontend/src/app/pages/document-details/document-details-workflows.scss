@@ -1614,3 +1614,70 @@
 .details-page .document-title h1 { overflow-wrap: anywhere; }
 .details-page .header-actions { padding-right: 0; margin-right: 0; flex-wrap: wrap; }
 @media (max-width: 700px) { .details-page .document-header { padding: 22px; flex-wrap: wrap; } }
+.comment-reply { margin-left: 1.5rem; border-left: 2px solid #d6e3f4; padding-left: .75rem; }
+.comment-reply-context { display: flex; align-items: center; gap: .5rem; color: #44566f; }
+.comment-reply-context button, .comment-page-link, .comment-reply-button { border: 0; background: none; color: #315cb0; cursor: pointer; }
+.comment-page-field { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; }
+.comment-page-field input { width: 5rem; padding: .35rem; }
+.comment-context { margin-right: .75rem; color: #66758c; font-size: .85rem; }
+.comment-page-link:focus-visible, .comment-reply-button:focus-visible, .comment-reply-context button:focus-visible { outline: 2px solid #315cb0; }
+@media (max-width: 600px) { .comment-reply { margin-left: .5rem; } .comment-compose-footer { flex-wrap: wrap; } }
+
+.comments-launch {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  margin-top: 1rem;
+  padding: .65rem 1rem;
+  border: 1px solid #b9cdee;
+  border-radius: .75rem;
+  background: #f7faff;
+  color: #173e79;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+.comments-launch span { border-radius: 2rem; background: #dfeaff; padding: .1rem .5rem; }
+.comments-launch:hover, .comments-launch:focus-visible { border-color: #3477cf; background: #eaf3ff; }
+.comments-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1190;
+  border: 0;
+  background: rgba(12, 29, 56, .38);
+  cursor: pointer;
+}
+.sed-workflow-card .comments-panel.comments-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1200;
+  width: min(32rem, 100vw);
+  max-width: 100vw;
+  margin: 0;
+  overflow-y: auto;
+  border-radius: 1rem 0 0 1rem;
+  box-shadow: -12px 0 35px rgba(12, 29, 56, .14);
+  transform: translateX(105%);
+  visibility: hidden;
+  transition: transform .2s ease, visibility .2s;
+}
+.sed-workflow-card .comments-panel.comments-drawer-open {
+  transform: translateX(0);
+  visibility: visible;
+}
+.comments-close {
+  border: 0;
+  background: transparent;
+  color: #173e79;
+  cursor: pointer;
+  font-size: 1.7rem;
+  line-height: 1;
+}
+@media (max-width: 600px) {
+  .sed-workflow-card .comments-panel.comments-drawer { border-radius: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sed-workflow-card .comments-panel.comments-drawer { transition: none; }
+}

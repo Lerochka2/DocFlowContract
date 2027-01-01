@@ -8,6 +8,8 @@ import by.bsuir.docflow.docflow_backend.notifications.model.enums.NotificationTy
 import by.bsuir.docflow.docflow_backend.accounts.repository.AppUserRepository;
 import by.bsuir.docflow.docflow_backend.notifications.repository.UserNotificationRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -36,18 +38,18 @@ public class NotificationService {
     }
 
     @Transactional(readOnly = true)
-    public List<NotificationResponse> getCurrentUserNotifications() {
+    public Page<NotificationResponse> getCurrentUserNotifications(int page, int size) {
+
+        if (page < 0 || size < 1 || size > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Недопустимый размер страницы уведомлений");
+        }
 
         AppUser currentUser =
                 resolveCurrentUser();
 
         return notificationRepository
-                .findByUserIdOrderByCreatedAtDesc(
-                        currentUser.getId()
-                )
-                .stream()
-                .map(this::toResponse)
-                .toList();
+                .findByUserIdOrderByCreatedAtDescIdDesc(currentUser.getId(), PageRequest.of(page, size))
+                .map(this::toResponse);
     }
 
     @Transactional(readOnly = true)

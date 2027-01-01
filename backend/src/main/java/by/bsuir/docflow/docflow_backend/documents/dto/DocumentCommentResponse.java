@@ -9,6 +9,8 @@ public record DocumentCommentResponse(
         Long userId,
         String userFullName,
         String comment,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        Long parentCommentId,
+        Integer pageNumber
 ) {
 }

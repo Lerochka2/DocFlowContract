@@ -197,6 +197,12 @@ public class AiProcessingService {
                                 .getPredictedType()
                 );
 
+        // неподдерживаемая форма всегда остаётся на проверке, даже при высокой вероятности.
+        boolean unsupported = predictedType == DocumentType.OTHER
+                || "OTHER".equals(aiResponse.getDocumentType());
+        classificationAccepted = classificationAccepted && !unsupported;
+        reviewRequired = reviewRequired || unsupported;
+
         result.setPredictedType(
                 predictedType
         );
@@ -360,7 +366,7 @@ public class AiProcessingService {
                 savedResult.getId(),
                 document.getId(),
                 aiResponse.getPredictedType(),
-                aiResponse.getDocumentType(),
+                unsupported ? null : aiResponse.getDocumentType(),
                 aiResponse.getConfidence(),
                 classificationAccepted,
                 reviewRequired,

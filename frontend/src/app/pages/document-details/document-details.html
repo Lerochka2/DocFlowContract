@@ -2834,7 +2834,21 @@
                 </div>
               }
 
-              <div class="comments-panel df-card">
+              <button id="open-document-discussion" type="button" class="comments-launch"
+                [attr.aria-expanded]="commentsOpen" aria-controls="document-discussion"
+                (click)="openDiscussion()">
+                Обсуждение документа <span>{{ documentComments.length }}</span>
+              </button>
+
+              @if (commentsOpen) {
+                <button type="button" class="comments-backdrop" aria-label="Закрыть обсуждение"
+                  (click)="closeDiscussion()"></button>
+              }
+
+              <div id="document-discussion" class="comments-panel comments-drawer df-card"
+                [class.comments-drawer-open]="commentsOpen"
+                [attr.aria-hidden]="!commentsOpen" [attr.inert]="commentsOpen ? null : ''"
+                role="dialog" aria-label="Обсуждение документа" [attr.aria-modal]="commentsOpen">
 
                 <div class="comments-header">
 
@@ -2856,20 +2870,37 @@
                     {{ documentComments.length }}
                   </span>
 
+                  <button id="close-document-discussion" type="button" class="comments-close"
+                    aria-label="Закрыть обсуждение" (click)="closeDiscussion()">×</button>
+
                 </div>
 
 
                 <div class="comment-compose">
 
+                  @if (replyingToCommentId !== null) {
+                    <div class="comment-reply-context">
+                      Ответ на комментарий №{{ replyingToCommentId }}
+                      <button type="button" (click)="replyingToCommentId = null" aria-label="Отменить ответ">×</button>
+                    </div>
+                  }
+
                   <textarea
                     [(ngModel)]="newComment"
                     rows="3"
                     maxlength="2000"
-                    placeholder="Добавьте комментарий или замечание..."
+                    placeholder="Добавьте комментарий; для упоминания используйте @логин"
+                    aria-label="Текст комментария"
                     [disabled]="submittingComment"
                   ></textarea>
 
                   <div class="comment-compose-footer">
+
+                    <label class="comment-page-field">
+                      Страница PDF
+                      <input type="number" min="1" step="1" [(ngModel)]="commentPageNumber"
+                        [disabled]="submittingComment" aria-label="Номер страницы PDF (необязательно)" />
+                    </label>
 
                     <span>
                       {{ newComment.length }}/2000
@@ -2942,7 +2973,8 @@
                       track item.id
                     ) {
 
-                      <article class="comment-item">
+                      <article class="comment-item" [id]="'comment-' + item.id"
+                        [class.comment-reply]="item.parentCommentId !== null">
 
                         <div class="comment-avatar">
                           {{ item.userFullName.charAt(0) }}
@@ -2965,6 +2997,20 @@
                           <p>
                             {{ item.comment }}
                           </p>
+
+                          @if (item.parentCommentId !== null) {
+                            <span class="comment-context">Ответ на №{{ item.parentCommentId }}</span>
+                          }
+                          @if (item.pageNumber !== null) {
+                            <button type="button" class="comment-page-link"
+                              (click)="openRiskPage(item.pageNumber)"
+                              [attr.aria-label]="'Открыть страницу PDF ' + item.pageNumber">
+                              Страница {{ item.pageNumber }}
+                            </button>
+                          }
+                          <button type="button" class="comment-reply-button"
+                            (click)="replyingToCommentId = item.id; commentPageNumber = item.pageNumber"
+                            [attr.aria-label]="'Ответить на комментарий ' + item.id">Ответить</button>
 
                         </div>
 

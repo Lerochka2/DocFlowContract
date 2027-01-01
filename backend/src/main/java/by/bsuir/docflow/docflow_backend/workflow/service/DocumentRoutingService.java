@@ -258,6 +258,10 @@ public class DocumentRoutingService {
                                     + "юридически значимые изменения "
                                     + "основных условий не предполагаются."
                     );
+
+            case OTHER -> throw new IllegalStateException(
+                    "Неподдерживаемый тип документа нельзя маршрутизировать"
+            );
         };
     }
 
@@ -850,6 +854,9 @@ public class DocumentRoutingService {
 
                     case APPENDIX ->
                             "Приложение";
+
+                    case OTHER ->
+                            "Неподдерживаемый документ";
                 };
 
         if (

@@ -115,6 +115,7 @@ public class DocumentCorrectionService {
 
 
         if (request == null || request.fileId() == null || request.documentType() == null
+                || request.documentType() == DocumentType.OTHER
                 || !request.metadataReviewed()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Проверьте тип и реквизиты исправленной версии перед отправкой");

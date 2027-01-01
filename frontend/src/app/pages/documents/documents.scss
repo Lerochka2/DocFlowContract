@@ -708,3 +708,42 @@ input[type='checkbox']:focus-visible {
   .page-heading .upload-button { grid-row: 3; justify-self: stretch; }
   .documents-float-card { left: 0; }
 }
+.saved-view-controls,
+.document-pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 1rem;
+}
+
+.saved-view-controls select,
+.saved-view-controls input {
+  min-width: 10rem;
+  max-width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--df-border, #b8c7d8);
+  border-radius: 0.6rem;
+  background: var(--df-surface, #fff);
+  color: inherit;
+}
+
+.saved-view-controls button,
+.document-pagination button {
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--df-border, #b8c7d8);
+  border-radius: 0.6rem;
+  background: var(--df-surface, #fff);
+  color: inherit;
+  cursor: pointer;
+}
+
+.saved-view-controls button:disabled,
+.document-pagination button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.document-pagination {
+  justify-content: flex-end;
+}

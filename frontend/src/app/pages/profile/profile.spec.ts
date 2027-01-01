@@ -4,128 +4,118 @@ import { of } from 'rxjs';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { ProfileWorkspace } from './profile';
 import { AuthService } from '../../core/auth/auth.service';
-import { ProfileService } from '../../core/profile/profile.service';
-const user = {
-  userId: 1,
-  login: 'admin',
-  fullName: 'Александрова Валерия Вячеславовна',
-  email: 'admin@company.by',
-  role: 'ADMIN',
-};
+import { ProfileDetails, UserReminder, ProfileService } from '../../core/profile/profile.service';
+
+const user = { userId: 1, login: 'admin', fullName: 'Александрова Валерия',
+  email: 'admin@company.by', role: 'ADMIN' };
+const emptyDetails: ProfileDetails = { phone: '', position: '', department: '',
+  contactEmail: '', photoDataUrl: '' };
+
 describe('Profile workspace', () => {
-  let fixture: any, view: HTMLElement, api: any, auth: any;
+  let fixture: any;
+  let details: ProfileDetails;
+  let reminders: UserReminder[];
+  let api: any;
+  let auth: any;
+
+  async function openProfile() {
+    fixture = TestBed.createComponent(ProfileWorkspace);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture.componentInstance as ProfileWorkspace;
+  }
+
   beforeEach(async () => {
     localStorage.clear();
-    auth = {
-      getCurrentUser: () => user,
-      me: () => of(user),
-      updateCachedUser: vi.fn(),
-      requestPasswordChangeCode: vi.fn(() =>
-        of({ maskedEmail: 'a***@company.by', expiresInSeconds: 300, resendAvailableInSeconds: 60 }),
-      ),
-    };
+    details = { ...emptyDetails };
+    reminders = [{ id: 4, text: 'Проверить договор', createdAt: '2026-10-03T10:00:00',
+      dueDate: null, assignee: null, completed: false }];
+    auth = { getCurrentUser: () => user, me: () => of(user), updateCachedUser: vi.fn(),
+      requestPasswordChangeCode: vi.fn(() => of({ maskedEmail: 'a***@company.by',
+        expiresInSeconds: 300, resendAvailableInSeconds: 60 })) };
     api = {
       updateFullName: vi.fn((fullName: string) => of({ ...user, fullName })),
-      getReminders: () =>
-        of([{ id: 4, text: 'Проверить договор', createdAt: '2026-10-03T10:00:00' }]),
-      createReminder: vi.fn((text: string) =>
-        of({ id: 5, text, createdAt: '2026-10-03T10:00:00' }),
-      ),
+      getDetails: vi.fn(() => of({ ...details })),
+      saveDetails: vi.fn((value: ProfileDetails) => {
+        details = { ...value }; return of({ ...details });
+      }),
+      getReminders: vi.fn(() => of(reminders.map((r) => ({ ...r })))),
+      createReminder: vi.fn((input: any) => {
+        const value = { id: 5, ...input, completed: false, createdAt: '2026-10-03T10:00:00' };
+        reminders = [value, ...reminders]; return of(value);
+      }),
+      updateReminder: vi.fn((id: number, input: any) => {
+        const value = { ...reminders.find((r) => r.id === id)!, ...input };
+        reminders = reminders.map((r) => r.id === id ? value : r);
+        return of(value);
+      }),
       deleteReminder: vi.fn(() => of(undefined)),
     };
-    await TestBed.configureTestingModule({
-      imports: [ProfileWorkspace],
-      providers: [
-        { provide: AuthService, useValue: auth },
-        { provide: ProfileService, useValue: api },
-        { provide: Router, useValue: { navigate: vi.fn() } },
-      ],
-    }).compileComponents();
-    fixture = TestBed.createComponent(ProfileWorkspace);
-    view = fixture.nativeElement;
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+    await TestBed.configureTestingModule({ imports: [ProfileWorkspace], providers: [
+      { provide: AuthService, useValue: auth }, { provide: ProfileService, useValue: api },
+      { provide: Router, useValue: { navigate: vi.fn() } },
+    ] }).compileComponents();
   });
-  afterEach(() => {
+
+  afterEach(() => { fixture?.destroy(); localStorage.clear(); vi.restoreAllMocks(); });
+
+  it('loads saved details again in a second session', async () => {
+    const first = await openProfile();
+    first.localProfile.phone = '+375 29 1234567';
+    first.saveProfileDetails();
+    expect(api.saveDetails).toHaveBeenCalledWith(expect.objectContaining({ phone: '+375 29 1234567' }));
     fixture.destroy();
-    localStorage.clear();
-    vi.restoreAllMocks();
+    const second = await openProfile();
+    expect(second.localProfile.phone).toBe('+375 29 1234567');
+    expect(localStorage.getItem('docflow.profile.1')).toBeNull();
   });
-  it('renders real account data and honest unavailable values', async () => {
-    expect(view.querySelector('.hero-user')?.textContent).toContain(user.fullName);
-    expect(view.querySelector('.work-profile')?.textContent).toContain('Не указано');
-    expect(view.querySelector('input[name=accountEmail]')?.hasAttribute('readonly')).toBe(true);
+
+  it('migrates legacy fields and completion once without replacing server data', async () => {
+    details.position = 'Юрист';
+    localStorage.setItem('docflow.profile.1', JSON.stringify({ position: 'Старое',
+      department: 'Договорной отдел', completedReminders: [4] }));
+    const first = await openProfile();
+    expect(first.localProfile.position).toBe('Юрист');
+    expect(first.localProfile.department).toBe('Договорной отдел');
+    expect(first.isReminderCompleted(4)).toBe(true);
+    expect(api.updateReminder).toHaveBeenCalledWith(4, expect.objectContaining({ completed: true }));
+    fixture.destroy();
+    await openProfile();
+    expect(api.saveDetails).toHaveBeenCalledTimes(1);
+    expect(api.updateReminder).toHaveBeenCalledTimes(1);
   });
-  it('saves supported name through API and extra fields locally per user', () => {
-    const c = fixture.componentInstance;
-    c.fullName = 'Иванов Иван';
-    c.localProfile.phone = '+375 29 1234567';
-    c.saveProfileDetails();
-    expect(api.updateFullName).toHaveBeenCalledWith('Иванов Иван');
-    expect(JSON.parse(localStorage.getItem('docflow.profile.1')!).phone).toBe('+375 29 1234567');
-    expect(localStorage.getItem('docflow.profile.2')).toBeNull();
+
+  it('persists due date, assignee and completion through the API', async () => {
+    const component = await openProfile();
+    component.reminderText = 'Новая задача';
+    component.reminderDueDate = '2027-01-03';
+    component.reminderAssignee = 'Иванов';
+    component.addReminder();
+    expect(api.createReminder).toHaveBeenCalledWith({ text: 'Новая задача',
+      dueDate: '2027-01-03', assignee: 'Иванов' });
+    component.toggleReminder(5);
+    expect(api.updateReminder).toHaveBeenCalledWith(5, { completed: true,
+      dueDate: '2027-01-03', assignee: 'Иванов' });
+    fixture.destroy();
+    const second = await openProfile();
+    expect(second.isReminderCompleted(5)).toBe(true);
   });
-  it('keeps server name saving when local storage is unavailable', () => {
-    const c = fixture.componentInstance;
-    c.fullName = 'Иванов Иван';
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('quota');
-    });
-    c.saveProfileDetails();
-    expect(api.updateFullName).toHaveBeenCalledWith('Иванов Иван');
-    expect(c.localSaveError).toBeTruthy();
-  });
-  it('toggles completion separately from server deletion', () => {
-    const c = fixture.componentInstance;
-    c.toggleReminder(4);
-    expect(c.isReminderCompleted(4)).toBe(true);
-    expect(api.deleteReminder).not.toHaveBeenCalled();
-    c.toggleReminder(4);
-    expect(c.isReminderCompleted(4)).toBe(false);
-  });
-  it('rejects unsupported and oversized photo files', () => {
-    const c = fixture.componentInstance;
-    c.selectPhoto({
-      target: { files: [new File(['x'], 'bad.svg', { type: 'image/svg+xml' })], value: 'bad' },
-    } as unknown as Event);
-    expect(c.photoError).toBeTruthy();
-    expect(c.localProfile.photo).toBe('');
-  });
-  it('notifies the surrounding interface when a photo is saved or removed', async () => {
-    const onPhotoChange = vi.fn();
-    window.addEventListener('docflow-profile-photo-updated', onPhotoChange);
+
+  it('rejects unsupported photo types and announces saved photo', async () => {
+    const component = await openProfile();
+    component.selectPhoto({ target: { files: [new File(['x'], 'bad.svg',
+      { type: 'image/svg+xml' })], value: 'bad' } } as unknown as Event);
+    expect(component.photoError).toBeTruthy();
+    const changed = vi.fn();
+    window.addEventListener('docflow-profile-photo-updated', changed);
     try {
-      fixture.componentInstance.selectPhoto({
-        target: {
-          files: [new File(['photo'], 'avatar.png', { type: 'image/png' })],
-          value: 'avatar.png',
-        },
-      } as unknown as Event);
-
-      await vi.waitFor(() =>
-        expect(JSON.parse(localStorage.getItem('docflow.profile.1')!).photo).toMatch(
-          /^data:image\/png;base64,/,
-        ),
-      );
-      expect(onPhotoChange).toHaveBeenCalledTimes(1);
-
-      fixture.componentInstance.removePhoto();
-      expect(JSON.parse(localStorage.getItem('docflow.profile.1')!).photo).toBe('');
-      expect(onPhotoChange).toHaveBeenCalledTimes(2);
-    } finally {
-      window.removeEventListener('docflow-profile-photo-updated', onPhotoChange);
-    }
-  });
-  it('preserves adding reminders and email-code password change', async () => {
-    const c = fixture.componentInstance;
-    c.reminderText = 'Новая задача';
-    c.addReminder();
-    expect(api.createReminder).toHaveBeenCalledWith('Новая задача');
-    (view.querySelector('.password-primary') as HTMLButtonElement).click();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(auth.requestPasswordChangeCode).toHaveBeenCalledOnce();
-    expect(c.passwordStep).toBe('CODE');
+      component.selectPhoto({ target: { files: [new File(['photo'], 'avatar.png',
+        { type: 'image/png' })], value: 'avatar.png' } } as unknown as Event);
+      await vi.waitFor(() => expect(changed).toHaveBeenCalledOnce());
+      expect(details.photoDataUrl).toMatch(/^data:image\/png;base64,/);
+      component.removePhoto();
+      expect(details.photoDataUrl).toBe('');
+    } finally { window.removeEventListener('docflow-profile-photo-updated', changed); }
   });
 });

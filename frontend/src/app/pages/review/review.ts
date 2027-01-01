@@ -223,6 +223,9 @@ export class ReviewQueue implements OnInit {
       case 'APPENDIX':
         return 'Приложение';
 
+      case 'OTHER':
+        return 'Иная форма · проверить вручную';
+
       default:
         return 'Не определён';
     }

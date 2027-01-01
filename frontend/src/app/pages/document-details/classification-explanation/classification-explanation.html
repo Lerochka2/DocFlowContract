@@ -12,7 +12,26 @@
     </div>
   } @else if (unavailable) {
     <p class="explanation-note">Для этого результата объяснение недоступно. Решение можно проверить по PDF вручную.</p>
-  } @else if (explanation) {
+  } @else if (explanation && explanation.method === 'document_form_guard') {
+    <p class="explanation-note">
+      В начале PDF найден заголовок «{{ explanation.matched_heading }}». Он указывает на форму «{{ explanation.form }}»,
+      которая не входит в четыре поддерживаемых типа. Документ отправлен на ручную проверку.
+    </p>
+    <p class="scale-note">Модель среди поддерживаемых типов предположила «{{ typeLabel(explanation.base_prediction) }}».
+      Эти проценты не являются вероятностью типа «Неподдерживаемый тип».</p>
+    @if (probabilities.length) {
+      <div class="probability-list" aria-label="Вероятности четырёх поддерживаемых типов">
+        @for (item of probabilities; track item.code) {
+          <div class="probability-row">
+            <span>{{ item.label }}</span>
+            <div class="probability-track" aria-hidden="true"><i [style.width.%]="item.percent"></i></div>
+            <strong>{{ item.percent }}%</strong>
+          </div>
+        }
+      </div>
+    }
+    <p class="explanation-caution">Проверка заголовка распознаёт только явные формы. Специалисту нужно сверить документ с PDF.</p>
+  } @else if (explanation && explanation.method === 'tfidf_logreg_margin') {
     <p class="explanation-note">
       Модель выбрала «{{ typeLabel(predictedType) }}» при сравнении с ближайшим вариантом
       «{{ typeLabel(explanation.compared_with) }}». Ниже — слова из PDF, которые повлияли на это сравнение.

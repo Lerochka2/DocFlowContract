@@ -5,6 +5,8 @@ import json
 
 import joblib
 
+from app.services.document_form_guard import detect_unsupported_form
+
 
 MODEL_PATH = (
     Path(__file__)
@@ -80,6 +82,22 @@ class DocumentClassifier:
         confidence = float(
             class_probabilities[predicted_type]
         )
+
+        unsupported_form = detect_unsupported_form(cleaned_text)
+        if unsupported_form:
+            return {
+                "document_type": "OTHER",
+                # четыре вероятности модели не являются вероятностью класса OTHER.
+                "confidence": None,
+                "review_required": True,
+                "model_version": self.model_version,
+                "probabilities": class_probabilities,
+                "explanation": {
+                    "method": "document_form_guard",
+                    **unsupported_form,
+                    "base_prediction": predicted_type,
+                },
+            }
 
         return {
             "document_type": predicted_type,

@@ -5,5 +5,6 @@ public enum DocumentType {
     CONTRACT,
     AMENDMENT_CHANGE,
     AMENDMENT_PROLONGATION,
-    APPENDIX
+    APPENDIX,
+    OTHER
 }

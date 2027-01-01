@@ -50,7 +50,7 @@
             <button type="button" (click)="removePhoto()">Удалить фото</button>
           }
         </div>
-        <small>Фото хранится на этом устройстве · JPG, PNG, WebP до 2 МБ</small>
+        <small>Фото доступно на ваших устройствах · JPG, PNG, WebP до 2 МБ</small>
       </div>
       <div class="hero-facts">
         <article>
@@ -142,7 +142,7 @@
               <span>ID пользователя</span><strong>{{ currentUser?.userId || '—' }}</strong>
             </div>
             <label class="info-field contact-email"
-              ><span>Контактный email · на этом устройстве</span
+              ><span>Контактный email</span
               ><input
                 name="contactEmail"
                 type="email"
@@ -152,7 +152,7 @@
             /></label>
           </div>
           <p class="local-note">
-            Телефон, должность, подразделение и контактный email сохраняются на этом устройстве.
+            Телефон, должность, подразделение и контактный email сохраняются в профиле.
             Email учётной записи изменяет администратор в разделе «Пользователи».
           </p>
           <div class="account-actions">
@@ -220,6 +220,10 @@
               [(ngModel)]="reminderText"
               placeholder="Например: проверить договор и отправить юристу"
             ></textarea>
+            <div class="reminder-fields">
+              <label>Срок <input type="date" name="reminderDueDate" [(ngModel)]="reminderDueDate" /></label>
+              <label>Ответственный <input type="text" name="reminderAssignee" maxlength="255" [(ngModel)]="reminderAssignee" placeholder="Имя или роль" /></label>
+            </div>
             <div>
               <span>{{ reminderText.length }}/500</span
               ><button
@@ -261,7 +265,11 @@
                   </button>
                   <div>
                     <p>{{ reminder.text }}</p>
-                    <span>{{ formatReminderDate(reminder.createdAt) }}</span>
+                    <span>Создано: {{ formatReminderDate(reminder.createdAt) }}</span>
+                    <div class="reminder-fields reminder-fields-inline">
+                      <label>Срок <input type="date" [name]="'dueDate-' + reminder.id" [(ngModel)]="reminder.dueDate" (change)="saveReminderMetadata(reminder)" /></label>
+                      <label>Ответственный <input type="text" [name]="'assignee-' + reminder.id" maxlength="255" [(ngModel)]="reminder.assignee" (change)="saveReminderMetadata(reminder)" placeholder="Не назначен" /></label>
+                    </div>
                   </div>
                   <button
                     type="button"
@@ -276,7 +284,7 @@
                 </article>
               }
             </div>
-            <p class="local-note">Отметки выполнения сохраняются на этом устройстве.</p>
+            <p class="local-note">Отметки выполнения доступны на ваших устройствах.</p>
           }
         </section>
         <section class="profile-card security-preview df-card">

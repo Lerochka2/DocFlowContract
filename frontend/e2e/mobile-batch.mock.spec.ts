@@ -61,7 +61,8 @@ test('пакет остаётся читаемым и управляемым н�
     }
     const body = path === '/api/auth/me' ? operator
       : path === '/api/notifications/unread-count' ? { unreadCount: 0 }
-      : path === '/api/workspace/documents' || path === '/api/notifications' ? []
+      : path === '/api/workspace/documents' ? { items: [], total: 0, page: 0, size: 25 }
+      : path === '/api/notifications' ? { items: [], total: 0, page: 0, size: 20 }
       : path === '/api/document-batches' ? (method === 'GET' ? (batch ? [batch] : []) : batch)
       : path.startsWith('/api/document-batches/') ? batch
       : [];

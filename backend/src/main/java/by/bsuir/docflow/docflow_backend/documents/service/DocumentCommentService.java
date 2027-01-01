@@ -10,6 +10,8 @@ import by.bsuir.docflow.docflow_backend.exception.DocumentNotFoundException;
 import by.bsuir.docflow.docflow_backend.accounts.repository.AppUserRepository;
 import by.bsuir.docflow.docflow_backend.documents.repository.DocumentCommentRepository;
 import by.bsuir.docflow.docflow_backend.documents.repository.DocumentRepository;
+import by.bsuir.docflow.docflow_backend.notifications.model.enums.NotificationType;
+import by.bsuir.docflow.docflow_backend.notifications.service.NotificationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -18,6 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.regex.Pattern;
 
 /** получает и добавляет комментарии к доступному документу. */
 @Service
@@ -28,13 +33,16 @@ public class DocumentCommentService {
     private final AppUserRepository appUserRepository;
     private final DocumentAccessService documentAccessService;
     private final DocumentAuditService documentAuditService;
+    private final NotificationService notificationService;
+    private static final Pattern MENTION = Pattern.compile("(?<![\\p{L}\\p{N}_.-])@([\\p{L}\\p{N}_.-]{1,100})");
 
     public DocumentCommentService(
             DocumentRepository documentRepository,
             DocumentCommentRepository documentCommentRepository,
             AppUserRepository appUserRepository,
             DocumentAccessService documentAccessService,
-            DocumentAuditService documentAuditService
+            DocumentAuditService documentAuditService,
+            NotificationService notificationService
     ) {
         this.documentRepository =
                 documentRepository;
@@ -50,6 +58,7 @@ public class DocumentCommentService {
 
         this.documentAuditService =
                 documentAuditService;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
@@ -97,6 +106,36 @@ public class DocumentCommentService {
         AppUser currentUser =
                 resolveCurrentUser();
 
+        if (request.pageNumber() != null && request.pageNumber() < 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Номер страницы должен быть положительным");
+        }
+
+        DocumentComment parent = null;
+        if (request.parentCommentId() != null) {
+            parent = documentCommentRepository.findById(request.parentCommentId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Недопустимый ответ на комментарий"));
+            if (!document.getId().equals(parent.getDocument().getId())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Недопустимый ответ на комментарий");
+            }
+        }
+
+        Map<Long, AppUser> recipients = new LinkedHashMap<>();
+        var matcher = MENTION.matcher(comment);
+        while (matcher.find()) {
+            AppUser recipient = appUserRepository.findByLogin(matcher.group(1))
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Недопустимое упоминание"));
+            if (!documentAccessService.canAccess(document, recipient)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Недопустимое упоминание");
+            }
+            if (!recipient.getId().equals(currentUser.getId())) {
+                recipients.put(recipient.getId(), recipient);
+            }
+        }
+        if (parent != null && !parent.getUser().getId().equals(currentUser.getId())
+                && documentAccessService.canAccess(document, parent.getUser())) {
+            recipients.putIfAbsent(parent.getUser().getId(), parent.getUser());
+        }
+
         DocumentComment entity =
                 new DocumentComment();
 
@@ -111,11 +150,26 @@ public class DocumentCommentService {
         entity.setComment(
                 comment
         );
+        entity.setParentComment(parent);
+        entity.setPageNumber(request.pageNumber() != null ? request.pageNumber()
+                : parent != null ? parent.getPageNumber() : null);
 
         DocumentComment saved =
                 documentCommentRepository.save(
                         entity
                 );
+
+        String route = "/documents/" + document.getId()
+                + (saved.getPageNumber() == null ? "?comment=" : "?page=" + saved.getPageNumber() + "&comment=")
+                + saved.getId();
+        for (AppUser recipient : recipients.values()) {
+            NotificationType type = parent != null && recipient.getId().equals(parent.getUser().getId())
+                    ? NotificationType.DOCUMENT_COMMENT_REPLY : NotificationType.DOCUMENT_COMMENT_MENTION;
+            notificationService.createNotification(recipient, document, type,
+                    type == NotificationType.DOCUMENT_COMMENT_REPLY ? "Ответ на ваш комментарий" : "Вас упомянули в комментарии",
+                    currentUser.getFullName() + " оставил комментарий к документу", route,
+                    "Открыть обсуждение", "comment:" + saved.getId() + ":user:" + recipient.getId());
+        }
 
         documentAuditService.recordUserEvent(
                 document,
@@ -162,9 +216,12 @@ public class DocumentCommentService {
                 comment.getUser().getId(),
                 comment.getUser().getFullName(),
                 comment.getComment(),
-                comment.getCreatedAt()
+                comment.getCreatedAt(),
+                comment.getParentComment() == null ? null : comment.getParentComment().getId(),
+                comment.getPageNumber()
         );
     }
+
 
     private String normalizeComment(
             DocumentCommentRequest request

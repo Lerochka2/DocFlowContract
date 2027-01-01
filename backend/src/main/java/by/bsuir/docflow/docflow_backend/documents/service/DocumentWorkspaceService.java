@@ -1,18 +1,25 @@
 package by.bsuir.docflow.docflow_backend.documents.service;
 
 import by.bsuir.docflow.docflow_backend.documents.dto.DocumentWorkspaceItemResponse;
+import by.bsuir.docflow.docflow_backend.documents.dto.DocumentWorkspacePageResponse;
 import by.bsuir.docflow.docflow_backend.documents.model.Document;
 import by.bsuir.docflow.docflow_backend.documents.model.DocumentPageText;
 import by.bsuir.docflow.docflow_backend.documents.model.enums.ContractExpirationStatus;
 import by.bsuir.docflow.docflow_backend.documents.model.enums.DocumentStatus;
 import by.bsuir.docflow.docflow_backend.documents.model.enums.DocumentType;
 import by.bsuir.docflow.docflow_backend.documents.repository.DocumentRepository;
+import by.bsuir.docflow.docflow_backend.workflow.model.enums.RoutingTarget;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.Comparator;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -49,12 +56,18 @@ public class DocumentWorkspaceService {
 
     @Transactional(readOnly = true)
     /** выбирает доступные документы по поиску и фильтрам. */
-    public List<DocumentWorkspaceItemResponse> search(
+    public DocumentWorkspacePageResponse search(
             String query,
             String type,
             String status,
-            String expirationStatus
+            String expirationStatus,
+            int page,
+            int size
     ) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Page must be nonnegative and size between 1 and 100");
+        }
 
         DocumentType documentType =
                 parseDocumentType(
@@ -76,55 +89,44 @@ public class DocumentWorkspaceService {
                         query
                 );
 
-        List<Document> accessibleDocuments =
-                documentAccessService
-                        .filterAccessibleDocuments(
-                                documentRepository.findAll()
-                        );
+        SearchScope scope = currentSearchScope();
+        LocalDate today = LocalDate.now();
+        Page<Document> matches = documentRepository.searchWorkspace(
+                scope.allDocuments(), scope.routingTarget(), documentType, documentStatus,
+                parsedExpirationStatus == null ? null : parsedExpirationStatus.name(),
+                normalizedQuery, normalizedQuery != null && normalizedQuery.length() >= 2
+                        && normalizedQuery.length() <= 120,
+                today, today.plusDays(30),
+                PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
 
-        List<Document> filteredDocuments = accessibleDocuments
-                .stream()
-                .filter(
-                        document ->
-                                documentType == null
-                                        || document.getDocumentType()
-                                        == documentType
-                )
-                .filter(
-                        document ->
-                                documentStatus == null
-                                        || document.getStatus()
-                                        == documentStatus
-                )
-                .filter(
-                        document ->
-                                parsedExpirationStatus == null
-                                        || contractExpirationService
-                                                .calculate(document)
-                                                .status()
-                                        == parsedExpirationStatus
-                )
-                .toList();
-
-        // передаём в поиск по PDF только документы, разрешённые текущей роли.
-        Map<Long, DocumentPageText> pageMatches = findPageMatches(filteredDocuments, normalizedQuery);
-
-        return filteredDocuments.stream()
-                .filter(document -> matchesQuery(document, normalizedQuery)
-                        || pageMatches.containsKey(document.getId()))
-                .sorted(
-                        Comparator
-                                .comparing(
-                                        Document::getCreatedAt,
-                                        Comparator.nullsLast(
-                                                Comparator.naturalOrder()
-                                        )
-                                )
-                                .reversed()
-                )
+        List<Document> visiblePage = matches.getContent();
+        // PDF excerpts are fetched only for IDs already authorized and paginated by the query.
+        Map<Long, DocumentPageText> pageMatches = findPageMatches(visiblePage, normalizedQuery);
+        List<DocumentWorkspaceItemResponse> items = visiblePage.stream()
                 .map(document -> toResponse(document, pageMatches.get(document.getId()), normalizedQuery))
                 .toList();
+        return new DocumentWorkspacePageResponse(items, matches.getTotalElements(), page, size);
     }
+
+    private SearchScope currentSearchScope() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Нет доступа к документам");
+        }
+        var authorities = authentication.getAuthorities().stream()
+                .map(authority -> authority.getAuthority()).toList();
+        if (authorities.contains("ROLE_ADMIN") || authorities.contains("ROLE_DOCUMENT_OPERATOR")) {
+            return new SearchScope(true, null);
+        }
+        if (authorities.contains("ROLE_LAWYER")) return new SearchScope(false, RoutingTarget.LAWYER);
+        if (authorities.contains("ROLE_CONTRACT_MANAGER")) {
+            return new SearchScope(false, RoutingTarget.CONTRACT_MANAGER);
+        }
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                "Для текущей роли доступ к документам не настроен");
+    }
+
+    private record SearchScope(boolean allDocuments, RoutingTarget routingTarget) { }
 
     private Map<Long, DocumentPageText> findPageMatches(List<Document> documents, String query) {
         // короткий/очень длинный ввод по-прежнему ищется по реквизитам без дорогого чтения PDF.
@@ -147,53 +149,6 @@ public class DocumentWorkspaceService {
                 })
                 .collect(Collectors.toMap(page -> page.getDocument().getId(), Function.identity(),
                         (first, ignored) -> first));
-    }
-
-    private boolean matchesQuery(
-            Document document,
-            String query
-    ) {
-
-        if (query == null) {
-            return true;
-        }
-
-        String originalName =
-                document.getFile() == null
-                        ? null
-                        : document.getFile()
-                                .getOriginalName();
-
-        return containsIgnoreCase(
-                originalName,
-                query
-        )
-                || containsIgnoreCase(
-                        document.getDocumentNumber(),
-                        query
-                )
-                || containsIgnoreCase(
-                        document.getSubject(),
-                        query
-                );
-    }
-
-    private boolean containsIgnoreCase(
-            String value,
-            String query
-    ) {
-
-        if (value == null) {
-            return false;
-        }
-
-        return value
-                .toLowerCase(
-                        Locale.ROOT
-                )
-                .contains(
-                        query
-                );
     }
 
     private String normalizeSearchQuery(

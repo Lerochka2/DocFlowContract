@@ -28,9 +28,15 @@ function Invoke-RestoreCompose([string[]]$Arguments) {
 }
 
 function Get-DbValue([string]$Sql) {
-    $lines = @(Invoke-RestoreCompose @('exec', '-T', 'db', 'sh', '-c',
-        'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot --batch --raw --skip-column-names docflow_contract -e "$1"',
-        'sh', $Sql))
+    # передаём SQL через stdin: Windows PowerShell 5.1 удаляет внутренние кавычки
+    # аргумента sh -c, из-за чего прежний mysql -e "$1" получал пустой запрос.
+    $command = @('compose', '-f', $restoreCompose, '-p', $project,
+        '--env-file', $envFile, 'exec', '-T', 'db', 'sh', '-c',
+        'MYSQL_PWD=$MYSQL_ROOT_PASSWORD exec mysql -uroot --batch --raw --skip-column-names docflow_contract')
+    $lines = @($Sql | & docker @command)
+    if ($LASTEXITCODE -ne 0) {
+        throw "Не удалось выполнить SQL в тестовой БД (код $LASTEXITCODE)."
+    }
     return $lines
 }
 

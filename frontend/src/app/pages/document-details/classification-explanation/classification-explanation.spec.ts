@@ -17,6 +17,27 @@ const explanation = JSON.stringify({
 });
 
 describe('Classification explanation', () => {
+  it('explains an unsupported form without claiming a model probability for OTHER', () => {
+    const guard = JSON.stringify({ method: 'document_form_guard', form: 'Акт сдачи-приемки',
+      matched_heading: 'Акт сдачи-приемки оказанных услуг', base_prediction: 'CONTRACT' });
+    const getLatestAiResult = vi.fn(() => of({
+      predictedType: 'OTHER', explanation: guard,
+      probabilities: '{"CONTRACT":0.51,"APPENDIX":0.25,"AMENDMENT_CHANGE":0.14,"AMENDMENT_PROLONGATION":0.10}'
+    }));
+    TestBed.configureTestingModule({
+      imports: [ClassificationExplanationComponent],
+      providers: [{ provide: WorkspaceService, useValue: { getLatestAiResult } }]
+    });
+    const fixture = TestBed.createComponent(ClassificationExplanationComponent);
+    fixture.componentRef.setInput('documentId', 42);
+    fixture.componentRef.setInput('resultId', 19);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Акт сдачи-приемки оказанных услуг');
+    expect(fixture.nativeElement.textContent).toContain('ручную проверку');
+    expect(fixture.nativeElement.textContent).toContain('51%');
+    expect(fixture.nativeElement.textContent).not.toContain('Модель выбрала «Неподдерживаемый тип»');
+  });
+
   it('ignores invalid or unrelated explanation data', () => {
     expect(parseClassificationExplanation('{bad')).toBeNull();
     expect(parseClassificationExplanation(JSON.stringify({ method: 'other', supporting: [] }))).toBeNull();

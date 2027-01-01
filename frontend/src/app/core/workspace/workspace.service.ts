@@ -7,9 +7,7 @@ import {
   Injectable
 } from '@angular/core';
 
-import {
-  Observable
-} from 'rxjs';
+import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
 
 export type DocumentTypeCode =
   | 'CONTRACT'
@@ -101,6 +99,24 @@ export interface WorkspaceDocument {
   matchExcerpt?: string | null;
 }
 
+export interface WorkspaceDocumentPage {
+  items: WorkspaceDocument[];
+  total: number;
+  page: number;
+  size: number;
+}
+
+export interface DocumentSavedView {
+  id: number;
+  name: string;
+  query: string | null;
+  type: string | null;
+  status: string | null;
+  expirationStatus: string | null;
+}
+
+export type DocumentSavedViewRequest = Omit<DocumentSavedView, 'id'>;
+
 /** сохраняемый сервером итог файла внутри пакета. */
 export interface WorkspaceDocumentBatchItem {
   id: number;
@@ -186,6 +202,8 @@ export interface DocumentDecisionResponse {
 /** содержит новый комментарий к документу. */
 export interface DocumentCommentRequest {
   comment: string;
+  parentCommentId: number | null;
+  pageNumber: number | null;
 }
 
 /** описывает сохранённый комментарий. */
@@ -196,6 +214,8 @@ export interface DocumentCommentResponse {
   userFullName: string;
   comment: string;
   createdAt: string;
+  parentCommentId: number | null;
+  pageNumber: number | null;
 }
 
 export type AuditActorType =
@@ -494,16 +514,18 @@ export class WorkspaceService {
   }
 
 
-  /** получает рабочий список документов с фильтрами. */
-  getDocuments(
+  /** Fetches one bounded result page, including the count of all matches. */
+  getDocumentPage(
     query?: string,
     type?: string,
     status?: string,
-    expirationStatus?: string
-  ): Observable<WorkspaceDocument[]> {
+    expirationStatus?: string,
+    page = 0,
+    size = 25
+  ): Observable<WorkspaceDocumentPage> {
 
     let params =
-      new HttpParams();
+      new HttpParams().set('page', page).set('size', size);
 
     if (query?.trim()) {
 
@@ -537,12 +559,40 @@ export class WorkspaceService {
       );
     }
 
-    return this.http.get<WorkspaceDocument[]>(
+    return this.http.get<WorkspaceDocumentPage>(
       `${this.workspaceApiUrl}/documents`,
       {
         params
       }
     );
+  }
+
+  /** Preserves existing whole-list consumers while the API returns bounded pages. */
+  getDocuments(
+    query?: string,
+    type?: string,
+    status?: string,
+    expirationStatus?: string
+  ): Observable<WorkspaceDocument[]> {
+    return this.getDocumentPage(query, type, status, expirationStatus, 0, 100).pipe(
+      expand(result => (result.page + 1) * result.size < result.total
+        ? this.getDocumentPage(query, type, status, expirationStatus, result.page + 1, 100)
+        : EMPTY),
+      map(result => result.items),
+      reduce((all, items) => all.concat(items), [] as WorkspaceDocument[])
+    );
+  }
+
+  getDocumentSavedViews(): Observable<DocumentSavedView[]> {
+    return this.http.get<DocumentSavedView[]>(`${this.workspaceApiUrl}/document-views`);
+  }
+
+  saveDocumentView(request: DocumentSavedViewRequest): Observable<DocumentSavedView> {
+    return this.http.post<DocumentSavedView>(`${this.workspaceApiUrl}/document-views`, request);
+  }
+
+  deleteDocumentView(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.workspaceApiUrl}/document-views/${id}`);
   }
 
   getDocumentSummary(
@@ -671,11 +721,14 @@ export class WorkspaceService {
 
   addDocumentComment(
     documentId: number,
-    comment: string
+    comment: string,
+    context: { parentCommentId?: number | null; pageNumber?: number | null } = {}
   ): Observable<DocumentCommentResponse> {
 
     const request: DocumentCommentRequest = {
-      comment
+      comment,
+      parentCommentId: context.parentCommentId ?? null,
+      pageNumber: context.pageNumber ?? null
     };
 
     return this.http.post<DocumentCommentResponse>(

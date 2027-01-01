@@ -534,6 +534,7 @@
 
           <button
             class="notification-button"
+            #notificationTrigger
             type="button"
             title="Уведомления" aria-label="Уведомления" [attr.aria-expanded]="notificationsOpen" aria-controls="docflow-notifications"
             [class.active]="notificationsOpen"
@@ -548,7 +549,7 @@
 
             @if (notificationCount > 0 && uiPreferencesService.preferences().showNotificationBadge) {
 
-              <span class="notification-badge">
+              <span class="notification-badge" aria-live="polite">
                 {{ notificationBadge }}
               </span>
 
@@ -559,7 +560,7 @@
 
           @if (notificationsOpen) {
 
-            <div class="notifications-dropdown" id="docflow-notifications" aria-label="Последние уведомления">
+            <div class="notifications-dropdown" id="docflow-notifications" role="region" aria-label="Последние уведомления">
 
               <div class="notifications-header">
 
@@ -744,6 +745,13 @@
 
                 </div>
 
+
+                @if (notificationHasMore) {
+                  <button type="button" class="notifications-load-more"
+                    [disabled]="notificationsLoadingMore" (click)="loadMoreNotifications()">
+                    {{ notificationsLoadingMore ? 'Загружаем…' : 'Показать ещё' }}
+                  </button>
+                }
 
                 <div class="notifications-footer">
 

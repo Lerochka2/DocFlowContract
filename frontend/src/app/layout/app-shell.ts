@@ -29,6 +29,8 @@ import {
   distinctUntilChanged,
   finalize,
   forkJoin,
+  interval,
+  map,
   of,
   switchMap,
   takeUntil
@@ -52,6 +54,7 @@ import {
   NotificationService,
   UserNotification
 } from '../core/notifications/notification.service';
+import { ProfileService } from '../core/profile/profile.service';
 
 import {
   ReminderFloatingComponent
@@ -82,6 +85,9 @@ export class AppShell
   globalSearchInput:
     ElementRef<HTMLInputElement> | undefined;
 
+  @ViewChild('notificationTrigger')
+  notificationTrigger: ElementRef<HTMLButtonElement> | undefined;
+
   currentUser:
     CurrentUserResponse | null = null;
 
@@ -101,7 +107,12 @@ export class AppShell
 
   notificationsOpen = false;
   notificationsLoading = false;
+  notificationsLoadingMore = false;
   notificationsErrorMessage = '';
+  notificationHasMore = false;
+  private notificationPage = 0;
+  private unreadRefreshPending = false;
+  private profilePhotoRequestToken = 0;
 
   private notificationUnreadCount = 0;
 
@@ -120,6 +131,9 @@ export class AppShell
 
     private readonly notificationService:
       NotificationService,
+
+    private readonly profileService:
+      ProfileService,
 
     private readonly router:
       Router,
@@ -143,6 +157,11 @@ export class AppShell
     if (this.authService.getCurrentUser()?.role === 'ADMIN') this.accessRequests.refreshCount();
     this.initializeSearch();
     this.loadNotifications();
+    interval(30_000).pipe(takeUntil(this.destroySubject)).subscribe(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (this.notificationsOpen) this.loadNotifications();
+      else this.refreshUnreadCount();
+    });
   }
 
   ngOnDestroy(): void {
@@ -316,7 +335,7 @@ export class AppShell
   /** обновляет список уведомлений в верхней панели. */
   loadNotifications(): void {
 
-    if (this.notificationsLoading) {
+    if (this.notificationsLoading || this.notificationsLoadingMore) {
       return;
     }
 
@@ -326,11 +345,12 @@ export class AppShell
     forkJoin({
       notifications:
         this.notificationService
-          .getNotifications(),
+          .getNotifications(0, 20),
 
       unread:
-        this.notificationService
-          .getUnreadCount()
+        this.unreadRefreshPending
+          ? of(null)
+          : this.notificationService.getUnreadCount()
     })
       .pipe(
         finalize(
@@ -348,10 +368,14 @@ export class AppShell
         next: result => {
 
           this.notifications =
-            result.notifications;
+            result.notifications.content;
 
-          this.notificationUnreadCount =
-            result.unread.unreadCount;
+          this.notificationPage = 0;
+          this.notificationHasMore = !result.notifications.last;
+
+          if (result.unread !== null) {
+            this.notificationUnreadCount = result.unread.unreadCount;
+          }
 
           this.changeDetectorRef
             .markForCheck();
@@ -365,6 +389,43 @@ export class AppShell
           this.changeDetectorRef
             .markForCheck();
         }
+      });
+  }
+
+  loadMoreNotifications(): void {
+    if (this.notificationsLoading || this.notificationsLoadingMore || !this.notificationHasMore) return;
+    this.notificationsLoadingMore = true;
+    this.notificationService.getNotifications(this.notificationPage + 1, 20)
+      .pipe(finalize(() => {
+        this.notificationsLoadingMore = false;
+        this.changeDetectorRef.markForCheck();
+      }))
+      .subscribe({
+        next: page => {
+          const known = new Set(this.notifications.map(item => item.id));
+          this.notifications = [...this.notifications, ...page.content.filter(item => !known.has(item.id))];
+          this.notificationPage = page.number;
+          this.notificationHasMore = !page.last;
+          this.changeDetectorRef.markForCheck();
+        },
+        error: () => {
+          this.notificationsErrorMessage = 'Не удалось загрузить следующую страницу уведомлений.';
+          this.changeDetectorRef.markForCheck();
+        }
+      });
+  }
+
+  refreshUnreadCount(): void {
+    if (this.notificationsLoading || this.unreadRefreshPending) return;
+    this.unreadRefreshPending = true;
+    this.notificationService.getUnreadCount()
+      .pipe(finalize(() => { this.unreadRefreshPending = false; }))
+      .subscribe({
+        next: result => {
+          this.notificationUnreadCount = result.unreadCount;
+          this.changeDetectorRef.markForCheck();
+        },
+        error: () => { /* The next bounded refresh will retry. */ }
       });
   }
 
@@ -800,6 +861,7 @@ export class AppShell
 
     if (event.key === 'Escape') {
 
+      if (this.notificationsOpen) this.notificationTrigger?.nativeElement.focus();
       this.searchOpen = false;
       this.notificationsOpen = false;
 
@@ -829,10 +891,9 @@ export class AppShell
         switchMap(
           query =>
             this.workspaceService
-              .getDocuments(
-                query
-              )
+              .getDocumentPage(query, undefined, undefined, undefined, 0, 7)
               .pipe(
+                map(page => page.items),
 
                 catchError(
                   () => {
@@ -906,7 +967,6 @@ export class AppShell
         role:
           cachedUser.role
       };
-      this.loadProfilePhoto();
     }
 
     this.authService
@@ -919,8 +979,6 @@ export class AppShell
             user;
 
           this.loadProfilePhoto();
-
-          this.loadNotifications();
 
           this.changeDetectorRef
             .markForCheck();
@@ -939,22 +997,17 @@ export class AppShell
 
   /** подставляет фото профиля или оставляет инициалы. */
   private loadProfilePhoto(): void {
-    // маленькие аватары берут то же фото, что и профиль; без фото остаются инициалы.
+    if (this.currentUser?.userId == null) return;
     this.profilePhoto = '';
-    const userId = this.currentUser?.userId;
-    if (userId == null) return;
-
-    try {
-      const saved = JSON.parse(localStorage.getItem('docflow.profile.' + userId) || '{}');
-      if (
-        typeof saved.photo === 'string' &&
-        /^data:image\/(png|jpeg|webp);base64,/.test(saved.photo)
-      ) {
-        this.profilePhoto = saved.photo;
-      }
-    } catch {
-      // Invalid local profile data should leave the initials visible.
-    }
-    this.changeDetectorRef.markForCheck();
+    const token = this.profilePhotoRequestToken = (this.profilePhotoRequestToken ?? 0) + 1;
+    this.profileService.getDetails().subscribe({
+      next: details => {
+        if (token !== this.profilePhotoRequestToken) return;
+        this.profilePhoto = /^data:image\/(png|jpeg|webp);base64,/.test(details.photoDataUrl || '')
+          ? details.photoDataUrl : '';
+        this.changeDetectorRef.markForCheck();
+      },
+      error: () => { /* Initials remain available when profile details cannot load. */ }
+    });
   }
 }

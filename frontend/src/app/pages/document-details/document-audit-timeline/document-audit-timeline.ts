@@ -508,6 +508,9 @@ export class DocumentAuditTimelineComponent {
       case 'APPENDIX':
         return 'Приложение';
 
+      case 'OTHER':
+        return 'Иная форма · проверить вручную';
+
       case 'AMENDMENT_CHANGE':
         return 'Доп. соглашение — изменение';
 

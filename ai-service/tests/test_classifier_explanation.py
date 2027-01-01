@@ -41,6 +41,20 @@ class ClassifierExplanationTest(unittest.TestCase):
         self.assertEqual(result["document_type"], formatted["predictedType"])
         self.assertEqual(result["explanation"], formatted["explanation"])
 
+    def test_unsupported_prediction_requires_review_even_if_confident(self):
+        from app.main import format_classification_result
+
+        formatted = format_classification_result({
+            "document_type": "OTHER", "confidence": 0.99,
+            "model_version": "future-model", "probabilities": {"OTHER": 0.99},
+            "explanation": {},
+        })
+
+        self.assertEqual("OTHER", formatted["predictedType"])
+        self.assertIsNone(formatted["documentType"])
+        self.assertFalse(formatted["classificationAccepted"])
+        self.assertTrue(formatted["reviewRequired"])
+
     def test_evidence_points_to_complete_word_instead_of_substring(self):
         text = "договорный договор"
         explanation = DocumentClassifier().classify(text)["explanation"]

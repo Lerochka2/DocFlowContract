@@ -4,6 +4,7 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
+  HostListener,
   OnDestroy,
   OnInit,
   ViewChild
@@ -179,7 +180,10 @@ export class DocumentDetails implements OnInit, OnDestroy {
   versionSuccessMessage = '';
 
   documentComments: DocumentCommentResponse[] = [];
+  commentsOpen = false;
   newComment = '';
+  replyingToCommentId: number | null = null;
+  commentPageNumber: number | null = null;
 
   loadingComments = false;
   submittingComment = false;
@@ -266,8 +270,11 @@ export class DocumentDetails implements OnInit, OnDestroy {
       parsedId;
 
     this.applyRequestedPage(this.route.snapshot.queryParamMap.get('page'));
+    this.commentsOpen = !!this.route.snapshot.queryParamMap.get('comment');
+    this.commentPageNumber = this.requestedRiskPage;
     this.pageRouteSubscription = this.route.queryParamMap?.subscribe(params => {
       this.applyRequestedPage(params.get('page'));
+      if (params.get('comment')) this.openDiscussion();
     });
 
     this.loadDocument();
@@ -276,6 +283,21 @@ export class DocumentDetails implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.pageRouteSubscription?.unsubscribe();
     this.releasePreviewUrl();
+  }
+
+  openDiscussion(): void {
+    this.commentsOpen = true;
+    setTimeout(() => document.getElementById('close-document-discussion')?.focus());
+  }
+
+  closeDiscussion(): void {
+    this.commentsOpen = false;
+    setTimeout(() => document.getElementById('open-document-discussion')?.focus());
+  }
+
+  @HostListener('document:keydown.escape')
+  closeDiscussionOnEscape(): void {
+    if (this.commentsOpen) this.closeDiscussion();
   }
 
   private applyRequestedPage(rawPage: string | null): void {
@@ -1270,6 +1292,12 @@ export class DocumentDetails implements OnInit, OnDestroy {
           this.documentComments =
             comments;
 
+          const requestedComment = Number(this.route.snapshot.queryParamMap.get('comment'));
+          if (Number.isInteger(requestedComment) && requestedComment > 0) {
+            this.commentsOpen = true;
+            setTimeout(() => document.getElementById(`comment-${requestedComment}`)?.scrollIntoView({ block: 'center' }));
+          }
+
           this.changeDetectorRef
             .markForCheck();
         },
@@ -1514,6 +1542,12 @@ export class DocumentDetails implements OnInit, OnDestroy {
       return;
     }
 
+    if (this.commentPageNumber !== null &&
+        (!Number.isInteger(this.commentPageNumber) || this.commentPageNumber < 1)) {
+      this.commentErrorMessage = 'Укажите положительный номер страницы.';
+      return;
+    }
+
     this.submittingComment = true;
 
     this.commentErrorMessage = '';
@@ -1522,7 +1556,8 @@ export class DocumentDetails implements OnInit, OnDestroy {
     this.workspaceService
       .addDocumentComment(
         this.documentId,
-        normalizedComment
+        normalizedComment,
+        { parentCommentId: this.replyingToCommentId, pageNumber: this.commentPageNumber }
       )
       .pipe(
         finalize(
@@ -1545,6 +1580,8 @@ export class DocumentDetails implements OnInit, OnDestroy {
           ];
 
           this.newComment = '';
+          this.replyingToCommentId = null;
+          this.commentPageNumber = null;
 
           this.commentSuccessMessage =
             'Комментарий добавлен.';
@@ -3710,6 +3747,9 @@ export class DocumentDetails implements OnInit, OnDestroy {
 
       case 'AMENDMENT_PROLONGATION':
         return 'Доп. соглашение — продление';
+
+      case 'OTHER':
+        return 'Иная форма · проверить вручную';
 
       default:
         return 'Не определён';

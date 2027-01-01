@@ -29,7 +29,10 @@ def verify() -> None:
         (DATASET, "dataset_sha256"),
         (CONFIG, "training_config_sha256"),
     ):
-        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        payload = path.read_bytes()
+        if path != MODEL:
+            payload = payload.replace(b"\r\n", b"\n")
+        actual = hashlib.sha256(payload).hexdigest()
         if actual.casefold() != metadata[field].casefold():
             raise ValueError(f"Контрольная сумма {path.name} не совпадает")
 

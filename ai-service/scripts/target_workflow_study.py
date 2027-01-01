@@ -242,7 +242,8 @@ def evaluate(pdf_root: Path, manifest_path: Path, monthly_volume: int | None = N
                      "source_group": case["source_group"],
                      "expected": case["expected"], "label_status": case["label_status"],
                      "predicted": result["document_type"] if result else None,
-                     "confidence": round(result["confidence"], 4) if result else None,
+                     "confidence": round(result["confidence"], 4)
+                     if result and result["confidence"] is not None else None,
                      "accepted": bool(result and not result["review_required"] and not incomplete),
                      "status": status,
                      "ocr_used": extracted["ocr_used"], "page_count": extracted["page_count"],

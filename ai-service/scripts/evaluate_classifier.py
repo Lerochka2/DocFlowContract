@@ -49,7 +49,7 @@ def evaluate(pdf_root: Path, manifest_path: Path, model_path: Path) -> dict:
     model = joblib.load(model_path)
     seen = set()
     unlabelled = set()
-    predicted_labels = sorted(LABELS - {"OTHER"})
+    predicted_labels = sorted(LABELS)
     summary = {
         "pdf_files_total": 0,
         "pdf_files_without_native_text": 0,
@@ -97,7 +97,7 @@ def evaluate(pdf_root: Path, manifest_path: Path, model_path: Path) -> dict:
         winner = int(probabilities.argmax())
         predicted = str(model.classes_[winner])
         confidence = float(probabilities[winner])
-        accepted = confidence >= CONFIDENCE_THRESHOLD
+        accepted = predicted != "OTHER" and confidence >= CONFIDENCE_THRESHOLD
 
         summary["confusion_matrix"][expected][predicted] += 1
         if predicted in summary["per_class"]:

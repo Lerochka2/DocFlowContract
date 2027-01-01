@@ -6,10 +6,11 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { Router } from '@angular/router';
+import { forkJoin } from 'rxjs';
 
 import { AuthService, CurrentUserResponse } from '../../core/auth/auth.service';
 
-import { ProfileService, UserReminder } from '../../core/profile/profile.service';
+import { ProfileDetails, ProfileService, UserReminder } from '../../core/profile/profile.service';
 
 /** показывает профиль, фото, напоминания и настройки безопасности. */
 @Component({
@@ -24,11 +25,11 @@ export class ProfileWorkspace implements OnInit, OnDestroy {
     'assets/profile/profile-workspace.css',
   );
   localProfile = { phone: '', position: '', department: '', contactEmail: '', photo: '' };
-  completedReminders: number[] = [];
   photoError = '';
   localSaveMessage = '';
   localSaveError = '';
-  private localUserId: number | null = null;
+  private detailsUserId: number | null = null;
+  private completionMigrationInFlight = false;
   private photoReader: FileReader | null = null;
 
   get accessLabel(): string {
@@ -38,16 +39,32 @@ export class ProfileWorkspace implements OnInit, OnDestroy {
     return this.reminders.filter((r) => this.isReminderCompleted(r.id)).length;
   }
   isReminderCompleted(id: number): boolean {
-    return this.completedReminders.includes(id);
+    return this.reminders.find((r) => r.id === id)?.completed ?? false;
   }
   toggleReminder(id: number): void {
-    const previous = this.completedReminders;
-    this.completedReminders = previous.includes(id)
-      ? previous.filter((x) => x !== id)
-      : [...previous, id];
-    if (!this.persistLocalProfile()) this.completedReminders = previous;
+    const reminder = this.reminders.find((item) => item.id === id);
+    if (reminder) this.updateReminder(reminder, !reminder.completed);
   }
-  /** сохраняет дополнительные данные профиля на этом устройстве. */
+  private updateReminder(reminder: UserReminder, completed = reminder.completed): void {
+    this.profileService.updateReminder(reminder.id, {
+      completed,
+      dueDate: reminder.dueDate || null,
+      assignee: reminder.assignee?.trim() || null,
+    }).subscribe({
+      next: (updated) => {
+        this.reminders = this.reminders.map((item) => item.id === updated.id ? updated : item);
+        this.changeDetectorRef.markForCheck();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.reminderErrorMessage = this.resolveError(error, 'Не удалось обновить напоминание.');
+        this.loadReminders();
+      },
+    });
+  }
+  saveReminderMetadata(reminder: UserReminder): void {
+    this.updateReminder(reminder);
+  }
+  /** сохраняет дополнительные данные профиля на сервере. */
   saveProfileDetails(): void {
     this.profileErrorMessage = '';
     if (!this.fullName.trim()) {
@@ -61,9 +78,19 @@ export class ProfileWorkspace implements OnInit, OnDestroy {
       this.profileErrorMessage = 'Проверьте контактный email.';
       return;
     }
-    this.localSaveMessage = this.persistLocalProfile()
-      ? 'Дополнительные данные сохранены на этом устройстве.'
-      : '';
+    this.profileService.saveDetails(this.toDetails()).subscribe({
+      next: (details) => {
+        this.applyDetails(details);
+        this.localSaveMessage = 'Дополнительные данные сохранены.';
+        this.localSaveError = '';
+        this.changeDetectorRef.markForCheck();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.localSaveMessage = '';
+        this.localSaveError = this.resolveError(error, 'Не удалось сохранить данные профиля.');
+        this.changeDetectorRef.markForCheck();
+      },
+    });
     if (this.fullName.trim() !== this.currentUser?.fullName) this.saveFullName();
   }
   selectPhoto(event: Event): void {
@@ -86,14 +113,7 @@ export class ProfileWorkspace implements OnInit, OnDestroy {
     const userId = this.currentUser?.userId;
     reader.onload = () => {
       if (userId !== this.currentUser?.userId || typeof reader.result !== 'string') return;
-      const previous = this.localProfile.photo;
-      this.localProfile.photo = reader.result;
-      if (!this.persistLocalProfile()) {
-        this.localProfile.photo = previous;
-      } else {
-        window.dispatchEvent(new Event('docflow-profile-photo-updated'));
-      }
-      this.changeDetectorRef.markForCheck();
+      this.savePhoto(reader.result);
     };
     reader.onerror = () => {
       this.photoError = 'Не удалось прочитать изображение.';
@@ -103,53 +123,79 @@ export class ProfileWorkspace implements OnInit, OnDestroy {
   }
   removePhoto(): void {
     this.photoReader?.abort();
-    const previous = this.localProfile.photo;
-    this.localProfile.photo = '';
-    if (!this.persistLocalProfile()) {
-      this.localProfile.photo = previous;
-    } else {
-      window.dispatchEvent(new Event('docflow-profile-photo-updated'));
-    }
+    this.savePhoto('');
   }
-  private persistLocalProfile(): boolean {
-    if (!this.currentUser) return false;
-    this.localSaveError = '';
+  private savePhoto(photoDataUrl: string): void {
+    this.profileService.saveDetails({ ...this.toDetails(), photoDataUrl }).subscribe({
+      next: (details) => {
+        this.applyDetails(details);
+        this.photoError = '';
+        window.dispatchEvent(new Event('docflow-profile-photo-updated'));
+        this.changeDetectorRef.markForCheck();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.photoError = this.resolveError(error, 'Не удалось сохранить фото.');
+        this.changeDetectorRef.markForCheck();
+      },
+    });
+  }
+  private toDetails(): ProfileDetails {
+    return { phone: this.localProfile.phone, position: this.localProfile.position,
+      department: this.localProfile.department, contactEmail: this.localProfile.contactEmail,
+      photoDataUrl: this.localProfile.photo };
+  }
+  private applyDetails(details: ProfileDetails): void {
+    this.localProfile = { phone: details.phone || '', position: details.position || '',
+      department: details.department || '', contactEmail: details.contactEmail || '',
+      photo: details.photoDataUrl || '' };
+  }
+  private localLegacy(id: number): Record<string, unknown> {
     try {
-      localStorage.setItem(
-        'docflow.profile.' + this.currentUser.userId,
-        JSON.stringify({ ...this.localProfile, completedReminders: this.completedReminders }),
-      );
-      return true;
+      const value: unknown = JSON.parse(localStorage.getItem('docflow.profile.' + id) || '{}');
+      return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
     } catch {
-      this.localSaveError =
-        'Не удалось сохранить данные на этом устройстве. Освободите место или выберите фото меньшего размера.';
-      return false;
+      return {};
     }
   }
-  private loadLocalProfile(): void {
-    // дополнительные поля и фото хранятся отдельно для каждого пользователя на этом устройстве.
+  private migrationDone(key: string): boolean {
+    try { return localStorage.getItem(key) === '1'; } catch { return true; }
+  }
+  private markMigrationDone(key: string): void {
+    try { localStorage.setItem(key, '1'); } catch { /* server profile still works */ }
+  }
+  private loadProfileDetails(): void {
     const id = this.currentUser?.userId;
-    if (id == null || this.localUserId === id) return;
-    this.localUserId = id;
-    this.localProfile = { phone: '', position: '', department: '', contactEmail: '', photo: '' };
-    this.completedReminders = [];
-    try {
-      const saved = JSON.parse(localStorage.getItem('docflow.profile.' + id) || '{}');
-      for (const key of ['phone', 'position', 'department', 'contactEmail'] as const) {
-        if (typeof saved[key] === 'string') this.localProfile[key] = saved[key].slice(0, 255);
-      }
-      if (
-        typeof saved.photo === 'string' &&
-        /^data:image\/(png|jpeg|webp);base64,/.test(saved.photo)
-      )
-        this.localProfile.photo = saved.photo;
-      if (Array.isArray(saved.completedReminders))
-        this.completedReminders = saved.completedReminders.filter(
-          (x: unknown) => typeof x === 'number' && Number.isSafeInteger(x),
-        );
-    } catch {
-      /* Invalid local preferences never prevent loading the server profile. */
-    }
+    if (id == null || this.detailsUserId === id) return;
+    this.detailsUserId = id;
+    this.profileService.getDetails().subscribe({
+      next: (server) => {
+        const local = this.localLegacy(id);
+        const marker = 'docflow.profile.migrated.' + id;
+        let merged = { ...server };
+        if (!this.migrationDone(marker)) {
+          for (const key of ['phone', 'position', 'department', 'contactEmail'] as const) {
+            if (!merged[key] && typeof local[key] === 'string') merged[key] = local[key].slice(0, key === 'phone' ? 40 : 255);
+          }
+          if (!merged.photoDataUrl && typeof local['photo'] === 'string' &&
+              /^data:image\/(png|jpeg|webp);base64,/.test(local['photo']))
+            merged.photoDataUrl = local['photo'];
+        }
+        this.applyDetails(merged);
+        if (JSON.stringify(merged) !== JSON.stringify(server)) {
+          this.profileService.saveDetails(merged).subscribe({
+            next: (saved) => {
+              this.applyDetails(saved);
+              this.markMigrationDone(marker);
+              window.dispatchEvent(new Event('docflow-profile-photo-updated'));
+              this.changeDetectorRef.markForCheck();
+            },
+            error: () => { this.localSaveError = 'Не удалось перенести данные профиля на сервер.'; },
+          });
+        } else this.markMigrationDone(marker);
+        this.changeDetectorRef.markForCheck();
+      },
+      error: () => { this.localSaveError = 'Не удалось загрузить данные профиля.'; },
+    });
   }
 
   currentUser: CurrentUserResponse | null = null;
@@ -167,6 +213,8 @@ export class ProfileWorkspace implements OnInit, OnDestroy {
   reminders: UserReminder[] = [];
 
   reminderText = '';
+  reminderDueDate = '';
+  reminderAssignee = '';
 
   remindersLoading = true;
 
@@ -287,11 +335,15 @@ export class ProfileWorkspace implements OnInit, OnDestroy {
 
     this.reminderErrorMessage = '';
 
-    this.profileService.createReminder(text).subscribe({
+    this.profileService.createReminder({
+      text, dueDate: this.reminderDueDate || null, assignee: this.reminderAssignee.trim() || null,
+    }).subscribe({
       next: (reminder) => {
         this.reminderSaving = false;
 
         this.reminderText = '';
+        this.reminderDueDate = '';
+        this.reminderAssignee = '';
 
         this.reminders = [reminder, ...this.reminders];
 
@@ -675,7 +727,8 @@ export class ProfileWorkspace implements OnInit, OnDestroy {
 
       this.fullName = cachedUser.fullName;
 
-      this.loadLocalProfile();
+      this.loadProfileDetails();
+      this.migrateLegacyCompletion();
       this.loadingUser = false;
     }
 
@@ -685,7 +738,8 @@ export class ProfileWorkspace implements OnInit, OnDestroy {
 
         this.fullName = user.fullName;
 
-        this.loadLocalProfile();
+        this.loadProfileDetails();
+        this.migrateLegacyCompletion();
         this.loadingUser = false;
 
         this.changeDetectorRef.markForCheck();
@@ -708,6 +762,8 @@ export class ProfileWorkspace implements OnInit, OnDestroy {
 
         this.remindersLoading = false;
 
+        this.migrateLegacyCompletion();
+
         this.changeDetectorRef.markForCheck();
       },
 
@@ -716,6 +772,37 @@ export class ProfileWorkspace implements OnInit, OnDestroy {
 
         this.reminderErrorMessage = this.resolveError(error, 'Не удалось загрузить напоминания.');
 
+        this.changeDetectorRef.markForCheck();
+      },
+    });
+  }
+
+  private migrateLegacyCompletion(): void {
+    const id = this.currentUser?.userId;
+    if (id == null || this.remindersLoading || this.completionMigrationInFlight) return;
+    const marker = 'docflow.reminders.migrated.' + id;
+    try { if (localStorage.getItem(marker)) return; } catch { return; }
+    const legacy = this.localLegacy(id)['completedReminders'];
+    const ids = Array.isArray(legacy) ? legacy.filter((x): x is number =>
+      typeof x === 'number' && Number.isSafeInteger(x)) : [];
+    const pending = this.reminders.filter((reminder) => ids.includes(reminder.id) && !reminder.completed);
+    if (!pending.length) {
+      try { localStorage.setItem(marker, '1'); } catch { /* no local migration marker */ }
+      return;
+    }
+    this.completionMigrationInFlight = true;
+    forkJoin(pending.map((reminder) => this.profileService.updateReminder(reminder.id, {
+      completed: true, dueDate: reminder.dueDate, assignee: reminder.assignee,
+    }))).subscribe({
+      next: (updated) => {
+        this.reminders = this.reminders.map((item) => updated.find((r) => r.id === item.id) || item);
+        try { localStorage.setItem(marker, '1'); } catch { /* server state is authoritative */ }
+        this.completionMigrationInFlight = false;
+        this.changeDetectorRef.markForCheck();
+      },
+      error: () => {
+        this.completionMigrationInFlight = false;
+        this.reminderErrorMessage = 'Не удалось перенести отметки выполнения на сервер.';
         this.changeDetectorRef.markForCheck();
       },
     });

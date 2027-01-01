@@ -102,7 +102,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
       Поиск и фильтры
     </div>
-    <form class="filters" (ngSubmit)="loadDocuments()">
+    <form class="filters" (ngSubmit)="applyFilters()">
       <div class="search-field">
         <svg viewBox="0 0 24 24">
           <circle cx="11" cy="11" r="7" />
@@ -151,6 +151,22 @@
       <button class="apply-button df-primary-button" type="submit">Применить</button>
       <button class="reset-button" type="button" (click)="resetFilters()">Сбросить</button>
     </form>
+    <div class="saved-view-controls">
+      <label for="saved-view-select">Сохранённые фильтры</label>
+      <select id="saved-view-select" name="savedView" [(ngModel)]="selectedSavedViewId"
+              (ngModelChange)="applySavedView()">
+        <option [ngValue]="null">Выберите фильтр</option>
+        @for (view of savedViews; track view.id) {
+          <option [ngValue]="view.id">{{ view.name }}</option>
+        }
+      </select>
+      <input type="text" name="savedViewName" [(ngModel)]="savedViewName"
+             maxlength="80" aria-label="Название нового фильтра" placeholder="Название фильтра" />
+      <button type="button" (click)="saveCurrentView()">Сохранить</button>
+      <button type="button" [disabled]="selectedSavedViewId === null"
+              (click)="deleteSelectedView()">Удалить</button>
+      @if (viewMessage) { <span role="status">{{ viewMessage }}</span> }
+    </div>
   </section>
   <section class="documents-panel df-card">
     <div class="panel-heading">
@@ -158,7 +174,7 @@
         <h2 class="df-card-title">
           {{ documentsListTitle }}
         </h2>
-        <span> Найдено: {{ documents.length }} </span>
+        <span> Найдено: {{ totalDocuments }} </span>
       </div>
       <div class="panel-actions">
         @if (canManageDocuments && selectedCount > 0) {
@@ -304,6 +320,14 @@
           }
         </div>
       </div>
+    }
+    @if (pageCount > 1) {
+      <nav class="document-pagination" aria-label="Страницы документов">
+        <button type="button" (click)="previousPage()" [disabled]="loading || page === 0">Назад</button>
+        <span>Страница {{ page + 1 }} из {{ pageCount }}</span>
+        <button type="button" (click)="nextPage()"
+                [disabled]="loading || page + 1 >= pageCount">Далее</button>
+      </nav>
     }
   </section>
 </section>

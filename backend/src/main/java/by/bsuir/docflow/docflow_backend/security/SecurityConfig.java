@@ -433,6 +433,15 @@ public class SecurityConfig {
                                 "CONTRACT_MANAGER"
                         )
 
+                        /* сохранённые фильтры доступны их владельцу. */
+                        .requestMatchers("/api/workspace/document-views", "/api/workspace/document-views/*")
+                        .hasAnyRole(
+                                "ADMIN",
+                                "DOCUMENT_OPERATOR",
+                                "LAWYER",
+                                "CONTRACT_MANAGER"
+                        )
+
                         /* решения по срокам договора; доступ к самому документу проверяет сервис. */
                         .requestMatchers(
                                 HttpMethod.POST,

@@ -143,7 +143,8 @@ def grouped_cross_validation(
             [texts[index] for index in test_indices]
         ).max(axis=1))
 
-    accepted = [confidence >= CONFIDENCE_THRESHOLD for confidence in confidences]
+    accepted = [confidence >= CONFIDENCE_THRESHOLD and guess != "OTHER"
+                for confidence, guess in zip(confidences, predicted)]
     label_order = sorted(set(labels))
     return {
         "samples": len(expected),
@@ -256,7 +257,7 @@ def main() -> None:
 
     probabilities = model.predict_proba(x_test)
     confidences = probabilities.max(axis=1)
-    accepted = confidences >= CONFIDENCE_THRESHOLD
+    accepted = (confidences >= CONFIDENCE_THRESHOLD) & (predictions != "OTHER")
     wrong = predictions != y_test
     print(f"Accepted at {CONFIDENCE_THRESHOLD:.2f}: {int(accepted.sum())}/{len(y_test)}")
     print(f"Wrong accepted: {int((accepted & wrong).sum())}")
@@ -295,9 +296,13 @@ def main() -> None:
     joblib.dump(model, MODEL_PATH)
     metadata = {
         "model_version": TRAINING_CONFIG["model_version"],
-        "dataset_sha256": hashlib.sha256(DATASET_PATH.read_bytes()).hexdigest(),
+        "dataset_sha256": hashlib.sha256(
+            DATASET_PATH.read_bytes().replace(b"\r\n", b"\n")
+        ).hexdigest(),
         "model_sha256": hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest(),
-        "training_config_sha256": hashlib.sha256(CONFIG_PATH.read_bytes()).hexdigest(),
+        "training_config_sha256": hashlib.sha256(
+            CONFIG_PATH.read_bytes().replace(b"\r\n", b"\n")
+        ).hexdigest(),
         "samples": len(texts),
         "random_state": RANDOM_STATE,
     }

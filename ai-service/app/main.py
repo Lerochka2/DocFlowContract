@@ -374,13 +374,11 @@ def format_classification_result(
     predicted_type = result["document_type"]
 
     raw_confidence = result["confidence"]
-    confidence = round(
-        raw_confidence,
-        4,
-    )
+    confidence = round(raw_confidence, 4) if raw_confidence is not None else None
 
     accepted = (
-        raw_confidence >= CONFIDENCE_THRESHOLD
+        predicted_type != "OTHER" and raw_confidence is not None
+        and raw_confidence >= CONFIDENCE_THRESHOLD
     )
 
     return {

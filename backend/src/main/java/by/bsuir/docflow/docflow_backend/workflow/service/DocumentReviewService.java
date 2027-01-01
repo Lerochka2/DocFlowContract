@@ -80,6 +80,7 @@ public class DocumentReviewService {
         if (
                 request == null
                         || request.documentType() == null
+                        || request.documentType() == DocumentType.OTHER
         ) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
