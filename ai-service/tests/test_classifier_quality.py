@@ -7,6 +7,7 @@ from app.services.document_classifier import DocumentClassifier
 
 class ClassifierQualityTest(unittest.TestCase):
     """проверяет качество классификации на контрольных примерах."""
+
     def test_term_only_without_prolongation_word(self):
         text = (
             "Соглашение сторон к договору обслуживания № 41. "
@@ -157,8 +158,12 @@ class ClassifierQualityTest(unittest.TestCase):
                 self.assertTrue(classifier.classify(text)["review_required"])
 
     def test_model_version_identifies_the_diversified_dataset(self):
-        text = "Договор поставки № 1. Поставщик передает товар, покупатель оплачивает его."
-        self.assertEqual("tfidf-logreg-v4", DocumentClassifier().classify(text)["model_version"])
+        text = (
+            "Договор поставки № 1. Поставщик передает товар, покупатель оплачивает его."
+        )
+        self.assertEqual(
+            "tfidf-logreg-v4", DocumentClassifier().classify(text)["model_version"]
+        )
 
 
 if __name__ == "__main__":

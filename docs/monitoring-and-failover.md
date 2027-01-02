@@ -8,6 +8,17 @@ docker compose --env-file .env.docker -f compose.yaml -f docker/compose.monitori
 
 В интерфейсе `http://localhost:9091/targets` должны быть доступны `docflow-backend` и `docflow-ai`. В Java доступны стандартные показатели JVM/HTTP и две метрики очереди: `docflow_batch_waiting` и `docflow_batch_stale_leases`. В AI доступны `docflow_ai_requests_total` и `docflow_ai_request_seconds`. Метки содержат только имя фиксированного маршрута и HTTP-статус; имена файлов и текст договоров не публикуются. Порт управления Java 9090 не публикуется на хост, а веб-интерфейс Prometheus привязан только к `127.0.0.1`.
 
+Страница `http://localhost:9091/alerts` показывает шесть проверенных правил: полная недоступность AI (все реплики, 2 минуты), потеря отдельной реплики (5 минут), недоступность Java API (2 минуты), просроченная аренда задачи (5 минут), постоянно непустая очередь 30 минут и доля ответов AI 5xx выше 10 % при не менее чем 20 рабочих запросах за 5 минут (2 минуты). Последнее правило исключает `/health` и неизвестные маршруты, чтобы проверки здоровья не скрывали ошибки обработки. Непустая очередь не доказывает длительное ожидание отдельного файла. Правила только отображают состояние в Prometheus: доставка уведомлений администратору через Alertmanager пока не настроена. Если основной AI отключён, а резервный жив, срабатывает предупреждение о реплике, а не тревога о полной потере AI.
+
+Проверить конфигурации и искусственные временные ряды можно так:
+
+```powershell
+cd docker/monitoring
+docker run --rm -v "$((Get-Location).Path):/etc/prometheus" --entrypoint promtool prom/prometheus:v3.13.5 check config /etc/prometheus/prometheus.yml
+docker run --rm -v "$((Get-Location).Path):/etc/prometheus" --entrypoint promtool prom/prometheus:v3.13.5 check config /etc/prometheus/prometheus.scale.yml
+docker run --rm -v "$((Get-Location).Path):/work" -w /work --entrypoint promtool prom/prometheus:v3.13.5 test rules alerts.test.yml
+```
+
 Для двух AI-реплик добавьте файлы `docker/compose.scale.yaml` и `docker/compose.monitoring.scale.yaml` в том же порядке. Конфигурация мониторинга тогда включает `ai-replica` и `batch-worker`.
 
 Проверка отказа: запустите масштабируемый вариант, запомните значения `up` для двух AI-узлов, остановите `ai` и отправьте тестовый пакет. При работающей `ai-replica` запросы должны продолжить обработку; после запуска `ai` проверить восстановление `up`, отсутствие потерянных элементов и изменение метрик очереди. Затем отдельно остановите оба AI-узла: элемент должен перейти к повтору или ручной разборке, а не исчезнуть. Фактические числа и время восстановления записываются только после запуска серии, не выводятся из конфигурации.

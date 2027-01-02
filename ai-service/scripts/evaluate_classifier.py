@@ -24,8 +24,7 @@ def extract_native_text(pdf_path: Path) -> str:
     """извлекает встроенный текст из всех страниц PDF без OCR."""
     with pymupdf.open(pdf_path) as document:
         return "\n\n".join(
-            text for page in document
-            if (text := page.get_text("text").strip())
+            text for page in document if (text := page.get_text("text").strip())
         ).strip()
 
 
@@ -71,8 +70,13 @@ def evaluate(pdf_root: Path, manifest_path: Path, model_path: Path) -> dict:
             for label in sorted(LABELS)
         },
         "per_class": {
-            label: {"support": 0, "predicted": 0, "correct": 0,
-                    "accepted": 0, "wrong_accepted": 0}
+            label: {
+                "support": 0,
+                "predicted": 0,
+                "correct": 0,
+                "accepted": 0,
+                "wrong_accepted": 0,
+            }
             for label in sorted(LABELS - {"OTHER"})
         },
     }
@@ -119,17 +123,21 @@ def evaluate(pdf_root: Path, manifest_path: Path, model_path: Path) -> dict:
             class_result["wrong_accepted"] += int(accepted and predicted != expected)
 
         if predicted != expected and expected != "OTHER":
-            summary["errors"].append({
-                "hash": digest[:12],
-                "expected": expected,
-                "predicted": predicted,
-                "confidence": round(confidence, 3),
-                "auto_accepted": accepted,
-            })
+            summary["errors"].append(
+                {
+                    "hash": digest[:12],
+                    "expected": expected,
+                    "predicted": predicted,
+                    "confidence": round(confidence, 3),
+                    "auto_accepted": accepted,
+                }
+            )
 
     summary["unlabelled_unique_texts"] = len(unlabelled)
     summary["manifest_entries_missing"] = len(labels.keys() - seen)
-    summary["unsafe_auto_accepted"] = summary["wrong_accepted"] + summary["other_accepted"]
+    summary["unsafe_auto_accepted"] = (
+        summary["wrong_accepted"] + summary["other_accepted"]
+    )
     if not seen:
         raise ValueError("No labelled PDFs from the manifest were found")
     for class_result in summary["per_class"].values():
@@ -142,7 +150,9 @@ def evaluate(pdf_root: Path, manifest_path: Path, model_path: Path) -> dict:
         class_result["recall"] = round(recall, 4)
         class_result["f1"] = round(
             2 * precision * recall / (precision + recall)
-            if precision + recall else 0.0, 4
+            if precision + recall
+            else 0.0,
+            4,
         )
     return summary
 
@@ -150,14 +160,27 @@ def evaluate(pdf_root: Path, manifest_path: Path, model_path: Path) -> dict:
 def main() -> None:
     """принимает пути к PDF и модели, затем печатает результаты проверки."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pdf-root", type=Path, default=SERVICE_ROOT.parent / "storage")
-    parser.add_argument("--manifest", type=Path,
-                        default=SERVICE_ROOT / "data" / "classifier_eval_manifest.csv")
-    parser.add_argument("--model", type=Path,
-                        default=SERVICE_ROOT / "models" / "document_classifier.joblib")
+    parser.add_argument(
+        "--pdf-root", type=Path, default=SERVICE_ROOT.parent / "storage"
+    )
+    parser.add_argument(
+        "--manifest",
+        type=Path,
+        default=SERVICE_ROOT / "data" / "classifier_eval_manifest.csv",
+    )
+    parser.add_argument(
+        "--model",
+        type=Path,
+        default=SERVICE_ROOT / "models" / "document_classifier.joblib",
+    )
     args = parser.parse_args()
-    print(json.dumps(evaluate(args.pdf_root, args.manifest, args.model),
-                     ensure_ascii=False, indent=2))
+    print(
+        json.dumps(
+            evaluate(args.pdf_root, args.manifest, args.model),
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":

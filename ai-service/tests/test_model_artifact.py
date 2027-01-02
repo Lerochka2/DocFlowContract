@@ -21,12 +21,16 @@ class ModelArtifactTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Контрольная сумма"):
                     verify()
 
-    def test_research_compares_distinct_model_families_without_replacing_production(self):
+    def test_research_compares_distinct_model_families_without_replacing_production(
+        self,
+    ):
         candidates = candidate_pipelines()
         self.assertIn("word_v4", candidates)
         self.assertIn("word_multinomial_nb", candidates)
         self.assertIn("word_complement_nb", candidates)
-        self.assertEqual("LogisticRegression", type(candidates["word_v4"]["classifier"]).__name__)
+        self.assertEqual(
+            "LogisticRegression", type(candidates["word_v4"]["classifier"]).__name__
+        )
 
 
 if __name__ == "__main__":

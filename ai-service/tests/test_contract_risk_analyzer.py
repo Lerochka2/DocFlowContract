@@ -35,7 +35,9 @@ class ContractRiskAnalyzerTest(unittest.TestCase):
             "",
             "За просрочку заказчик уплачивает пеню 0,1 % за день.",
         ]
-        result = self.analyzer.analyze("\n\n".join(filter(None, pages)), page_texts=pages)
+        result = self.analyzer.analyze(
+            "\n\n".join(filter(None, pages)), page_texts=pages
+        )
 
         self.assertEqual(3, result["risks"][0]["pageNumber"])
 
@@ -63,32 +65,44 @@ class ContractRiskAnalyzerTest(unittest.TestCase):
     def test_risk_formulations_and_safe_contexts(self):
         cases = (
             (
-                "PENALTY", "MEDIUM", 20,
+                "PENALTY",
+                "MEDIUM",
+                20,
                 "За просрочку заказчик уплачивает пеню 0,1 % за день.",
                 "Неустойка за просрочку не начисляется.",
             ),
             (
-                "UNILATERAL_TERMINATION", "HIGH", 30,
+                "UNILATERAL_TERMINATION",
+                "HIGH",
+                30,
                 "Заказчик вправе отказаться от исполнения договора, письменно уведомив исполнителя.",
                 "Заказчик не вправе отказаться от исполнения договора без согласия исполнителя.",
             ),
             (
-                "AUTO_RENEWAL", "MEDIUM", 15,
+                "AUTO_RENEWAL",
+                "MEDIUM",
+                15,
                 "Если никто не заявит возражений, договор считается продлённым на год.",
                 "Срок исполнения обязательств автоматически продлевается на время форс-мажора.",
             ),
             (
-                "ADVANCE_PAYMENT", "MEDIUM", 15,
+                "ADVANCE_PAYMENT",
+                "MEDIUM",
+                15,
                 "Оплата товара производится до его передачи покупателю.",
                 "Аванс по договору не предусмотрен.",
             ),
             (
-                "LIABILITY_LIMITATION", "HIGH", 25,
+                "LIABILITY_LIMITATION",
+                "HIGH",
+                25,
                 "Ответственность исполнителя не превышает стоимость оказанных услуг.",
                 "Ответственность исполнителя не ограничивается стоимостью услуг.",
             ),
             (
-                "SHORT_NOTICE", "MEDIUM", 10,
+                "SHORT_NOTICE",
+                "MEDIUM",
+                10,
                 "Сторона обязана уведомить другую о прекращении договора за три рабочих дня.",
                 "Склад уведомляет покупателя о доставке товара за три рабочих дня.",
             ),
@@ -108,7 +122,9 @@ class ContractRiskAnalyzerTest(unittest.TestCase):
         result = self.analyzer.analyze(
             "Аванс не предусмотрен. Заказчик перечисляет предоплату 30 % до поставки."
         )
-        self.assertEqual(["ADVANCE_PAYMENT"], [risk["code"] for risk in result["risks"]])
+        self.assertEqual(
+            ["ADVANCE_PAYMENT"], [risk["code"] for risk in result["risks"]]
+        )
         self.assertIn("предоплату", result["risks"][0]["evidence"])
 
     def test_related_terms_in_separate_sentences_do_not_make_one_risk(self):

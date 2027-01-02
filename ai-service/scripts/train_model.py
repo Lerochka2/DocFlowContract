@@ -56,7 +56,9 @@ def load_dataset() -> tuple[list[str], list[str], list[str]]:
     return texts, labels, families
 
 
-def split_by_family(labels: list[str], families: list[str]) -> tuple[list[int], list[int]]:
+def split_by_family(
+    labels: list[str], families: list[str]
+) -> tuple[list[int], list[int]]:
     """оставляет по одному целому семейству каждого класса для проверки."""
     if len(labels) != len(families):
         raise ValueError("Labels and families must have the same length")
@@ -76,14 +78,20 @@ def split_by_family(labels: list[str], families: list[str]) -> tuple[list[int], 
         if len(groups) < 2:
             raise ValueError(f"Class {label} needs at least two template families")
         total = sum(map(len, groups.values()))
-        eligible = [family for family in sorted(groups)
-                    if len(groups[family]) >= max(2, total // 10)]
+        eligible = [
+            family
+            for family in sorted(groups)
+            if len(groups[family]) >= max(2, total // 10)
+        ]
         if not eligible:
             eligible = sorted(groups)
         target = total * 0.20
         distance = min(abs(len(groups[family]) - target) for family in eligible)
-        nearest = [family for family in eligible
-                   if abs(len(groups[family]) - target) == distance]
+        nearest = [
+            family
+            for family in eligible
+            if abs(len(groups[family]) - target) == distance
+        ]
         selected = generator.choice(nearest)
         held_out.update(groups[selected])
 
@@ -135,24 +143,33 @@ def grouped_cross_validation(
         }:
             raise ValueError("Template family leaked between training and validation")
         model = build_pipeline()
-        model.fit([texts[index] for index in train_indices],
-                  [labels[index] for index in train_indices])
+        model.fit(
+            [texts[index] for index in train_indices],
+            [labels[index] for index in train_indices],
+        )
         expected.extend(labels[index] for index in test_indices)
         predicted.extend(model.predict([texts[index] for index in test_indices]))
-        confidences.extend(model.predict_proba(
-            [texts[index] for index in test_indices]
-        ).max(axis=1))
+        confidences.extend(
+            model.predict_proba([texts[index] for index in test_indices]).max(axis=1)
+        )
 
-    accepted = [confidence >= CONFIDENCE_THRESHOLD and guess != "OTHER"
-                for confidence, guess in zip(confidences, predicted)]
+    accepted = [
+        confidence >= CONFIDENCE_THRESHOLD and guess != "OTHER"
+        for confidence, guess in zip(confidences, predicted)
+    ]
     label_order = sorted(set(labels))
     return {
         "samples": len(expected),
         "macro_f1": float(f1_score(expected, predicted, average="macro")),
-        "prolongation_recall": float(recall_score(
-            expected, predicted, labels=["AMENDMENT_PROLONGATION"],
-            average="macro", zero_division=0,
-        )),
+        "prolongation_recall": float(
+            recall_score(
+                expected,
+                predicted,
+                labels=["AMENDMENT_PROLONGATION"],
+                average="macro",
+                zero_division=0,
+            )
+        ),
         "accepted": sum(accepted),
         "wrong_accepted": sum(
             accept and actual != guess
@@ -161,9 +178,7 @@ def grouped_cross_validation(
         "classification_report": classification_report(
             expected, predicted, digits=4, zero_division=0
         ),
-        "confusion_matrix": confusion_matrix(
-            expected, predicted, labels=label_order
-        ),
+        "confusion_matrix": confusion_matrix(expected, predicted, labels=label_order),
         "labels": label_order,
     }
 
@@ -173,9 +188,7 @@ def main() -> None:
     texts, labels, families = load_dataset()
 
     if len(texts) < 40:
-        raise RuntimeError(
-            "Недостаточно данных для обучения"
-        )
+        raise RuntimeError("Недостаточно данных для обучения")
 
     train_indices, test_indices = split_by_family(labels, families)
     x_train = [texts[index] for index in train_indices]
@@ -185,12 +198,8 @@ def main() -> None:
 
     model = build_pipeline()
 
-    print(
-        f"Training samples: {len(x_train)}"
-    )
-    print(
-        f"Test samples: {len(x_test)}"
-    )
+    print(f"Training samples: {len(x_train)}")
+    print(f"Test samples: {len(x_test)}")
     print(f"Train families: {len({families[index] for index in train_indices})}")
     print(f"Test families: {len({families[index] for index in test_indices})}")
 
@@ -207,18 +216,14 @@ def main() -> None:
     )
 
     print()
-    print(
-        f"Accuracy: {accuracy:.4f}"
-    )
+    print(f"Accuracy: {accuracy:.4f}")
     print(
         "Проверка на отложенных семействах синтетических шаблонов; "
         "качество на отдельных PDF измеряет scripts.evaluate_classifier."
     )
 
     print()
-    print(
-        "Classification report:"
-    )
+    print("Classification report:")
 
     print(
         classification_report(
@@ -229,13 +234,9 @@ def main() -> None:
         )
     )
 
-    print(
-        "Confusion matrix:"
-    )
+    print("Confusion matrix:")
 
-    labels_order = sorted(
-        set(labels)
-    )
+    labels_order = sorted(set(labels))
 
     matrix = confusion_matrix(
         y_test,
@@ -243,34 +244,39 @@ def main() -> None:
         labels=labels_order,
     )
 
-    print(
-        "Labels:"
-    )
+    print("Labels:")
 
-    print(
-        labels_order
-    )
+    print(labels_order)
 
-    print(
-        matrix
-    )
+    print(matrix)
 
     probabilities = model.predict_proba(x_test)
     confidences = probabilities.max(axis=1)
     accepted = (confidences >= CONFIDENCE_THRESHOLD) & (predictions != "OTHER")
     wrong = predictions != y_test
-    print(f"Accepted at {CONFIDENCE_THRESHOLD:.2f}: {int(accepted.sum())}/{len(y_test)}")
+    print(
+        f"Accepted at {CONFIDENCE_THRESHOLD:.2f}: {int(accepted.sum())}/{len(y_test)}"
+    )
     print(f"Wrong accepted: {int((accepted & wrong).sum())}")
     print("Errors by expected/predicted class:")
-    print(dict(Counter((expected, predicted) for expected, predicted, error
-                       in zip(y_test, predictions, wrong) if error)))
+    print(
+        dict(
+            Counter(
+                (expected, predicted)
+                for expected, predicted, error in zip(y_test, predictions, wrong)
+                if error
+            )
+        )
+    )
     shown_errors = 0
     for index, (expected, predicted, confidence, error) in enumerate(
         zip(y_test, predictions, confidences, wrong)
     ):
         if error and shown_errors < 10:
-            print(f"  sample {test_indices[index]}: {expected} -> {predicted}, "
-                  f"confidence={confidence:.3f}, accepted={bool(accepted[index])}")
+            print(
+                f"  sample {test_indices[index]}: {expected} -> {predicted}, "
+                f"confidence={confidence:.3f}, accepted={bool(accepted[index])}"
+            )
             shown_errors += 1
     if int(wrong.sum()) > shown_errors:
         print(f"  ... and {int(wrong.sum()) - shown_errors} more errors")
@@ -279,8 +285,10 @@ def main() -> None:
     print("\nThree-fold validation with disjoint template families:")
     print(f"Macro F1: {grouped['macro_f1']:.4f}")
     print(f"Prolongation recall: {grouped['prolongation_recall']:.4f}")
-    print(f"Accepted at {CONFIDENCE_THRESHOLD:.2f}: "
-          f"{grouped['accepted']}/{grouped['samples']}")
+    print(
+        f"Accepted at {CONFIDENCE_THRESHOLD:.2f}: "
+        f"{grouped['accepted']}/{grouped['samples']}"
+    )
     print(f"Wrong accepted: {grouped['wrong_accepted']}")
     print(grouped["classification_report"])
     print("Labels:", grouped["labels"])
@@ -311,9 +319,7 @@ def main() -> None:
     )
 
     print()
-    print(
-        f"Model saved: {MODEL_PATH}"
-    )
+    print(f"Model saved: {MODEL_PATH}")
 
 
 if __name__ == "__main__":

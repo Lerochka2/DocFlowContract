@@ -16,10 +16,13 @@ class AiMetricsTest(unittest.TestCase):
 
         self.assertEqual(200, response.status_code)
         self.assertEqual(200, metrics.status_code)
-        self.assertIn('docflow_ai_requests_total{endpoint="/classify-text",status="200"}',
-                      metrics.text)
-        self.assertIn('docflow_ai_request_seconds_count{endpoint="/classify-text"}',
-                      metrics.text)
+        self.assertIn(
+            'docflow_ai_requests_total{endpoint="/classify-text",status="200"}',
+            metrics.text,
+        )
+        self.assertIn(
+            'docflow_ai_request_seconds_count{endpoint="/classify-text"}', metrics.text
+        )
         self.assertNotIn(marker, metrics.text)
 
 

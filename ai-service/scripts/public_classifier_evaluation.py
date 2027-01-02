@@ -59,9 +59,12 @@ def load_corpus(path: Path) -> dict:
         if case["source"] not in sources:
             raise ValueError(f"Unknown source for {case_id}")
         pages = case["pages"]
-        if (not isinstance(pages, list) or len(pages) != 2
-                or not all(isinstance(number, int) and number > 0 for number in pages)
-                or pages[0] > pages[1]):
+        if (
+            not isinstance(pages, list)
+            or len(pages) != 2
+            or not all(isinstance(number, int) and number > 0 for number in pages)
+            or pages[0] > pages[1]
+        ):
             raise ValueError(f"Invalid page range for {case_id}")
         if case["label"] not in (*KNOWN_LABELS, "OTHER"):
             raise ValueError(f"Invalid label for {case_id}")
@@ -103,9 +106,15 @@ def _same_visible_pages(first: bytes, second: bytes) -> bool:
                     a, b = left[number], right[number]
                     if a.rect != b.rect or a.get_text() != b.get_text():
                         return False
-                    image_a, image_b = a.get_pixmap(alpha=False), b.get_pixmap(alpha=False)
+                    image_a, image_b = (
+                        a.get_pixmap(alpha=False),
+                        b.get_pixmap(alpha=False),
+                    )
                     if (image_a.width, image_a.height, image_a.samples) != (
-                            image_b.width, image_b.height, image_b.samples):
+                        image_b.width,
+                        image_b.height,
+                        image_b.samples,
+                    ):
                         return False
                 return True
     except (RuntimeError, ValueError):
@@ -117,15 +126,19 @@ def perturb_text(value: str, kind: str, case_id: str) -> str:
     if kind == "numbers":
         return re.sub(r"\d+", "0", value)
     if kind == "ocr_noise":
-        eligible = [index for index, char in enumerate(value)
-                    if char in "оаеср"]
+        eligible = [index for index, char in enumerate(value) if char in "оаеср"]
         if not eligible:
             return value
         seed = int(digest(case_id.encode("utf-8"))[:16], 16)
-        positions = set(random.Random(seed).sample(
-            eligible, min(len(eligible), max(1, round(len(eligible) * 0.02)))))
-        return "".join(char.translate(OCR_CONFUSABLES) if index in positions else char
-                       for index, char in enumerate(value))
+        positions = set(
+            random.Random(seed).sample(
+                eligible, min(len(eligible), max(1, round(len(eligible) * 0.02)))
+            )
+        )
+        return "".join(
+            char.translate(OCR_CONFUSABLES) if index in positions else char
+            for index, char in enumerate(value)
+        )
     raise ValueError(f"Unknown perturbation: {kind}")
 
 
@@ -162,14 +175,22 @@ def build_case_pdfs(corpus: dict, root: Path, download: bool = False) -> list[di
         case_path = cases_root / f"{case['id']}.pdf"
         if case_path.exists():
             existing = case_path.read_bytes()
-            if digest(existing) != digest(case_payload) and not _same_visible_pages(existing, case_payload):
+            if digest(existing) != digest(case_payload) and not _same_visible_pages(
+                existing, case_payload
+            ):
                 raise ValueError(f"Existing case PDF differs: {case_path}")
             case_payload = existing
         else:
             case_path.write_bytes(case_payload)
-        case_rows.append({**case, "publisher": source["publisher"],
-                          "url": source["url"], "pdf_path": case_path,
-                          "pdf_sha256": digest(case_payload)})
+        case_rows.append(
+            {
+                **case,
+                "publisher": source["publisher"],
+                "url": source["url"],
+                "pdf_path": case_path,
+                "pdf_sha256": digest(case_payload),
+            }
+        )
     return case_rows
 
 
@@ -185,29 +206,38 @@ def evaluate_cases(cases: list[dict]) -> list[dict]:
         robustness = {}
         if result:
             for kind in ("numbers", "ocr_noise"):
-                altered = classifier.classify(perturb_text(extracted["text"], kind, case["id"]))
+                altered = classifier.classify(
+                    perturb_text(extracted["text"], kind, case["id"])
+                )
                 robustness[kind] = {
                     "predicted": altered["document_type"],
                     "confidence": round(altered["confidence"], 4)
-                    if altered["confidence"] is not None else None,
+                    if altered["confidence"] is not None
+                    else None,
                     "review_required": altered["review_required"],
                 }
-        rows.append({
-            "case_id": case["id"], "source": case["source"],
-            "publisher": case["publisher"], "url": case["url"],
-            "pages": case["pages"], "form": case["form"],
-            "pdf_sha256": case["pdf_sha256"],
-            "text_sha256": digest(extracted["text"].encode("utf-8")),
-            "characters": extracted["character_count"],
-            "ocr_used": extracted["ocr_used"],
-            "expected": case["label"],
-            "predicted": result["document_type"] if result else None,
-            "confidence": round(result["confidence"], 4)
-            if result and result["confidence"] is not None else None,
-            "review_required": result["review_required"] if result else True,
-            "status": "incomplete_text" if incomplete else "ok",
-            "robustness": robustness,
-        })
+        rows.append(
+            {
+                "case_id": case["id"],
+                "source": case["source"],
+                "publisher": case["publisher"],
+                "url": case["url"],
+                "pages": case["pages"],
+                "form": case["form"],
+                "pdf_sha256": case["pdf_sha256"],
+                "text_sha256": digest(extracted["text"].encode("utf-8")),
+                "characters": extracted["character_count"],
+                "ocr_used": extracted["ocr_used"],
+                "expected": case["label"],
+                "predicted": result["document_type"] if result else None,
+                "confidence": round(result["confidence"], 4)
+                if result and result["confidence"] is not None
+                else None,
+                "review_required": result["review_required"] if result else True,
+                "status": "incomplete_text" if incomplete else "ok",
+                "robustness": robustness,
+            }
+        )
     return rows
 
 
@@ -224,18 +254,23 @@ def summarize(rows: list[dict]) -> dict:
         precision = correct / len(predicted) if predicted else 0.0
         recall = correct / len(actual) if actual else 0.0
         per_class[label] = {
-            "support": len(actual), "correct": correct,
-            "precision": round(precision, 4), "recall": round(recall, 4),
+            "support": len(actual),
+            "correct": correct,
+            "precision": round(precision, 4),
+            "recall": round(recall, 4),
             "f1": round(2 * precision * recall / (precision + recall), 4)
-            if precision + recall else 0.0,
+            if precision + recall
+            else 0.0,
         }
     publishers = {}
     for publisher in sorted({row["publisher"] for row in valid}):
         subset = [row for row in valid if row["publisher"] == publisher]
         publishers[publisher] = {
             "cases": len(subset),
-            "known_correct": sum(row["expected"] != "OTHER" and
-                                 row["expected"] == row["predicted"] for row in subset),
+            "known_correct": sum(
+                row["expected"] != "OTHER" and row["expected"] == row["predicted"]
+                for row in subset
+            ),
             "unsafe_auto_accepted": sum(
                 not row["review_required"] and row["expected"] != row["predicted"]
                 for row in subset
@@ -247,25 +282,35 @@ def summarize(rows: list[dict]) -> dict:
         known_perturbed = [row for row in available if row["expected"] != "OTHER"]
         robustness[kind] = {
             "evaluated": len(available),
-            "prediction_changed": sum(row["robustness"][kind]["predicted"] != row["predicted"]
-                                      for row in available),
-            "known_correct": sum(row["robustness"][kind]["predicted"] == row["expected"]
-                                 for row in known_perturbed),
+            "prediction_changed": sum(
+                row["robustness"][kind]["predicted"] != row["predicted"]
+                for row in available
+            ),
+            "known_correct": sum(
+                row["robustness"][kind]["predicted"] == row["expected"]
+                for row in known_perturbed
+            ),
             "known_total": len(known_perturbed),
             "unsafe_auto_accepted": sum(
                 not row["robustness"][kind]["review_required"]
                 and row["robustness"][kind]["predicted"] != row["expected"]
-                for row in available),
+                for row in available
+            ),
         }
     sensitivity = {}
     scored = [row for row in valid if row.get("confidence") is not None]
     for threshold in (0.50, 0.60, 0.70, 0.80):
-        accepted = [row for row in scored if row["predicted"] != "OTHER"
-                    and row["confidence"] >= threshold]
+        accepted = [
+            row
+            for row in scored
+            if row["predicted"] != "OTHER" and row["confidence"] >= threshold
+        ]
         sensitivity[f"{threshold:.2f}"] = {
-            "evaluated": len(scored), "accepted": len(accepted),
-            "wrong_accepted": sum(row["predicted"] != row["expected"]
-                                  for row in accepted),
+            "evaluated": len(scored),
+            "accepted": len(accepted),
+            "wrong_accepted": sum(
+                row["predicted"] != row["expected"] for row in accepted
+            ),
             "other_accepted": sum(row["expected"] == "OTHER" for row in accepted),
         }
     return {
@@ -283,8 +328,10 @@ def summarize(rows: list[dict]) -> dict:
             for row in valid
         ),
         "macro_f1": round(sum(item["f1"] for item in per_class.values()) / 4, 4),
-        "per_class": per_class, "per_publisher": publishers,
-        "robustness": robustness, "threshold_sensitivity": sensitivity,
+        "per_class": per_class,
+        "per_publisher": publishers,
+        "robustness": robustness,
+        "threshold_sensitivity": sensitivity,
     }
 
 

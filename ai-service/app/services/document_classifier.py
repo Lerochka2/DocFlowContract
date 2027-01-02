@@ -9,11 +9,7 @@ from app.services.document_form_guard import detect_unsupported_form
 
 
 MODEL_PATH = (
-    Path(__file__)
-    .resolve()
-    .parents[2]
-    / "models"
-    / "document_classifier.joblib"
+    Path(__file__).resolve().parents[2] / "models" / "document_classifier.joblib"
 )
 
 MODEL_VERSION = "tfidf-logreg-v4"
@@ -29,8 +25,10 @@ def resolve_model_location(models_dir: Path | None = None) -> tuple[Path, str]:
     data = json.loads(manifest.read_text(encoding="utf-8"))
     version = data.get("model_version", "")
     relative = data.get("model_path", "")
-    if (not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}", version)
-            or relative != f"releases/{version}.joblib"):
+    if (
+        not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}", version)
+        or relative != f"releases/{version}.joblib"
+    ):
         raise ValueError("Некорректный путь или версия активной модели")
     path = models_dir / "releases" / f"{version}.joblib"
     if not path.is_file():
@@ -48,9 +46,7 @@ class DocumentClassifier:
         """загружает сохранённую модель классификации из каталога models."""
         model_path, self.model_version = resolve_model_location()
         if not model_path.exists():
-            raise RuntimeError(
-                f"Модель не найдена: {model_path}"
-            )
+            raise RuntimeError(f"Модель не найдена: {model_path}")
 
         self.model = joblib.load(model_path)
 
@@ -59,29 +55,20 @@ class DocumentClassifier:
         cleaned_text = text.strip()
 
         if not cleaned_text:
-            raise ValueError(
-                "Текст документа отсутствует"
-            )
+            raise ValueError("Текст документа отсутствует")
 
-        predicted_type = self.model.predict(
-            [cleaned_text]
-        )[0]
+        predicted_type = self.model.predict([cleaned_text])[0]
 
-        probabilities = self.model.predict_proba(
-            [cleaned_text]
-        )[0]
+        probabilities = self.model.predict_proba([cleaned_text])[0]
 
         classes = self.model.classes_
 
         class_probabilities = {
             document_class: float(probability)
-            for document_class, probability
-            in zip(classes, probabilities)
+            for document_class, probability in zip(classes, probabilities)
         }
 
-        confidence = float(
-            class_probabilities[predicted_type]
-        )
+        confidence = float(class_probabilities[predicted_type])
 
         unsupported_form = detect_unsupported_form(cleaned_text)
         if unsupported_form:
@@ -102,8 +89,7 @@ class DocumentClassifier:
         return {
             "document_type": predicted_type,
             "confidence": confidence,
-            "review_required":
-                confidence < CONFIDENCE_THRESHOLD,
+            "review_required": confidence < CONFIDENCE_THRESHOLD,
             "model_version": self.model_version,
             "probabilities": class_probabilities,
             "explanation": self._explain(
@@ -146,9 +132,17 @@ class DocumentClassifier:
                 continue
             term = str(names[index])
             words = term.split()
-            position = next((position for position in token_positions.get(words[0], ())
-                if tuple(token[0] for token in tokens[position:position + len(words)])
-                == tuple(words)), None)
+            position = next(
+                (
+                    position
+                    for position in token_positions.get(words[0], ())
+                    if tuple(
+                        token[0] for token in tokens[position : position + len(words)]
+                    )
+                    == tuple(words)
+                ),
+                None,
+            )
             if position is None:
                 continue
             match_start = tokens[position][1]

@@ -39,6 +39,7 @@ def write_pdf(root: Path, name: str, text: str) -> str:
 
 class ClassifierEvaluationTest(unittest.TestCase):
     """проверяет метрики и результаты обученной модели."""
+
     def test_duplicate_pdfs_do_not_inflate_the_score(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -49,10 +50,17 @@ class ClassifierEvaluationTest(unittest.TestCase):
             )
             with pymupdf.open() as document:
                 page = document.new_page()
-                font = next((path for path in (
-                    Path("C:/Windows/Fonts/arial.ttf"),
-                    Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
-                ) if path.is_file()), None)
+                font = next(
+                    (
+                        path
+                        for path in (
+                            Path("C:/Windows/Fonts/arial.ttf"),
+                            Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+                        )
+                        if path.is_file()
+                    ),
+                    None,
+                )
                 if font is None:
                     raise unittest.SkipTest("A Cyrillic font is required")
                 page.insert_font(fontname="cyr", fontfile=str(font))
@@ -133,7 +141,9 @@ class ClassifierEvaluationTest(unittest.TestCase):
             self.assertEqual(1, result["other_accepted"])
             self.assertEqual(2, result["unsafe_auto_accepted"])
             self.assertEqual(1, result["correct_auto_accepted"])
-            self.assertEqual(1, result["confusion_matrix"]["AMENDMENT_CHANGE"]["CONTRACT"])
+            self.assertEqual(
+                1, result["confusion_matrix"]["AMENDMENT_CHANGE"]["CONTRACT"]
+            )
             self.assertEqual(1, result["confusion_matrix"]["OTHER"]["CONTRACT"])
 
 

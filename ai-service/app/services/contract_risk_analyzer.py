@@ -9,6 +9,7 @@ ANALYZER_VERSION = "contract-risk-rules-v3"
 @dataclass(frozen=True)
 class RiskRule:
     """задаёт слова-маркеры, важность и пояснения для одного вида риска."""
+
     code: str
     title: str
     severity: str
@@ -132,8 +133,7 @@ RISK_RULES = (
             ),
         ),
         explanation=(
-            "Обнаружено условие о предварительной оплате "
-            "или авансовом платеже."
+            "Обнаружено условие о предварительной оплате или авансовом платеже."
         ),
         recommendation=(
             "Проверить размер предоплаты, условия возврата средств "
@@ -202,9 +202,7 @@ RISK_RULES = (
                 re.IGNORECASE,
             ),
         ),
-        explanation=(
-            "Обнаружен короткий срок для направления уведомления."
-        ),
+        explanation=("Обнаружен короткий срок для направления уведомления."),
         recommendation=(
             "Проверить, достаточно ли указанного срока "
             "для выполнения соответствующего обязательства."
@@ -221,9 +219,7 @@ class ContractRiskAnalyzer:
         cleaned_text = self._normalize_text(text)
 
         if not cleaned_text:
-            raise ValueError(
-                "Текст договора отсутствует"
-            )
+            raise ValueError("Текст договора отсутствует")
 
         page_ranges = self._page_ranges(cleaned_text, page_texts)
 
@@ -241,10 +237,7 @@ class ContractRiskAnalyzer:
 
         risk_score = min(
             100,
-            sum(
-                finding["weight"]
-                for finding in findings
-            ),
+            sum(finding["weight"] for finding in findings),
         )
 
         risk_level = self._risk_level(
@@ -298,8 +291,11 @@ class ContractRiskAnalyzer:
                 first_match.end(),
             ),
             "pageNumber": next(
-                (number for start, end, number in page_ranges
-                 if start <= first_match.start() < end),
+                (
+                    number
+                    for start, end, number in page_ranges
+                    if start <= first_match.start() < end
+                ),
                 None,
             ),
             "explanation": rule.explanation,
@@ -310,25 +306,25 @@ class ContractRiskAnalyzer:
         """отсекает явные отрицания и неподходящий предмет условия."""
         before = re.split(
             r"[.!?;]\s+",
-            text[max(0, match.start() - 160):match.start()],
+            text[max(0, match.start() - 160) : match.start()],
         )[-1]
         after = re.split(
             r"[.!?;]\s+",
-            text[match.end():match.end() + 160],
+            text[match.end() : match.end() + 160],
         )[0]
         clause = before + match.group() + after
 
         if code == "PENALTY":
             if re.search(
                 r"\bне\s+(?:начисля|предусмотрен|взыскива|применя|установлен)\w*\b",
-                after[:80], re.I,
+                after[:80],
+                re.I,
             ):
                 return False
             if re.search(r"\bне\s+предусмотрен\w*\s*$", before, re.I):
                 return False
-            if (
-                re.search(r"\bвыплат\w*\s+$", before, re.I)
-                and re.search(r"^\s*не\s+освобожда", after, re.I)
+            if re.search(r"\bвыплат\w*\s+$", before, re.I) and re.search(
+                r"^\s*не\s+освобожда", after, re.I
             ):
                 return False
 
@@ -337,12 +333,14 @@ class ContractRiskAnalyzer:
                 return False
             if re.search(
                 r"\bне\s+(?:вправе|может)\b",
-                before[-60:] + match.group(), re.I,
+                before[-60:] + match.group(),
+                re.I,
             ):
                 return False
             if re.search(
                 r"\bне\s+(?:допускается|разрешается|предусмотрен\w*)\b",
-                after[:60], re.I,
+                after[:60],
+                re.I,
             ):
                 return False
 
@@ -351,28 +349,30 @@ class ContractRiskAnalyzer:
                 return False
             if re.search(
                 r"\bсрок\s+(?:исполнени\w*|поставк\w*|оказани\w*|доставк\w*)\b",
-                before + match.group(), re.I,
+                before + match.group(),
+                re.I,
             ):
                 return False
             if re.search(
                 r"\bне\s+(?:продлева\w*|продл[её]н\w*|пролонг\w*)\b",
-                clause, re.I,
+                clause,
+                re.I,
             ):
                 return False
 
         if code == "ADVANCE_PAYMENT":
             if re.search(
                 r"\bне\s+(?:предусмотрен\w*|уплачива\w*|внос\w*)\b",
-                after[:80], re.I,
+                after[:80],
+                re.I,
             ):
                 return False
             if re.search(r"\bне\s+предусмотрен\w*\s*$", before, re.I):
                 return False
             if re.search(r"\bвозврат\w*\s*$", before, re.I):
                 return False
-            if (
-                re.search(r"^авансов\w*$", match.group(), re.I)
-                and re.search(r"^\s*отч[её]т\w*", after, re.I)
+            if re.search(r"^авансов\w*$", match.group(), re.I) and re.search(
+                r"^\s*отч[её]т\w*", after, re.I
             ):
                 return False
 
@@ -385,7 +385,8 @@ class ContractRiskAnalyzer:
                 r"\b(?:прекращ\w*|расторж\w*|продл[её]н\w*|"
                 r"отказ\w*|нарушени\w*|непреодолим\w*|"
                 r"форс-мажор\w*|претензи\w*|изменени\w*)\b",
-                clause, re.I,
+                clause,
+                re.I,
             ):
                 return False
 
@@ -433,8 +434,10 @@ class ContractRiskAnalyzer:
         if not page_texts:
             return []
 
-        pages = [(number, self._normalize_text(page))
-                 for number, page in enumerate(page_texts, start=1)]
+        pages = [
+            (number, self._normalize_text(page))
+            for number, page in enumerate(page_texts, start=1)
+        ]
         nonempty = [(number, page) for number, page in pages if page]
         if " ".join(page for _, page in nonempty) != cleaned_text:
             return []
@@ -475,16 +478,10 @@ class ContractRiskAnalyzer:
             for finding in findings
         }
 
-        if (
-            "HIGH" in severities
-            or score >= 55
-        ):
+        if "HIGH" in severities or score >= 55:
             return "HIGH"
 
-        if (
-            "MEDIUM" in severities
-            or score >= 25
-        ):
+        if "MEDIUM" in severities or score >= 25:
             return "MEDIUM"
 
         return "LOW"
@@ -496,10 +493,7 @@ class ContractRiskAnalyzer:
     ) -> str:
         """подбирает краткий вывод по общему уровню риска."""
         if risk_count == 0:
-            return (
-                "Явные рискованные условия по заданным "
-                "правилам не обнаружены."
-            )
+            return "Явные рискованные условия по заданным правилам не обнаружены."
 
         if level == "HIGH":
             return (
@@ -513,7 +507,4 @@ class ContractRiskAnalyzer:
                 "рекомендуется дополнительно проверить."
             )
 
-        return (
-            "Обнаружены отдельные условия с низким "
-            "уровнем совокупного риска."
-        )
+        return "Обнаружены отдельные условия с низким уровнем совокупного риска."

@@ -28,12 +28,21 @@ def make_pdf(*pages):
         for kind in pages:
             with pymupdf.open() as source:
                 original = source.new_page()
-                font = next((p for p in (
-                    Path("C:/Windows/Fonts/arial.ttf"),
-                    Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
-                ) if p.is_file()), None)
+                font = next(
+                    (
+                        p
+                        for p in (
+                            Path("C:/Windows/Fonts/arial.ttf"),
+                            Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+                        )
+                        if p.is_file()
+                    ),
+                    None,
+                )
                 if font is None:
-                    raise unittest.SkipTest("A Cyrillic font is required for the OCR fixture")
+                    raise unittest.SkipTest(
+                        "A Cyrillic font is required for the OCR fixture"
+                    )
                 original.insert_font(fontname="cyr", fontfile=str(font))
                 original.insert_text((50, 100), CONTRACT, fontname="cyr", fontsize=18)
                 page = document.new_page()
@@ -49,6 +58,7 @@ def make_pdf(*pages):
 
 class PdfOcrTest(unittest.TestCase):
     """проверяет извлечение текста и распознавание отсканированных PDF."""
+
     def test_native_text_is_preserved_without_ocr(self):
         result = PdfTextExtractor().extract(make_pdf("text"))
         self.assertIn("ДОГОВОР ПОСТАВКИ", " ".join(result["text"].split()))
@@ -67,7 +77,9 @@ class PdfOcrTest(unittest.TestCase):
     def test_mixed_pdf_keeps_native_and_scanned_pages(self):
         result = PdfTextExtractor().extract(make_pdf("text", "scan"))
         self.assertEqual(2, result["page_count"])
-        self.assertGreaterEqual(" ".join(result["text"].lower().split()).count("договор поставки"), 2)
+        self.assertGreaterEqual(
+            " ".join(result["text"].lower().split()).count("договор поставки"), 2
+        )
         self.assertTrue(result["ocr_used"])
 
     def test_page_texts_preserve_original_pdf_page_numbers(self):
@@ -89,14 +101,18 @@ class PdfOcrTest(unittest.TestCase):
 
     def test_missing_models_preserve_text_and_require_review(self):
         with tempfile.TemporaryDirectory() as missing:
-            result = PdfTextExtractor(tessdata=missing).extract(make_pdf("text", "scan"))
+            result = PdfTextExtractor(tessdata=missing).extract(
+                make_pdf("text", "scan")
+            )
         self.assertIn("ДОГОВОР", result["text"])
         self.assertTrue(result["requires_ocr"])
         self.assertFalse(result["ocr_used"])
 
     def test_timeout_preserves_native_text(self):
-        with patch("app.services.pdf_text_extractor.subprocess.run",
-                   side_effect=subprocess.TimeoutExpired("ocr_worker", 20)):
+        with patch(
+            "app.services.pdf_text_extractor.subprocess.run",
+            side_effect=subprocess.TimeoutExpired("ocr_worker", 20),
+        ):
             result = PdfTextExtractor().extract(make_pdf("text", "scan"))
         self.assertIn("ДОГОВОР", result["text"])
         self.assertTrue(result["requires_ocr"])
@@ -114,6 +130,7 @@ class PdfOcrTest(unittest.TestCase):
 
     def test_api_classifies_real_scan(self):
         from app.main import analyze_pdf_content
+
         result = analyze_pdf_content("scan.pdf", make_pdf("scan"))
         self.assertTrue(result["hasText"])
         self.assertTrue(result["ocrUsed"])
@@ -124,8 +141,10 @@ class PdfOcrTest(unittest.TestCase):
 
     def test_api_forces_review_if_scan_is_unread(self):
         import app.main as api
-        with tempfile.TemporaryDirectory() as missing, patch.object(
-            api, "pdf_text_extractor", PdfTextExtractor(tessdata=missing)
+
+        with (
+            tempfile.TemporaryDirectory() as missing,
+            patch.object(api, "pdf_text_extractor", PdfTextExtractor(tessdata=missing)),
         ):
             result = api.analyze_pdf_content("mixed.pdf", make_pdf("text", "scan"))
         self.assertTrue(result["requiresOcr"])
@@ -148,19 +167,28 @@ class PdfOcrTest(unittest.TestCase):
         with pymupdf.open() as document:
             page = document.new_page(width=600, height=840)
             page.insert_text((40, 40), "Native header")
-            page.insert_image(pymupdf.Rect(0, 450, 600, 840), stream=image_bytes, keep_proportion=False)
+            page.insert_image(
+                pymupdf.Rect(0, 450, 600, 840),
+                stream=image_bytes,
+                keep_proportion=False,
+            )
             page.set_rotation(90)
             self.assertTrue(PdfTextExtractor._needs_ocr(page, page.get_text()))
 
 
 class AsyncOcrTest(unittest.IsolatedAsyncioTestCase):
     """проверяет выполнение OCR без блокировки HTTP-сервиса."""
+
     async def test_ocr_does_not_block_other_async_requests(self):
         import app.main as api
         from fastapi import UploadFile
         from starlette.datastructures import Headers
-        upload = UploadFile(BytesIO(make_pdf("scan")), filename="scan.pdf",
-                            headers=Headers({"content-type": "application/pdf"}))
+
+        upload = UploadFile(
+            BytesIO(make_pdf("scan")),
+            filename="scan.pdf",
+            headers=Headers({"content-type": "application/pdf"}),
+        )
 
         slow_started = []
 
@@ -176,7 +204,9 @@ class AsyncOcrTest(unittest.IsolatedAsyncioTestCase):
             return time.monotonic() - slow_started[0]
 
         with patch.object(PdfTextExtractor, "_recognize_page", side_effect=slow_ocr):
-            result, latency = await asyncio.gather(api.analyze_document(upload), heartbeat())
+            result, latency = await asyncio.gather(
+                api.analyze_document(upload), heartbeat()
+            )
         self.assertTrue(result["ocrUsed"])
         self.assertLess(latency, 0.4, "OCR blocked the event loop")
 
@@ -184,6 +214,7 @@ class AsyncOcrTest(unittest.IsolatedAsyncioTestCase):
         import app.main as api
         from fastapi import HTTPException
         from threading import Event
+
         started = Event()
 
         def work():
@@ -206,6 +237,7 @@ class AsyncOcrTest(unittest.IsolatedAsyncioTestCase):
         import app.main as api
         from fastapi import HTTPException
         from threading import Event
+
         started, finished = Event(), Event()
 
         def work():

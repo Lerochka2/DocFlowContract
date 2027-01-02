@@ -29,7 +29,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y fonts-dejavu-core tesseract-ocr
       - name: Python static checks
-        run: ruff check app scripts tests --output-format=github
+        run: |
+          ruff check app scripts tests --output-format=github
+          ruff format --check app scripts tests --quiet
       - name: Python unit tests
         run: python -B -m unittest discover -s tests -v
       - name: Check committed model and dataset versions
@@ -81,3 +83,13 @@ jobs:
         run: npm test -- --watch=false
       - name: Production build
         run: npm run build
+
+  monitoring:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate Prometheus configuration and alert behavior
+        run: |
+          docker run --rm -v "$PWD/docker/monitoring:/etc/prometheus" --entrypoint promtool prom/prometheus:v3.13.5 check config /etc/prometheus/prometheus.yml
+          docker run --rm -v "$PWD/docker/monitoring:/etc/prometheus" --entrypoint promtool prom/prometheus:v3.13.5 check config /etc/prometheus/prometheus.scale.yml
+          docker run --rm -v "$PWD/docker/monitoring:/work" -w /work --entrypoint promtool prom/prometheus:v3.13.5 test rules alerts.test.yml

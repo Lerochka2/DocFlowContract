@@ -1,4 +1,5 @@
 """проверяет защиту внутренних запросов к AI-сервису."""
+
 import os
 import unittest
 from unittest.mock import patch
@@ -11,7 +12,10 @@ class InternalTokenTest(unittest.TestCase):
     def test_rejects_missing_and_wrong_secret_when_configured(self):
         with patch.dict(os.environ, {"DOCFLOW_AI_INTERNAL_TOKEN": "known-test-secret"}):
             for provided in (None, "wrong"):
-                with self.subTest(provided=provided), self.assertRaises(HTTPException) as error:
+                with (
+                    self.subTest(provided=provided),
+                    self.assertRaises(HTTPException) as error,
+                ):
                     verify_internal_token(provided)
                 self.assertEqual(403, error.exception.status_code)
 

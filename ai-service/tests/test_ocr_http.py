@@ -1,4 +1,5 @@
 """проверяет HTTP-запросы с настоящим OCR без дополнительных библиотек."""
+
 import json
 from pathlib import Path
 import socket
@@ -14,6 +15,7 @@ from test_pdf_ocr import make_pdf
 
 class OcrHttpTest(unittest.TestCase):
     """проверяет работу OCR через HTTP-интерфейс AI-сервиса."""
+
     @classmethod
     def setUpClass(cls):
         """запускает временный AI-сервер для HTTP-проверок."""
@@ -22,9 +24,20 @@ class OcrHttpTest(unittest.TestCase):
             port = listener.getsockname()[1]
         cls.base = f"http://127.0.0.1:{port}"
         cls.process = subprocess.Popen(
-            [sys.executable, "-B", "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1",
-             "--port", str(port)], cwd=Path(__file__).resolve().parents[1],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            [
+                sys.executable,
+                "-B",
+                "-m",
+                "uvicorn",
+                "app.main:app",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                str(port),
+            ],
+            cwd=Path(__file__).resolve().parents[1],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
             creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
         )
         cls.addClassCleanup(cls.stop_server)
@@ -50,8 +63,12 @@ class OcrHttpTest(unittest.TestCase):
 
     def post(self, path, payload, content_type):
         """отправляет тестовый POST-запрос и читает ответ в JSON."""
-        request = urllib.request.Request(self.base + path, data=payload,
-                                         headers={"Content-Type": content_type}, method="POST")
+        request = urllib.request.Request(
+            self.base + path,
+            data=payload,
+            headers={"Content-Type": content_type},
+            method="POST",
+        )
         with urllib.request.urlopen(request, timeout=60) as response:
             self.assertEqual(200, response.status)
             return json.load(response)
@@ -65,12 +82,16 @@ class OcrHttpTest(unittest.TestCase):
 
     def test_public_upload_endpoints_recognize_scan(self):
         boundary = "DocFlowOcrTestBoundary"
-        body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; "
-                "filename=\"scan.pdf\"\r\nContent-Type: application/pdf\r\n\r\n").encode()
+        body = (
+            f'--{boundary}\r\nContent-Disposition: form-data; name="file"; '
+            'filename="scan.pdf"\r\nContent-Type: application/pdf\r\n\r\n'
+        ).encode()
         body += make_pdf("scan") + f"\r\n--{boundary}--\r\n".encode()
         for endpoint in ("/extract-text", "/analyze"):
             with self.subTest(endpoint=endpoint):
-                result = self.post(endpoint, body, f"multipart/form-data; boundary={boundary}")
+                result = self.post(
+                    endpoint, body, f"multipart/form-data; boundary={boundary}"
+                )
                 self.assertTrue(result["ocrUsed"])
                 self.assertTrue(result["hasText"])
                 self.assertFalse(result["requiresOcr"])
@@ -83,7 +104,9 @@ class OcrHttpTest(unittest.TestCase):
         ]
         result = self.post(
             "/analyze-risks-text",
-            json.dumps({"text": "\n\n".join(filter(None, pages)), "pageTexts": pages}).encode("utf-8"),
+            json.dumps(
+                {"text": "\n\n".join(filter(None, pages)), "pageTexts": pages}
+            ).encode("utf-8"),
             "application/json",
         )
 

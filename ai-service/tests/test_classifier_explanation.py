@@ -44,11 +44,15 @@ class ClassifierExplanationTest(unittest.TestCase):
     def test_unsupported_prediction_requires_review_even_if_confident(self):
         from app.main import format_classification_result
 
-        formatted = format_classification_result({
-            "document_type": "OTHER", "confidence": 0.99,
-            "model_version": "future-model", "probabilities": {"OTHER": 0.99},
-            "explanation": {},
-        })
+        formatted = format_classification_result(
+            {
+                "document_type": "OTHER",
+                "confidence": 0.99,
+                "model_version": "future-model",
+                "probabilities": {"OTHER": 0.99},
+                "explanation": {},
+            }
+        )
 
         self.assertEqual("OTHER", formatted["predictedType"])
         self.assertIsNone(formatted["documentType"])
@@ -59,7 +63,8 @@ class ClassifierExplanationTest(unittest.TestCase):
         text = "договорный договор"
         explanation = DocumentClassifier().classify(text)["explanation"]
         evidence = next(
-            item for item in explanation["supporting"] + explanation["opposing"]
+            item
+            for item in explanation["supporting"] + explanation["opposing"]
             if item["term"] == "договор"
         )
 
@@ -70,7 +75,8 @@ class ClassifierExplanationTest(unittest.TestCase):
         text = "Договор № 1 поставки"
         explanation = DocumentClassifier().classify(text)["explanation"]
         evidence = next(
-            item for item in explanation["supporting"] + explanation["opposing"]
+            item
+            for item in explanation["supporting"] + explanation["opposing"]
             if item["term"] == "договор поставки"
         )
 

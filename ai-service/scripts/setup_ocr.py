@@ -1,4 +1,5 @@
 """устанавливает русскую и английскую языковые модели OCR перед запуском сервиса."""
+
 import hashlib
 from pathlib import Path
 import urllib.request
@@ -18,7 +19,10 @@ def main():
     for language in ("rus", "eng"):
         name = f"{language}.traineddata"
         target = DESTINATION / name
-        if target.is_file() and hashlib.sha256(target.read_bytes()).hexdigest() == SHA256[language]:
+        if (
+            target.is_file()
+            and hashlib.sha256(target.read_bytes()).hexdigest() == SHA256[language]
+        ):
             print(f"Verified {name}")
             continue
         with urllib.request.urlopen(f"{SOURCE}/{name}", timeout=30) as response:

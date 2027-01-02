@@ -1,0 +1,39 @@
+groups:
+  - name: docflow-availability
+    interval: 1m
+    rules:
+      - alert: DocFlowAiFullyUnavailable
+        expr: max by (job) (up{job="docflow-ai"}) == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: 'Все экземпляры AI недоступны'}
+      - alert: DocFlowAiReplicaUnavailable
+        expr: up{job="docflow-ai"} == 0 and on(job) max by (job) (up{job="docflow-ai"}) > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: 'Один экземпляр AI недоступен'}
+      - alert: DocFlowBackendUnavailable
+        expr: up{job="docflow-backend"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: 'Java API недоступен'}
+      - alert: DocFlowBatchLeaseStale
+        expr: max(docflow_batch_stale_leases) > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: 'Пакетная задача удерживает просроченную аренду'}
+      - alert: DocFlowBatchBacklogPersistent
+        expr: max(docflow_batch_waiting) > 0
+        for: 30m
+        labels: {severity: warning}
+        annotations: {summary: 'Пакетная очередь остаётся непустой 30 минут'}
+      - alert: DocFlowAiErrorBurst
+        expr: |
+          (
+            sum(increase(docflow_ai_requests_total{endpoint!~"/health|other",status=~"5.."}[5m]))
+            / clamp_min(sum(increase(docflow_ai_requests_total{endpoint!~"/health|other"}[5m])), 1)
+          ) > 0.1
+          and sum(increase(docflow_ai_requests_total{endpoint!~"/health|other"}[5m])) >= 20
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: 'Доля ошибок AI выше 10 % при заметной нагрузке'}

@@ -77,13 +77,15 @@ def random_amount() -> str:
 def contract_sample() -> tuple[str, str]:
     """создаёт вымышленный текст основного договора."""
     seller = random.choice(ORGANIZATIONS)
-    buyer = random.choice(
-        [item for item in ORGANIZATIONS if item != seller]
-    )
+    buyer = random.choice([item for item in ORGANIZATIONS if item != seller])
     subject = random.choice(SUBJECTS)
     # сохраняем последовательность генерации и исправляем несовместимые предметы.
-    supply_subject = subject if subject.startswith("поставка") else "поставка офисной мебели"
-    service_subject = subject if not subject.startswith("поставка") else "выполнение проектных работ"
+    supply_subject = (
+        subject if subject.startswith("поставка") else "поставка офисной мебели"
+    )
+    service_subject = (
+        subject if not subject.startswith("поставка") else "выполнение проектных работ"
+    )
 
     variants = [
         (
@@ -122,26 +124,28 @@ def amendment_change_sample() -> tuple[str, str]:
     """создаёт короткий пример соглашения об изменении договора."""
     organization = random.choice(ORGANIZATIONS)
     point = random.randint(1, 9)
-    change_clause = random.choice([
-        f"Стоимость договора изменить и установить в размере {random_amount()} "
-        f"{random.choice(CURRENCIES)}.",
-        f"Пункт о цене изложить в новой редакции: цена составляет "
-        f"{random_amount()} {random.choice(CURRENCIES)}.",
-        "Предмет договора дополнить услугами по настройке оборудования; "
-        "объём работ увеличить.",
-        f"Срок поставки товара перенести на {future_date()}; срок действия "
-        "самого договора сохраняется без изменений.",
-        f"Срок действия договора продлить до {future_date()}, а стоимость "
-        f"услуг изменить до {random_amount()} белорусских рублей.",
-        "Приложение со спецификацией заменить новой редакцией: изменить "
-        "ассортимент и количество товаров.",
-        "Порядок оплаты изменить: вместо оплаты после приёмки установить "
-        "предварительную оплату части стоимости.",
-        "Стороны согласовали изменение порядка расчётов; договор в "
-        "остальной части действует на прежних условиях.",
-        "Стороны согласовали изменение объёма услуг; договор в остальной "
-        "части действует без изменений.",
-    ])
+    change_clause = random.choice(
+        [
+            f"Стоимость договора изменить и установить в размере {random_amount()} "
+            f"{random.choice(CURRENCIES)}.",
+            f"Пункт о цене изложить в новой редакции: цена составляет "
+            f"{random_amount()} {random.choice(CURRENCIES)}.",
+            "Предмет договора дополнить услугами по настройке оборудования; "
+            "объём работ увеличить.",
+            f"Срок поставки товара перенести на {future_date()}; срок действия "
+            "самого договора сохраняется без изменений.",
+            f"Срок действия договора продлить до {future_date()}, а стоимость "
+            f"услуг изменить до {random_amount()} белорусских рублей.",
+            "Приложение со спецификацией заменить новой редакцией: изменить "
+            "ассортимент и количество товаров.",
+            "Порядок оплаты изменить: вместо оплаты после приёмки установить "
+            "предварительную оплату части стоимости.",
+            "Стороны согласовали изменение порядка расчётов; договор в "
+            "остальной части действует на прежних условиях.",
+            "Стороны согласовали изменение объёма услуг; договор в остальной "
+            "части действует без изменений.",
+        ]
+    )
 
     variants = [
         (
@@ -177,21 +181,25 @@ def amendment_change_sample() -> tuple[str, str]:
 
 def amendment_change_full_document_sample() -> str:
     """создаёт длинный пример соглашения с лексикой реальных PDF-форм."""
-    base = random.choice([
-        "договору поставки",
-        "договору оказания услуг",
-        "договору подряда",
-        "основному договору",
-    ])
-    change = random.choice([
-        "изменить цену",
-        "уточнить предмет договора",
-        "изменить объем работ",
-        "скорректировать порядок оплаты",
-        "изменить условия поставки",
-        "дополнить перечень услуг",
-        "заменить реквизиты стороны",
-    ])
+    base = random.choice(
+        [
+            "договору поставки",
+            "договору оказания услуг",
+            "договору подряда",
+            "основному договору",
+        ]
+    )
+    change = random.choice(
+        [
+            "изменить цену",
+            "уточнить предмет договора",
+            "изменить объем работ",
+            "скорректировать порядок оплаты",
+            "изменить условия поставки",
+            "дополнить перечень услуг",
+            "заменить реквизиты стороны",
+        ]
+    )
     return (
         f"ДОПОЛНИТЕЛЬНОЕ СОГЛАШЕНИЕ № {random.randint(1, 99)}\n"
         f"к {base} № DF-{random.randint(1, 999)}/25\n"
@@ -215,16 +223,18 @@ def amendment_change_full_document_sample() -> str:
 def amendment_prolongation_sample() -> tuple[str, str]:
     """создаёт пример соглашения о продлении срока договора."""
     new_date = future_date()
-    term_clause = random.choice([
-        f"Стороны договорились продлить срок действия договора до {new_date}.",
-        f"Дату окончания действия договора перенести на {new_date}.",
-        f"Срок действия договора пролонгировать до {new_date}.",
-        f"Пункт о сроке действия изложить в новой редакции: договор "
-        f"действует до {new_date}.",
-        f"Стороны согласовали продолжение действия договора до {new_date}.",
-        f"Договор сохраняет силу до {new_date} вместо прежней даты "
-        "прекращения его действия.",
-    ])
+    term_clause = random.choice(
+        [
+            f"Стороны договорились продлить срок действия договора до {new_date}.",
+            f"Дату окончания действия договора перенести на {new_date}.",
+            f"Срок действия договора пролонгировать до {new_date}.",
+            f"Пункт о сроке действия изложить в новой редакции: договор "
+            f"действует до {new_date}.",
+            f"Стороны согласовали продолжение действия договора до {new_date}.",
+            f"Договор сохраняет силу до {new_date} вместо прежней даты "
+            "прекращения его действия.",
+        ]
+    )
     variants = [
         (
             f"ДОПОЛНИТЕЛЬНОЕ СОГЛАШЕНИЕ № {random_number()} "
@@ -298,61 +308,71 @@ TARGETED_SAMPLES = [
         "Договор технического обслуживания № 11. Исполнитель обслуживает оборудование, "
         "заказчик оплачивает услуги. Цена и порядок приемки согласованы. "
         "Если стороны не заявят возражений, договор автоматически продлевается на год.",
-        "CONTRACT", "CONTRACT:target_auto_renewal",
+        "CONTRACT",
+        "CONTRACT:target_auto_renewal",
     ),
     (
         "Договор поставки № 12. Поставщик передает офисные столы, покупатель "
         "принимает и оплачивает товар. Ассортимент и количество указаны в "
         "спецификации, являющейся приложением к настоящему договору.",
-        "CONTRACT", "CONTRACT:target_reference_to_appendix",
+        "CONTRACT",
+        "CONTRACT:target_reference_to_appendix",
     ),
     (
         "Соглашение сторон к договору № 21. Пункт о сроке действия изложить "
         "в новой редакции: договор действует до 31 декабря 2028 года. "
         "Другие условия остаются прежними.",
-        "AMENDMENT_PROLONGATION", "AMENDMENT_PROLONGATION:target_term_only",
+        "AMENDMENT_PROLONGATION",
+        "AMENDMENT_PROLONGATION:target_term_only",
     ),
     (
         "Соглашение к договору № 22. Стороны установили новую дату окончания "
         "действия договора — 30 июня 2029 года. Предмет, цена и порядок оплаты "
         "не изменяются.",
-        "AMENDMENT_PROLONGATION", "AMENDMENT_PROLONGATION:target_term_only",
+        "AMENDMENT_PROLONGATION",
+        "AMENDMENT_PROLONGATION:target_term_only",
     ),
     (
         "Соглашение сторон к договору № 31. Пункт о цене изложить в новой "
         "редакции: стоимость услуг составляет 25000 рублей. Срок действия "
         "договора остаётся прежним.",
-        "AMENDMENT_CHANGE", "AMENDMENT_CHANGE:target_price",
+        "AMENDMENT_CHANGE",
+        "AMENDMENT_CHANGE:target_price",
     ),
     (
         "Протокол согласования новых условий к договору № 32. Предмет договора "
         "дополнить услугой настройки оборудования. Пункт 1.1 изложить в "
         "новой редакции. Остальные условия сохраняются.",
-        "AMENDMENT_CHANGE", "AMENDMENT_CHANGE:target_subject",
+        "AMENDMENT_CHANGE",
+        "AMENDMENT_CHANGE:target_subject",
     ),
     (
         "Соглашение к договору № 33. Срок действия установить до 31 декабря "
         "2028 года. Стоимость работ изменить до 43000 рублей. Прочие условия "
         "договора не затронуты.",
-        "AMENDMENT_CHANGE", "AMENDMENT_CHANGE:target_mixed",
+        "AMENDMENT_CHANGE",
+        "AMENDMENT_CHANGE:target_mixed",
     ),
     (
         "Соглашение к договору поставки № 34. Приложение 1 заменить новой "
         "спецификацией: изменены ассортимент и количество товара. Прежняя "
         "редакция приложения утрачивает силу.",
-        "AMENDMENT_CHANGE", "AMENDMENT_CHANGE:target_appendix_replacement",
+        "AMENDMENT_CHANGE",
+        "AMENDMENT_CHANGE:target_appendix_replacement",
     ),
     (
         "Спецификация к договору поставки № 41. Таблица: наименование товара, "
         "единица измерения, количество, цена за единицу, стоимость, срок поставки. "
         "Позиция 1: принтер, 3 штуки, 900 рублей.",
-        "APPENDIX", "APPENDIX:target_table",
+        "APPENDIX",
+        "APPENDIX:target_table",
     ),
     (
         "График оказания услуг к договору № 42. Таблица этапов: этап, дата, "
         "объём и ответственный. Первый этап — настройка, второй — обучение. "
         "График применяется при исполнении основного договора.",
-        "APPENDIX", "APPENDIX:target_schedule",
+        "APPENDIX",
+        "APPENDIX:target_schedule",
     ),
 ]
 
@@ -381,11 +401,13 @@ def main() -> None:
     random.shuffle(rows)
 
     for _ in range(EXTRA_CHANGE_SAMPLES):
-        rows.append({
-            "text": amendment_change_full_document_sample(),
-            "label": "AMENDMENT_CHANGE",
-            "family": "AMENDMENT_CHANGE:full_document",
-        })
+        rows.append(
+            {
+                "text": amendment_change_full_document_sample(),
+                "label": "AMENDMENT_CHANGE",
+                "family": "AMENDMENT_CHANGE:full_document",
+            }
+        )
 
     rows.extend(
         {"text": text, "label": label, "family": family}
@@ -406,23 +428,13 @@ def main() -> None:
         writer.writeheader()
         writer.writerows(rows)
 
-    print(
-        f"Dataset created: {OUTPUT_PATH}"
-    )
-    print(
-        f"Total samples: {len(rows)}"
-    )
+    print(f"Dataset created: {OUTPUT_PATH}")
+    print(f"Total samples: {len(rows)}")
 
     for label in GENERATORS:
-        count = sum(
-            1
-            for row in rows
-            if row["label"] == label
-        )
+        count = sum(1 for row in rows if row["label"] == label)
 
-        print(
-            f"{label}: {count}"
-        )
+        print(f"{label}: {count}")
 
 
 if __name__ == "__main__":

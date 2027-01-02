@@ -31,15 +31,24 @@ class PublicClassifierEvaluationTest(unittest.TestCase):
             self.source_bytes = pdf.tobytes()
         (self.root / "sources" / "sample.pdf").write_bytes(self.source_bytes)
         self.corpus = {
-            "sources": [{
-                "id": "sample", "filename": "sample.pdf",
-                "publisher": "проверка", "url": "https://example.org/sample.pdf",
-                "sha256": hashlib.sha256(self.source_bytes).hexdigest(),
-            }],
-            "cases": [{
-                "id": "sample_appendix", "source": "sample", "pages": [2, 2],
-                "label": "APPENDIX", "form": "образец",
-            }],
+            "sources": [
+                {
+                    "id": "sample",
+                    "filename": "sample.pdf",
+                    "publisher": "проверка",
+                    "url": "https://example.org/sample.pdf",
+                    "sha256": hashlib.sha256(self.source_bytes).hexdigest(),
+                }
+            ],
+            "cases": [
+                {
+                    "id": "sample_appendix",
+                    "source": "sample",
+                    "pages": [2, 2],
+                    "label": "APPENDIX",
+                    "form": "образец",
+                }
+            ],
         }
 
     def test_load_corpus_and_extract_only_selected_page(self):
@@ -68,9 +77,16 @@ class PublicClassifierEvaluationTest(unittest.TestCase):
         reference.write_text(json.dumps(old), encoding="utf-8")
 
         command = [
-            sys.executable, "-m", "scripts.public_classifier_evaluation",
-            "--corpus", str(candidate), "--root", str(self.root),
-            "--exclude-corpus", str(reference), "--prepare-only",
+            sys.executable,
+            "-m",
+            "scripts.public_classifier_evaluation",
+            "--corpus",
+            str(candidate),
+            "--root",
+            str(self.root),
+            "--exclude-corpus",
+            str(reference),
+            "--prepare-only",
         ]
         result = subprocess.run(command, capture_output=True, text=True)
         self.assertNotEqual(0, result.returncode)
@@ -103,9 +119,12 @@ class PublicClassifierEvaluationTest(unittest.TestCase):
             build_case_pdfs(self.corpus, self.root)
 
     def test_robustness_changes_are_reproducible_and_keep_words(self):
-        text = "Договор № 123 от 12.03.2025. Стороны продлили срок действия договора. " * 8
-        self.assertEqual(perturb_text(text, "numbers", "a"),
-                         perturb_text(text, "numbers", "b"))
+        text = (
+            "Договор № 123 от 12.03.2025. Стороны продлили срок действия договора. " * 8
+        )
+        self.assertEqual(
+            perturb_text(text, "numbers", "a"), perturb_text(text, "numbers", "b")
+        )
         self.assertNotIn("123", perturb_text(text, "numbers", "a"))
         noisy = perturb_text(text, "ocr_noise", "a")
         self.assertEqual(noisy, perturb_text(text, "ocr_noise", "a"))
@@ -127,14 +146,34 @@ class PublicClassifierEvaluationTest(unittest.TestCase):
 
     def test_summary_counts_unknown_auto_acceptance_as_unsafe(self):
         rows = [
-            {"expected": "CONTRACT", "predicted": "CONTRACT", "review_required": True,
-             "status": "ok", "publisher": "a"},
-            {"expected": "AMENDMENT_PROLONGATION", "predicted": "AMENDMENT_CHANGE",
-             "review_required": False, "status": "ok", "publisher": "b"},
-            {"expected": "OTHER", "predicted": "CONTRACT", "review_required": False,
-             "status": "ok", "publisher": "c"},
-            {"expected": "APPENDIX", "predicted": None, "review_required": True,
-             "status": "incomplete_text", "publisher": "d"},
+            {
+                "expected": "CONTRACT",
+                "predicted": "CONTRACT",
+                "review_required": True,
+                "status": "ok",
+                "publisher": "a",
+            },
+            {
+                "expected": "AMENDMENT_PROLONGATION",
+                "predicted": "AMENDMENT_CHANGE",
+                "review_required": False,
+                "status": "ok",
+                "publisher": "b",
+            },
+            {
+                "expected": "OTHER",
+                "predicted": "CONTRACT",
+                "review_required": False,
+                "status": "ok",
+                "publisher": "c",
+            },
+            {
+                "expected": "APPENDIX",
+                "predicted": None,
+                "review_required": True,
+                "status": "incomplete_text",
+                "publisher": "d",
+            },
         ]
 
         result = summarize(rows)
@@ -149,10 +188,22 @@ class PublicClassifierEvaluationTest(unittest.TestCase):
 
     def test_threshold_sensitivity_counts_known_and_unknown_errors(self):
         rows = [
-            {"expected": "CONTRACT", "predicted": "CONTRACT", "confidence": 0.65,
-             "status": "ok", "review_required": True, "publisher": "a"},
-            {"expected": "OTHER", "predicted": "CONTRACT", "confidence": 0.55,
-             "status": "ok", "review_required": True, "publisher": "b"},
+            {
+                "expected": "CONTRACT",
+                "predicted": "CONTRACT",
+                "confidence": 0.65,
+                "status": "ok",
+                "review_required": True,
+                "publisher": "a",
+            },
+            {
+                "expected": "OTHER",
+                "predicted": "CONTRACT",
+                "confidence": 0.55,
+                "status": "ok",
+                "review_required": True,
+                "publisher": "b",
+            },
         ]
         result = summarize(rows)
         self.assertEqual(1, result["threshold_sensitivity"]["0.60"]["accepted"])
