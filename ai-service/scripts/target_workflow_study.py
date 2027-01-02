@@ -7,6 +7,7 @@ import json
 import re
 import statistics
 import time
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -95,6 +96,20 @@ def _seconds(value: str, field: str, case_id: str) -> float | None:
     if not 0 < seconds <= 14400:
         raise ValueError(f"Invalid {field} for {case_id}")
     return seconds
+
+
+def wilson_interval_95(successes: int, total: int) -> dict[str, float] | None:
+    """оценивает неопределённость доли, не превращая маленькую выборку в 100 %."""
+    if total == 0:
+        return None
+    z = 1.959963984540054
+    proportion = successes / total
+    denominator = 1 + z * z / total
+    centre = (proportion + z * z / (2 * total)) / denominator
+    margin = z * math.sqrt(proportion * (1 - proportion) / total
+                           + z * z / (4 * total * total)) / denominator
+    return {"low": round(max(0.0, centre - margin), 4),
+            "high": round(min(1.0, centre + margin), 4)}
 
 
 def load_manifest(manifest_path: Path, pdf_root: Path) -> list[dict]:
@@ -195,16 +210,38 @@ def summarize_results(rows: list[dict], monthly_volume: int | None = None,
     effect = (round(mean_saved * monthly_volume / 3600 * hourly_cost_byn, 2)
               if mean_saved is not None and monthly_volume is not None
               and hourly_cost_byn is not None else None)
+    source_groups = {}
+    for source_group in sorted({row.get("source_group", "unknown") for row in rows}):
+        group_rows = [row for row in rows if row.get("source_group", "unknown") == source_group]
+        labelled = [row for row in group_rows if row["label_status"] == "agreed"]
+        group_scored = [row for row in labelled if row["status"] == "ok"]
+        group_known = [row for row in group_scored if row["expected"] in LABELS]
+        group_accepted = [row for row in group_scored if row["accepted"]]
+        source_groups[source_group] = {
+            "total_cases": len(group_rows),
+            "labelled_total": len(labelled),
+            "known_total": len(group_known),
+            "known_correct": sum(row["predicted"] == row["expected"] for row in group_known),
+            "auto_accepted": len(group_accepted),
+            "unsafe_auto_accepted": sum(row["predicted"] != row["expected"]
+                                        for row in group_accepted),
+        }
+    known_correct = sum(row["predicted"] == row["expected"] for row in known)
+    unsafe_accepted = sum(row["predicted"] != row["expected"] for row in accepted)
     return {"total_cases": len(rows), "labelled_total": len(agreed),
             "label_disagreements": sum(row["label_status"] == "disagreement" for row in rows),
             "labels_missing": sum(row["label_status"] == "missing" for row in rows),
             "incomplete_text": sum(row["status"] != "ok" for row in rows),
             "known_total": len(known),
-            "known_correct": sum(row["predicted"] == row["expected"] for row in known),
+            "known_correct": known_correct,
+            "known_accuracy_interval_95": wilson_interval_95(known_correct, len(known)),
             "other_total": sum(row["expected"] == "OTHER" for row in scored),
             "auto_accepted": len(accepted),
-            "unsafe_auto_accepted": sum(row["predicted"] != row["expected"] for row in accepted),
+            "unsafe_auto_accepted": unsafe_accepted,
+            "unsafe_auto_acceptance_interval_95": wilson_interval_95(
+                unsafe_accepted, len(accepted)),
             "per_class": per_class,
+            "by_source_group": source_groups,
             "paired_time_cases": len(paired),
             "mean_manual_seconds": round(sum(row["manual_seconds"] for row in paired) / len(paired), 2)
             if paired else None,

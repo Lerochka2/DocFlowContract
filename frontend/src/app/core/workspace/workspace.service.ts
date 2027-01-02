@@ -136,10 +136,12 @@ export interface WorkspaceDocumentBatch {
   items: WorkspaceDocumentBatchItem[];
 }
 
-/** личный шаблон разделов PDF-отчёта. */
+/** личный шаблон разделов и области PDF-отчёта. */
 export interface WorkspaceReportTemplate {
   name: string;
   sections: string[];
+  filters?: { type: string; status: string; expirationStatus: string };
+  activityDays?: 30 | 90 | 365;
 }
 
 /** содержит краткий итог AI-анализа документа. */

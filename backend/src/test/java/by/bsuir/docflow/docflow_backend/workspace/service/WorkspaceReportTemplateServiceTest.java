@@ -38,4 +38,20 @@ class WorkspaceReportTemplateServiceTest {
 
         verifyNoInteractions(jdbc);
     }
+
+    @Test
+    void rejectsUnknownSavedFilterAndPeriodBeforeWritingToDatabase() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        WorkspaceReportTemplateService service = new WorkspaceReportTemplateService(jdbc);
+
+        assertThrows(ResponseStatusException.class,
+                () -> service.save(17L, new WorkspaceReportTemplateService.ReportTemplate(
+                        "Мой отчёт", List.of("overview"),
+                        new WorkspaceReportTemplateService.ReportFilters("INVOICE", "", ""), 90)));
+        assertThrows(ResponseStatusException.class,
+                () -> service.save(17L, new WorkspaceReportTemplateService.ReportTemplate(
+                        "Мой отчёт", List.of("overview"),
+                        new WorkspaceReportTemplateService.ReportFilters("CONTRACT", "", ""), 500)));
+        verifyNoInteractions(jdbc);
+    }
 }

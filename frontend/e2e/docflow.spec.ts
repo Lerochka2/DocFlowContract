@@ -301,6 +301,7 @@ test('шаблон PDF-отчёта доступен после входа из 
   await page.goto('/dashboard');
   const builder = page.getByRole('region', { name: 'Конструктор PDF-отчёта' });
   await expect(builder).toBeVisible();
+  await page.getByRole('button', { name: 'Год' }).click();
   await builder.getByPlaceholder('Название шаблона').fill('Отчёт для проверки сохранения');
   const saved = page.waitForResponse(response =>
     response.url().endsWith('/api/workspace/report-templates') &&
@@ -317,6 +318,8 @@ test('шаблон PDF-отчёта доступен после входа из 
     await freshPage.goto('/dashboard');
     const freshBuilder = freshPage.getByRole('region', { name: 'Конструктор PDF-отчёта' });
     await expect(freshBuilder.getByRole('option', { name: 'Отчёт для проверки сохранения' })).toBeAttached();
+    await freshBuilder.locator('select').selectOption('saved:Отчёт для проверки сохранения');
+    await expect(freshPage.getByRole('button', { name: 'Год' })).toHaveClass(/active/);
 
     const exportButton = freshPage.getByRole('button', { name: 'Скачать PDF-отчёт' });
     await expect(exportButton).toBeEnabled();

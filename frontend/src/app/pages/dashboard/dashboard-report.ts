@@ -340,7 +340,7 @@ function drawOverview(pdf: PdfDocument, input: DashboardReportInput, report: Das
   if (bars.length === 0) text(pdf, 'За период активность не зафиксирована.', LEFT + 51, 220, 9, MUTED);
   const forecast = forecastWeeklyActivity(input.activity?.days === input.activityDays ? input.activity : null);
   if (forecast) {
-    note(pdf, `Оценка на 7 дней: ${forecast.expected} (наблюдавшийся диапазон ${forecast.low}–${forecast.high}). Метод: среднее четырёх недель за последние 28 дней.`, LEFT, 260, WIDTH);
+    note(pdf, `Оценка на 7 дней: ${forecast.expected}. За 4 прошлые недели: ${forecast.low}–${forecast.high}; средняя ошибка: ${forecast.backtestMae}. Статистическая оценка, не прогноз ИИ.`, LEFT, 260, WIDTH);
   }
 }
 

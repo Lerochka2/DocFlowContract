@@ -1,0 +1,5 @@
+# добавить после compose.monitoring.yaml при запуске двух AI-узлов.
+services:
+  prometheus:
+    volumes:
+      - ./docker/monitoring/prometheus.scale.yml:/etc/prometheus/prometheus.yml:ro

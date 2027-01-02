@@ -178,6 +178,35 @@ class TargetWorkflowStudyTest(unittest.TestCase):
         self.assertEqual(1, summary["paired_time_cases"])
         self.assertEqual(-60.0, summary["mean_saved_seconds_per_case"])
 
+    def test_small_perfect_sample_keeps_wide_uncertainty_and_source_split(self):
+        rows = [
+            {"case_id": "one", "source_group": "office_a", "expected": "CONTRACT",
+             "label_status": "agreed", "predicted": "CONTRACT", "accepted": True,
+             "status": "ok", "manual_seconds": None, "assisted_seconds": None,
+             "manual_reviewer": "", "assisted_reviewer": "", "processing_ms": 5.0},
+            {"case_id": "two", "source_group": "office_b", "expected": "OTHER",
+             "label_status": "agreed", "predicted": "APPENDIX", "accepted": True,
+             "status": "ok", "manual_seconds": None, "assisted_seconds": None,
+             "manual_reviewer": "", "assisted_reviewer": "", "processing_ms": 5.0},
+        ]
+        summary = summarize_results(rows)
+        self.assertEqual(1, summary["known_correct"])
+        self.assertLess(summary["known_accuracy_interval_95"]["low"], 0.5)
+        self.assertEqual(1, summary["unsafe_auto_accepted"])
+        self.assertGreater(summary["unsafe_auto_acceptance_interval_95"]["high"], 0.5)
+        self.assertEqual(1, summary["by_source_group"]["office_b"]["unsafe_auto_accepted"])
+        self.assertEqual(0, summary["by_source_group"]["office_a"]["unsafe_auto_accepted"])
+
+    def test_missing_labels_do_not_shrink_uncertainty_or_fake_accuracy(self):
+        rows = [{"case_id": "one", "source_group": "office_a", "expected": None,
+                 "label_status": "missing", "predicted": "CONTRACT", "accepted": False,
+                 "status": "ok", "manual_seconds": None, "assisted_seconds": None,
+                 "manual_reviewer": "", "assisted_reviewer": "", "processing_ms": 5.0}]
+        summary = summarize_results(rows)
+        self.assertIsNone(summary["known_accuracy_interval_95"])
+        self.assertIsNone(summary["unsafe_auto_acceptance_interval_95"])
+        self.assertEqual(0, summary["by_source_group"]["office_a"]["labelled_total"])
+
 
 if __name__ == "__main__":
     unittest.main()

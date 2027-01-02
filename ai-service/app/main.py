@@ -1,16 +1,18 @@
 import asyncio
-import asyncio
 import hmac
 import os
+import time
 from concurrent.futures import ThreadPoolExecutor
 from threading import BoundedSemaphore
 
 from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
+from prometheus_client import Counter, Histogram, make_asgi_app
 
 from app.services.contract_risk_analyzer import ContractRiskAnalyzer
 from app.services.document_classifier import DocumentClassifier
 from app.services.pdf_text_extractor import PdfTextExtractor
+from app.services.text_quality import detect_text_quality_anomalies
 
 
 MAX_FILE_SIZE = 20 * 1024 * 1024
@@ -72,6 +74,39 @@ app = FastAPI(
     ),
     version="0.6.0",
 )
+
+AI_REQUESTS = Counter(
+    "docflow_ai_requests_total", "AI API requests by route and HTTP status",
+    ["endpoint", "status"],
+)
+AI_REQUEST_SECONDS = Histogram(
+    "docflow_ai_request_seconds", "AI API request duration in seconds",
+    ["endpoint"], buckets=(0.01, 0.05, 0.1, 0.5, 1, 5, 30, 60, 90),
+)
+METRIC_ENDPOINTS = frozenset({
+    "/health", "/extract-text", "/classify-text",
+    "/analyze-risks-text", "/analyze", "/internal/analyze",
+})
+
+
+@app.middleware("http")
+async def record_request_metrics(request: Request, call_next):
+    """считает запросы и время по фиксированным маршрутам без текста документов."""
+    if request.url.path.startswith("/metrics"):
+        return await call_next(request)
+    endpoint = request.url.path if request.url.path in METRIC_ENDPOINTS else "other"
+    started = time.perf_counter()
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        AI_REQUESTS.labels(endpoint=endpoint, status=str(status)).inc()
+        AI_REQUEST_SECONDS.labels(endpoint=endpoint).observe(time.perf_counter() - started)
+
+
+app.mount("/metrics", make_asgi_app())
 
 
 @app.get("/health")
@@ -273,6 +308,18 @@ def analyze_pdf_content(
     formatted = format_classification_result(
         classification_result
     )
+
+    quality_warnings = (detect_text_quality_anomalies(extraction_result["text"])
+                        if extraction_result["ocr_used"] else [])
+    if quality_warnings:
+        # эвристика лишь снимает автопринятие; исходный текст и прогноз остаются доступны.
+        formatted["classificationAccepted"] = False
+        formatted["documentType"] = None
+        formatted["reviewRequired"] = True
+        formatted["explanation"] = {
+            **(formatted["explanation"] or {}),
+            "quality_warnings": quality_warnings,
+        }
 
     if extraction_result["requires_ocr"]:
         # не принимаем тип автоматически, если часть PDF осталась нераспознанной.

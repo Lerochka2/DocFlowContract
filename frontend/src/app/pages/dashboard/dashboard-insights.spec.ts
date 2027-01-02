@@ -3,16 +3,36 @@ import { WorkspaceActivity, WorkspaceDashboard } from '../../core/workspace/work
 import { buildDashboardInsights, forecastWeeklyActivity } from './dashboard-insights';
 
 describe('dashboard automatic analysis', () => {
-  it('uses four observed weeks to estimate next-week activity with an empirical range', () => {
+  const weeks = (values: number[]): WorkspaceActivity => ({
+    days: 90,
+    activity: values.flatMap((value, week) => Array.from({ length: 7 }, (_, day) => ({
+      date: new Date(Date.UTC(2026, 9, 1 + week * 7 + day)).toISOString().slice(0, 10),
+      documentCount: value
+    })))
+  } as WorkspaceActivity);
+
+  it('backtests four historical weeks before displaying a stable forecast', () => {
+    expect(forecastWeeklyActivity(weeks([2, 2, 2, 2, 2, 2, 2, 2]))).toEqual({
+      expected: 14, low: 14, high: 14, backtestMae: 0, backtestWeeks: 4
+    });
+  });
+
+  it('hides the forecast when retrospective errors are too large', () => {
+    expect(forecastWeeklyActivity(weeks([1, 5, 1, 5, 1, 5, 1, 5]))).toBeNull();
+  });
+
+  it('does not treat four observed weeks as a validated forecast', () => {
     const activity = {
       days: 30,
-      activity: Array.from({ length: 30 }, (_, index) => ({
-        date: `2026-12-${String(index + 1).padStart(2, '0')}`,
-        documentCount: [1, 2, 3, 4][Math.floor(Math.max(0, index - 2) / 7)] ?? 4
-      }))
+      activity: weeks([1, 2, 3, 4]).activity
     } as WorkspaceActivity;
+    expect(forecastWeeklyActivity(activity)).toBeNull();
+  });
 
-    expect(forecastWeeklyActivity(activity)).toEqual({ expected: 18, low: 7, high: 28 });
+  it('hides the forecast if the day series has a gap', () => {
+    const activity = weeks([2, 2, 2, 2, 2, 2, 2, 2]);
+    activity.activity[20].date = '2026-12-31';
+    expect(forecastWeeklyActivity(activity)).toBeNull();
   });
 
   it('does not extrapolate from sparse or missing activity', () => {

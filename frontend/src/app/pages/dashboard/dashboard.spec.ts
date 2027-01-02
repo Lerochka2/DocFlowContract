@@ -189,6 +189,8 @@ describe('Dashboard report builder', () => {
       authService: { getCurrentUser: () => ({ userId: 79 }) },
       reportSectionOptions: [{ code: 'overview' }, { code: 'approvals' }],
       reportSections: ['overview', 'approvals'],
+      filters: { type: 'CONTRACT', status: '', expirationStatus: 'EXPIRING_SOON' },
+      selectedActivityDays: 365,
       reportTemplateName: 'Мой отчёт', savedReportTemplates: [],
       workspaceService: { saveReportTemplate }
     });
@@ -196,9 +198,28 @@ describe('Dashboard report builder', () => {
     page.saveReportTemplate();
 
     expect(saveReportTemplate).toHaveBeenCalledWith({
-      name: 'Мой отчёт', sections: ['overview', 'approvals']
+      name: 'Мой отчёт', sections: ['overview', 'approvals'],
+      filters: { type: 'CONTRACT', status: '', expirationStatus: 'EXPIRING_SOON' },
+      activityDays: 365
     });
     localStorage.removeItem('docflow.report-templates.79');
+  });
+
+  it('restores saved filters and period when selecting a report template', () => {
+    const page = Object.create(Dashboard.prototype) as Dashboard;
+    const loadDashboard = vi.fn();
+    const loadActivity = vi.fn();
+    Object.assign(page, {
+      filters: { type: '', status: '', expirationStatus: '' }, selectedActivityDays: 90,
+      savedReportTemplates: [{ name: 'Сроки', sections: ['overview'],
+        filters: { type: 'CONTRACT', status: '', expirationStatus: 'EXPIRING_SOON' }, activityDays: 365 }],
+      loadDashboard, loadActivity
+    });
+    page.chooseReportTemplate('saved:Сроки');
+    expect(page.filters).toEqual({ type: 'CONTRACT', status: '', expirationStatus: 'EXPIRING_SOON' });
+    expect(page.selectedActivityDays).toBe(365);
+    expect(loadDashboard).toHaveBeenCalledOnce();
+    expect(loadActivity).toHaveBeenCalledOnce();
   });
 
   it('uses a preset and then exports the selected custom sections', async () => {
@@ -244,7 +265,8 @@ describe('Dashboard report builder', () => {
     const reopened = Object.create(Dashboard.prototype) as Dashboard;
     Object.assign(reopened, {
       authService: { getCurrentUser: () => ({ userId: 77 }) },
-      reportSectionOptions: options, savedReportTemplates: []
+      reportSectionOptions: options, savedReportTemplates: [],
+      loadDashboard: vi.fn(), loadActivity: vi.fn()
     });
     reopened.loadSavedReportTemplates();
     reopened.chooseReportTemplate('saved:Сводка юриста');

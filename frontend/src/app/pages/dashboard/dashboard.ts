@@ -27,6 +27,7 @@ import {
   WorkspaceActivityDay,
   WorkspaceDashboard,
   WorkspaceDocument,
+  WorkspaceReportTemplate,
   WorkspaceService
 } from '../../core/workspace/workspace.service';
 import { DashboardReportExporter } from './dashboard-report-exporter';
@@ -141,7 +142,7 @@ export class Dashboard implements OnInit {
   reportTemplate = 'full';
   reportSections: DashboardReportSection[] = ['overview', 'structure', 'approvals', 'worklist'];
   reportTemplateName = '';
-  savedReportTemplates: { name: string; sections: DashboardReportSection[] }[] = [];
+  savedReportTemplates: WorkspaceReportTemplate[] = [];
   readonly reportSectionOptions: { code: DashboardReportSection; label: string }[] = [
     { code: 'overview', label: 'Сводка и активность' },
     { code: 'structure', label: 'Типы и этапы' },
@@ -160,7 +161,22 @@ export class Dashboard implements OnInit {
       ? this.savedReportTemplates.find(template => template.name === value.slice(6))
       : undefined;
     const sections = presets[value] ?? saved?.sections;
-    if (sections) this.reportSections = [...sections];
+    if (sections) this.reportSections = [...sections] as DashboardReportSection[];
+    if (saved?.filters || saved?.activityDays) {
+      const nextFilters = saved.filters ?? { type: '', status: '', expirationStatus: '' };
+      const nextDays = saved.activityDays ?? 90;
+      const filtersChanged = !this.filters || Object.keys(nextFilters).some(key =>
+        this.filters[key as keyof DashboardFilters] !== nextFilters[key as keyof DashboardFilters]);
+      const periodChanged = this.selectedActivityDays !== nextDays;
+      if (filtersChanged || periodChanged) {
+        this.filters = { ...nextFilters };
+        this.selectedActivityDays = nextDays;
+        this.showAllWorkItems = false;
+        this.heatmapTooltip = '';
+        if (filtersChanged) this.loadDashboard();
+        this.loadActivity();
+      }
+    }
   }
 
   toggleReportSection(section: DashboardReportSection, checked: boolean): void {
@@ -185,7 +201,7 @@ export class Dashboard implements OnInit {
   }
 
   loadSavedReportTemplates(): void {
-    let localTemplates: { name: string; sections: DashboardReportSection[] }[] = [];
+    let localTemplates: WorkspaceReportTemplate[] = [];
     try {
       const stored = JSON.parse(localStorage.getItem(this.reportStorageKey) ?? '[]') as unknown;
       if (Array.isArray(stored)) localTemplates = this.validReportTemplates(stored);
@@ -213,13 +229,18 @@ export class Dashboard implements OnInit {
     });
   }
 
-  private validReportTemplates(value: unknown): { name: string; sections: DashboardReportSection[] }[] {
+  private validReportTemplates(value: unknown): WorkspaceReportTemplate[] {
     if (!Array.isArray(value)) return [];
     const allowed = new Set(this.reportSectionOptions.map(option => option.code));
-    return value.filter((item): item is { name: string; sections: DashboardReportSection[] } =>
+    return value.filter((item): item is WorkspaceReportTemplate =>
       !!item && typeof item.name === 'string' && item.name.trim().length > 0 && item.name.length <= 60 &&
       Array.isArray(item.sections) && item.sections.length > 0 &&
-      item.sections.every((section: unknown) => allowed.has(section as DashboardReportSection))
+      item.sections.every((section: unknown) => allowed.has(section as DashboardReportSection)) &&
+      (item.filters === undefined ||
+        (item.filters !== null && typeof item.filters === 'object' &&
+          ['type', 'status', 'expirationStatus'].every(key =>
+            typeof item.filters[key] === 'string' && item.filters[key].length <= 40))) &&
+      (item.activityDays === undefined || [30, 90, 365].includes(item.activityDays))
     );
   }
 
@@ -230,7 +251,12 @@ export class Dashboard implements OnInit {
       return;
     }
     const other = this.savedReportTemplates.filter(template => template.name !== name);
-    const templates = [...other, { name, sections: [...this.reportSections] }];
+    const template: WorkspaceReportTemplate = {
+      name, sections: [...this.reportSections],
+      filters: { ...(this.filters ?? { type: '', status: '', expirationStatus: '' }) },
+      activityDays: this.selectedActivityDays ?? 90
+    };
+    const templates = [...other, template];
     try {
       localStorage.setItem(this.reportStorageKey, JSON.stringify(templates));
     } catch {
@@ -240,7 +266,7 @@ export class Dashboard implements OnInit {
     this.reportTemplate = `saved:${name}`;
     this.reportTemplateName = '';
     this.reportErrorMessage = '';
-    this.workspaceService?.saveReportTemplate?.({ name, sections: [...this.reportSections] }).subscribe({
+    this.workspaceService?.saveReportTemplate?.(template).subscribe({
       error: () => {
         this.reportErrorMessage = 'Шаблон пока сохранён только в этом браузере. Повторите сохранение позже.';
         this.changeDetectorRef?.markForCheck();

@@ -17,6 +17,25 @@ const explanation = JSON.stringify({
 });
 
 describe('Classification explanation', () => {
+  it('shows why a noisy OCR result needs manual review', () => {
+    const noisy = JSON.stringify({ ...JSON.parse(explanation),
+      quality_warnings: ['Повторяющийся текст: возможно, ошибка OCR.'] });
+    const getLatestAiResult = vi.fn(() => of({
+      predictedType: 'CONTRACT', explanation: noisy,
+      probabilities: '{"CONTRACT":0.99}'
+    }));
+    TestBed.configureTestingModule({
+      imports: [ClassificationExplanationComponent],
+      providers: [{ provide: WorkspaceService, useValue: { getLatestAiResult } }]
+    });
+    const fixture = TestBed.createComponent(ClassificationExplanationComponent);
+    fixture.componentRef.setInput('documentId', 42);
+    fixture.componentRef.setInput('resultId', 19);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Повторяющийся текст: возможно, ошибка OCR.');
+    expect(fixture.nativeElement.textContent).toContain('Проверьте PDF вручную');
+  });
+
   it('explains an unsupported form without claiming a model probability for OTHER', () => {
     const guard = JSON.stringify({ method: 'document_form_guard', form: 'Акт сдачи-приемки',
       matched_heading: 'Акт сдачи-приемки оказанных услуг', base_prediction: 'CONTRACT' });

@@ -84,7 +84,7 @@
       <div class="report-builder-heading">
         <div>
           <h2 class="df-card-title">Конструктор PDF-отчёта</h2>
-          <p>Выберите шаблон и разделы. Отчёт учтёт фильтры и период активности. Свои шаблоны сохраняются для вашей учётной записи.</p>
+          <p>Выберите разделы, фильтры и период активности. Личный шаблон запомнит их для следующего отчёта.</p>
         </div>
         <label>Шаблон
           <select [value]="reportTemplate" (change)="chooseReportTemplate($any($event.target).value)">
@@ -126,7 +126,7 @@
       @if (activityForecast; as forecast) {
         <div class="dashboard-forecast">
           <strong>Оценка нагрузки на следующие 7 дней: {{ forecast.expected }}</strong>
-          <span>Наблюдавшийся диапазон: {{ forecast.low }}–{{ forecast.high }}. Метод: среднее четырёх недель за последние 28 дней по сумме дневной активности. Это статистическая оценка, не AI-прогноз.</span>
+          <span>Наблюдавшийся диапазон: {{ forecast.low }}–{{ forecast.high }}. Средняя ошибка на {{ forecast.backtestWeeks }} прошлых неделях: {{ forecast.backtestMae }} документа. Метод: среднее последних четырёх недель; при большой прошлой ошибке оценка скрывается. Это статистическая оценка, не AI-прогноз.</span>
         </div>
       }
     </section>

@@ -18,6 +18,53 @@ CONFIDENT_CONTRACT = (
 
 
 class PdfResilienceTest(unittest.TestCase):
+    def test_repeated_ocr_noise_never_auto_accepts_a_confident_prediction(self):
+        from app.main import analyze_pdf_content
+
+        repeated = ("договор " * 16).strip()
+        extracted = {"page_count": 1, "character_count": len(repeated),
+                     "has_text": True, "requires_ocr": False, "ocr_used": True,
+                     "text": repeated, "page_texts": [repeated]}
+        classification = {"document_type": "CONTRACT", "confidence": 0.99,
+                          "review_required": False, "model_version": "test",
+                          "probabilities": {"CONTRACT": 0.99},
+                          "explanation": {"method": "tfidf_logreg_margin",
+                                          "compared_with": "APPENDIX",
+                                          "supporting": [], "opposing": []}}
+        with patch("app.main.pdf_text_extractor.extract", return_value=extracted), \
+             patch("app.main.document_classifier.classify", return_value=classification):
+            result = analyze_pdf_content("noisy.pdf", b"%PDF-1.4")
+
+        self.assertTrue(result["reviewRequired"])
+        self.assertFalse(result["classificationAccepted"])
+        self.assertIsNone(result["documentType"])
+        self.assertEqual(["Повторяющийся текст: возможно, ошибка OCR."],
+                         result["explanation"]["quality_warnings"])
+        self.assertEqual(repeated, result["text"])
+
+    def test_ordinary_repeated_legal_terms_are_not_marked_as_noise(self):
+        from app.services.text_quality import detect_text_quality_anomalies
+
+        text = " ".join(f"договор регулирует условие {number}" for number in range(30))
+        self.assertEqual([], detect_text_quality_anomalies(text))
+
+    def test_repeated_native_pdf_text_is_not_treated_as_ocr_failure(self):
+        from app.main import analyze_pdf_content
+
+        repeated = ("договор " * 16).strip()
+        extracted = {"page_count": 1, "character_count": len(repeated),
+                     "has_text": True, "requires_ocr": False, "ocr_used": False,
+                     "text": repeated, "page_texts": [repeated]}
+        classification = {"document_type": "CONTRACT", "confidence": 0.99,
+                          "review_required": False, "model_version": "test",
+                          "probabilities": {"CONTRACT": 0.99}, "explanation": None}
+        with patch("app.main.pdf_text_extractor.extract", return_value=extracted), \
+             patch("app.main.document_classifier.classify", return_value=classification):
+            result = analyze_pdf_content("native.pdf", b"%PDF-1.4")
+
+        self.assertEqual([], (result["explanation"] or {}).get("quality_warnings", []))
+        self.assertTrue(result["classificationAccepted"])
+
     def test_upload_reads_only_up_to_the_size_limit(self):
         from fastapi import HTTPException
         from app.main import read_and_validate_pdf

@@ -1,0 +1,25 @@
+package by.bsuir.docflow.docflow_backend.documents.batch;
+
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class BatchQueueMetricsTest {
+    @Test
+    void exposesWaitingAndExpiredLeasesWithoutDocumentData() {
+        var jdbc = new JdbcTemplate(new DriverManagerDataSource("jdbc:h2:mem:queue_metrics;DB_CLOSE_DELAY=-1"));
+        jdbc.execute("CREATE TABLE IF NOT EXISTS document_batch_items (status VARCHAR(30), lease_until TIMESTAMP)");
+        jdbc.execute("DELETE FROM document_batch_items");
+        jdbc.update("INSERT INTO document_batch_items(status,lease_until) VALUES('QUEUED',NULL)");
+        jdbc.update("INSERT INTO document_batch_items(status,lease_until) VALUES('RETRY_WAIT',NULL)");
+        jdbc.update("INSERT INTO document_batch_items(status,lease_until) VALUES('PROCESSING',DATEADD('SECOND',-1,CURRENT_TIMESTAMP))");
+
+        var registry = new SimpleMeterRegistry();
+        new BatchQueueMetrics(jdbc, registry);
+        assertEquals(2.0, registry.get("docflow.batch.waiting").gauge().value());
+        assertEquals(1.0, registry.get("docflow.batch.stale.leases").gauge().value());
+    }
+}

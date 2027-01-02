@@ -4,22 +4,37 @@ export interface WeeklyActivityForecast {
   expected: number;
   low: number;
   high: number;
+  backtestMae: number;
+  backtestWeeks: number;
 }
 
-/** Прозрачная оценка по четырём завершённым семидневным окнам наблюдения. */
+/** Проверяет четыре прошлых прогноза перед показом оценки следующей недели. */
 export function forecastWeeklyActivity(activity: WorkspaceActivity | null): WeeklyActivityForecast | null {
-  if (!activity || activity.activity.length < 28) return null;
-  const counts = activity.activity.slice(-28).map(day => day.documentCount);
-  if (counts.some(count => !Number.isFinite(count) || count < 0)) return null;
-  const weekly = [0, 7, 14, 21].map(start =>
+  if (!activity || activity.activity.length < 56) return null;
+  const days = activity.activity.slice(-56);
+  const dates = days.map(day => Date.parse(`${day.date}T00:00:00Z`));
+  if (dates.some((date, index) => !Number.isFinite(date)
+    || new Date(date).toISOString().slice(0, 10) !== days[index].date
+    || (index > 0 && date - dates[index - 1] !== 86400000))) return null;
+  const counts = days.map(day => day.documentCount);
+  if (counts.some(count => !Number.isInteger(count) || count < 0)) return null;
+  const weekly = [0, 7, 14, 21, 28, 35, 42, 49].map(start =>
     counts.slice(start, start + 7).reduce((sum, count) => sum + count, 0)
   );
-  const total = weekly.reduce((sum, count) => sum + count, 0);
-  if (total < 8 || weekly.filter(count => count > 0).length < 3) return null;
+  const recent = weekly.slice(-4);
+  const total = recent.reduce((sum, count) => sum + count, 0);
+  if (total < 8 || recent.filter(count => count > 0).length < 3) return null;
+  const errors = [4, 5, 6, 7].map(index => Math.abs(
+    weekly.slice(index - 4, index).reduce((sum, count) => sum + count, 0) / 4 - weekly[index]
+  ));
+  const mae = errors.reduce((sum, error) => sum + error, 0) / errors.length;
+  if (mae > Math.max(2, total / 4 * 0.5)) return null;
   return {
     expected: Math.round(total / 4),
-    low: Math.min(...weekly),
-    high: Math.max(...weekly)
+    low: Math.min(...recent),
+    high: Math.max(...recent),
+    backtestMae: Math.round(mae * 10) / 10,
+    backtestWeeks: 4
   };
 }
 
