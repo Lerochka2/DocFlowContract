@@ -8,6 +8,8 @@ import unicodedata
 
 import pymupdf
 
+from app.services.remote_ocr import RemoteOcrClient
+
 
 LOGGER = logging.getLogger(__name__)
 DEFAULT_TESSDATA = Path(__file__).resolve().parents[2] / "models" / "tessdata"
@@ -19,23 +21,41 @@ DOCUMENT_TIMEOUT_SECONDS = 45
 class PdfTextExtractor:
     """извлекает текст из PDF и применяет OCR к страницам со сканами."""
 
-    def __init__(self, tessdata: str | Path | None = None) -> None:
+    def __init__(
+        self,
+        tessdata: str | Path | None = None,
+        ocr_base_url: str | None = None,
+        ocr_token: str | None = None,
+    ) -> None:
         """находит каталог с русской и английской языковыми моделями OCR."""
         self.tessdata = Path(
             tessdata or os.getenv("TESSDATA_PREFIX") or DEFAULT_TESSDATA
         )
+        base_url = (
+            ocr_base_url
+            if ocr_base_url is not None
+            else os.getenv("DOCFLOW_OCR_BASE_URL", "")
+        )
+        token = (
+            ocr_token
+            if ocr_token is not None
+            else os.getenv("DOCFLOW_AI_INTERNAL_TOKEN", "")
+        )
+        self.remote_ocr = RemoteOcrClient(base_url, token) if base_url else None
 
     def _recognize_page(self, document, page_number: int, timeout: float) -> str:
         """распознаёт одну страницу в отдельном процессе с ограничением времени."""
+        with pymupdf.open() as single_page:
+            single_page.insert_pdf(document, from_page=page_number, to_page=page_number)
+            payload = single_page.tobytes()
+        if self.remote_ocr:
+            return self.remote_ocr.recognize(payload, timeout)
         if not all(
             (self.tessdata / f"{lang}.traineddata").is_file() for lang in ("rus", "eng")
         ):
             raise RuntimeError(
                 "OCR language data unavailable; see ai-service/README.md"
             )
-        with pymupdf.open() as single_page:
-            single_page.insert_pdf(document, from_page=page_number, to_page=page_number)
-            payload = single_page.tobytes()
         process = subprocess.run(
             [sys.executable, "-B", str(Path(__file__).with_name("ocr_worker.py")), "."],
             # в Windows путь к моделям с кириллицей передаём через рабочий каталог.

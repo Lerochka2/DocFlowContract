@@ -12,6 +12,7 @@ from prometheus_client import Counter, Histogram, make_asgi_app
 from app.services.contract_risk_analyzer import ContractRiskAnalyzer
 from app.services.document_classifier import DocumentClassifier
 from app.services.pdf_text_extractor import PdfTextExtractor
+from app.services.remote_ocr import OcrServiceUnavailable
 from app.services.text_quality import detect_text_quality_anomalies
 
 
@@ -47,7 +48,12 @@ async def run_pdf_task(function, *args):
         raise
     future.add_done_callback(lambda _: PDF_SLOT.release())
     # при отключении клиента место остаётся занятым до завершения OCR.
-    return await asyncio.shield(future)
+    try:
+        return await asyncio.shield(future)
+    except OcrServiceUnavailable as exception:
+        raise HTTPException(
+            status_code=503, detail="OCR временно недоступен"
+        ) from exception
 
 
 pdf_text_extractor = PdfTextExtractor()

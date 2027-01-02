@@ -18,10 +18,25 @@ services:
       retries: 30
       start_period: 40s
 
+  ocr:
+    image: docflow-contract-ocr:latest
+    environment:
+      DOCFLOW_AI_INTERNAL_TOKEN: ${DOCFLOW_AI_INTERNAL_TOKEN:?Run the DocFlow launcher first}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
   ai:
     image: docflow-contract-ai:latest
     environment:
       DOCFLOW_AI_INTERNAL_TOKEN: ${DOCFLOW_AI_INTERNAL_TOKEN:?Run the DocFlow launcher first}
+      DOCFLOW_OCR_BASE_URL: http://ocr:8001
+    depends_on:
+      ocr:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
       interval: 10s

@@ -22,11 +22,11 @@ groups:
         for: 5m
         labels: {severity: warning}
         annotations: {summary: 'Пакетная задача удерживает просроченную аренду'}
-      - alert: DocFlowBatchBacklogPersistent
-        expr: max(docflow_batch_waiting) > 0
-        for: 30m
+      - alert: DocFlowBatchReadyTooLong
+        expr: max(docflow_batch_oldest_ready_age_seconds) > 300
+        for: 2m
         labels: {severity: warning}
-        annotations: {summary: 'Пакетная очередь остаётся непустой 30 минут'}
+        annotations: {summary: 'Пакетное задание готово, но ждёт обработчика более пяти минут'}
       - alert: DocFlowAiErrorBurst
         expr: |
           (
@@ -37,3 +37,16 @@ groups:
         for: 2m
         labels: {severity: warning}
         annotations: {summary: 'Доля ошибок AI выше 10 % при заметной нагрузке'}
+  - name: docflow-ocr-health
+    interval: 15s
+    rules:
+      - alert: DocFlowOcrUnavailable
+        expr: up{job="docflow-ocr"} == 0 or on(job,instance) docflow_ocr_models_ready{job="docflow-ocr"} == 0
+        for: 15s
+        labels: {severity: critical}
+        annotations: {summary: 'Сервис распознавания сканов недоступен'}
+      - alert: DocFlowOcrRecognitionFailure
+        expr: docflow_ocr_worker_ready{job="docflow-ocr"} == 0
+        for: 15s
+        labels: {severity: warning}
+        annotations: {summary: 'Ошибка процесса распознавания скана'}

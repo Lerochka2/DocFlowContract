@@ -93,3 +93,21 @@ jobs:
           docker run --rm -v "$PWD/docker/monitoring:/etc/prometheus" --entrypoint promtool prom/prometheus:v3.13.5 check config /etc/prometheus/prometheus.yml
           docker run --rm -v "$PWD/docker/monitoring:/etc/prometheus" --entrypoint promtool prom/prometheus:v3.13.5 check config /etc/prometheus/prometheus.scale.yml
           docker run --rm -v "$PWD/docker/monitoring:/work" -w /work --entrypoint promtool prom/prometheus:v3.13.5 test rules alerts.test.yml
+
+  ocr-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build standalone OCR image
+        run: docker build -f ai-service/Dockerfile.ocr -t docflow-contract-ocr:ci ai-service
+      - name: Check isolated OCR container
+        run: |
+          test "$(docker image inspect --format '{{.Config.User}}' docflow-contract-ocr:ci)" = docflow
+          trap 'docker stop docflow-ocr-ci >/dev/null 2>&1 || true' EXIT
+          docker run --rm -d --name docflow-ocr-ci -e DOCFLOW_AI_INTERNAL_TOKEN=ci-only-token docflow-contract-ocr:ci
+          for attempt in $(seq 1 20); do
+            if docker exec docflow-ocr-ci python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)"; then exit 0; fi
+            sleep 1
+          done
+          docker logs docflow-ocr-ci
+          exit 1
